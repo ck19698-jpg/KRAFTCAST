@@ -1,0 +1,34 @@
+# Runtime & local state
+jobs/*
+!jobs/.gitkeep
+engine-settings.json
+*.log
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+
+# Renderer dependencies & build caches
+renderer/node_modules/
+renderer/.remotion/
+renderer/out/
+
+# Media, models & weights (never commit)
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+*.gguf
+.env
+.env.*
+!.env.example

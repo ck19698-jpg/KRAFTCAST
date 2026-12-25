@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L4ST-KRAFTERZ — Visual Production Studio (Preview)</title>
+<link rel="stylesheet" href="/app.css?v=20261225-2140">
+</head>
+<body>
+<div class="studio-shell">
+  <header class="topbar">
+    <div class="brand-inline">
+      <div class="brand-mark">LK</div>
+      <div>
+        <div class="brand-title">L4ST<span class="gold">-KRAFTERZ</span></div>
+        <div class="brand-sub">VISUAL PRODUCTION STUDIO · PREVIEW :13466</div>
+      </div>
+    </div>
+
+    <div class="pipeline-tabs" id="pipelineTabs" role="tablist" aria-label="Production Pipeline">
+      <button class="ptab active" data-stage="SCRIPT"><span>01</span> Script</button>
+      <button class="ptab" data-stage="CREATIVE_DRAFT"><span>02</span> Creative Draft</button>
+      <button class="ptab" data-stage="DIRECTOR"><span>03</span> Director</button>
+      <button class="ptab" data-stage="PRODUCTION"><span>04</span> Production</button>
+      <button class="ptab" data-stage="POST_PRODUCTION"><span>05</span> Post-Production</button>
+      <button class="ptab" data-stage="MASTER"><span>06</span> Master</button>
+    </div>
+
+    <div class="topbar-actions">
+      <select id="jobSelect" class="job-select" aria-label="Select Project"></select>
+      <button class="btn-outline" id="newProjectBtn">+ New</button>
+      <button class="btn-outline" id="settingsBtn">⚙ Engine Settings</button>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- Stage views rendered dynamically by app.js -->
+  </main>
+
+  <footer class="sys-bar" id="sysBar">
+    <span class="sys-item">CoRE Server: connecting...</span>
+  </footer>
+</div>
+
+<!-- Shot Editor Modal -->
+<div class="modal-backdrop" id="shotModal" style="display:none">
+  <div class="modal-card" id="shotModalBody"></div>
+</div>
+
+<!-- Engine Settings Modal -->
+<div class="modal-backdrop" id="settingsModal" style="display:none">
+  <div class="modal-card modal-wide" id="settingsModalBody"></div>
+</div>
+
+<div id="toast"></div>
+<script src="/app.js?v=20261225-2140"></script>
+</body>
+</html>

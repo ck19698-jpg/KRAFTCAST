@@ -1,0 +1,45 @@
+{
+  "text": {
+    "provider": "api-local",
+    "runtime": "openai-compatible",
+    "endpoint": "http://127.0.0.1:8080/v1/chat/completions",
+    "model": "",
+    "apiKey": ""
+  },
+  "image": {
+    "provider": "moss-local",
+    "runtime": "moss-sft",
+    "endpoint": "http://127.0.0.1:18470/generate",
+    "model": "OpenMOSS-Team/MOSS-Image-SFT",
+    "apiKey": ""
+  },
+  "video": {
+    "provider": "freevideo-local",
+    "runtime": "freevideo",
+    "endpoint": "",
+    "model": "minimax-h3",
+    "apiKey": ""
+  },
+  "motion": {
+    "provider": "same-as-text",
+    "runtime": "remotion-hyperframes",
+    "agent": "direct-llm",
+    "endpoint": "",
+    "model": "",
+    "apiKey": ""
+  },
+  "audio": {
+    "provider": "user-imported",
+    "runtime": "ffmpeg-mix",
+    "endpoint": "",
+    "model": "User Voice-over (WAV/MP3/M4A)",
+    "apiKey": ""
+  },
+  "render": {
+    "provider": "local-render",
+    "runtime": "ffmpeg-remotion",
+    "endpoint": "",
+    "model": "FFmpeg + Remotion 4.0",
+    "apiKey": ""
+  }
+}

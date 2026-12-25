@@ -1,0 +1,2242 @@
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+from urllib.parse import urlsplit, unquote
+from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
+import base64, json, os, re, shutil, time, uuid, threading, subprocess, html, mimetypes, hashlib
+
+mimetypes.add_type('application/wasm', '.wasm')
+mimetypes.add_type('application/javascript', '.js')
+mimetypes.add_type('application/manifest+json', '.webmanifest')
+mimetypes.add_type('audio/mp4', '.m4a')
+mimetypes.add_type('audio/wav', '.wav')
+mimetypes.add_type('audio/mpeg', '.mp3')
+mimetypes.add_type('image/webp', '.webp')
+
+ROOT = Path(__file__).resolve().parent
+JOBS = ROOT / 'jobs'
+BASE = ROOT.parent
+TOOLS = BASE.parent / 'Remotion-Team/.cache/video-reverse/bin'
+FFMPEG_BIN = os.environ.get('KRAFTCAST_FFMPEG') or (str(TOOLS / 'ffmpeg') if (TOOLS / 'ffmpeg').is_file() else (shutil.which('ffmpeg') or 'ffmpeg'))
+FFPROBE_BIN = os.environ.get('KRAFTCAST_FFPROBE') or (str(TOOLS / 'ffprobe') if (TOOLS / 'ffprobe').is_file() else (shutil.which('ffprobe') or 'ffprobe'))
+ZEL4RT_CUT_DIR = Path(os.environ.get('ZEL4RT_CUT_DIR', '/home/lastcore/Documents/Project-Workspace/CoRElabREA/Zel4RT/preview/cut-release-20261224/site'))
+SETTINGS_FILE = ROOT / 'engine-settings.json'
+SKILLS_DIR = ROOT / 'skills'
+AGENT_SKILLS_DIR = ROOT / '.agents/skills'
+STANDALONE = os.environ.get('KRAFTCAST_STANDALONE', '1' if not (BASE / 'PRODUCTION-SYSTEMS.md').is_file() else '0') == '1'
+
+def _parse_skills_index():
+    idx_file = SKILLS_DIR / 'INDEX.md'
+    if not idx_file.is_file():
+        return []
+    entries = []
+    for line in idx_file.read_text(errors='ignore').splitlines():
+        if not line.strip().startswith('|'):
+            continue
+        cols = [c.strip().strip('`') for c in line.strip('|').split('|')]
+        if len(cols) >= 3 and cols[1].endswith('.md'):
+            entries.append({
+                'name': cols[0].replace('↳', '').strip(),
+                'file': cols[1],
+                'trigger': cols[2],
+                'agent_skills': [s.strip('` ') for s in re.findall(r'`([^`]+)`', cols[3])] if len(cols) >= 4 else [],
+            })
+    return entries
+
+def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
+    entries = _parse_skills_index()
+    q = f"{user_msg} {stage}".lower()
+    kw_groups = [
+        (['motion', 'title', 'lower', 'remotion', 'hyperframe', 'vfx', 'กราฟิก', 'หัวข้อ', 'โมชั่น', 'ตกแต่ง', 'สารคดี', 'ผลิต', 'auto'], ['core/hyperframes.md', 'core/remotion.md', 'creative/typography.md']),
+        (['transition', 'fade', 'dissolve', 'cut', 'split', 'gap', 'trim', 'ตัด', 'ต่อ', 'ช่องว่าง', 'จังหวะ', 'เรียง', 'สารคดี', 'ผลิต', 'auto'], ['creative/video-editing.md', 'creative/video-stitching.md']),
+        (['audio', 'sound', 'voice', 'wav', 'mp3', 'm4a', 'volume', 'duck', 'เสียง', 'พากย์', 'บรรยาย', 'เพลง', 'ดัง', 'เบา', 'สารคดี', 'ผลิต'], ['creative/sound-design.md']),
+        (['color', 'grade', 'lut', 'crop', 'scale', 'export', 'render', 'ffmpeg', 'สี', 'ครอป'], ['core/ffmpeg.md', 'core/color-grading.md']),
+        (['script', 'story', 'hook', 'narrative', 'บท', 'สารคดี', 'สคริปต์'], ['creative/storytelling.md']),
+    ]
+    picked_files = []
+    for kws, files in kw_groups:
+        if any(k in q for k in kws):
+            for f in files:
+                if f not in picked_files:
+                    picked_files.append(f)
+    if not picked_files:
+        picked_files = ['creative/video-editing.md', 'creative/sound-design.md', 'core/hyperframes.md']
+
+    # Also match directly against INDEX.md entries
+    for ent in entries:
+        if len(picked_files) >= 5:
+            break
+        blob = f"{ent['name']} {ent['trigger']}".lower()
+        if any(w for w in re.findall(r'[a-z]{4,}', q) if w in blob) and ent['file'] not in picked_files:
+            picked_files.append(ent['file'])
+
+    picked_files = picked_files[:3]
+    loaded_names = []
+    snippets = []
+    for rel in picked_files:
+        p = (SKILLS_DIR / rel).resolve()
+        if str(p).startswith(str(SKILLS_DIR.resolve())) and p.is_file():
+            loaded_names.append(rel)
+            txt = p.read_text(errors='ignore')[:1100].strip()
+            snippets.append(f"### Skill: {rel}\n{txt}")
+
+    # Load 1 matching Layer 3 (.agents/skills/<name>/SKILL.md) if relevant
+    l3_candidates = []
+    if any(k in q for k in ['motion', 'title', 'hyperframe', 'remotion', 'โมชั่น', 'กราฟิก', 'ผลิต', 'auto']):
+        l3_candidates.extend(['hyperframes', 'remotion-best-practices'])
+    if any(k in q for k in ['transition', 'fade', 'crop', 'audio', 'ffmpeg', 'voice', 'เสียง', 'ตัด']):
+        l3_candidates.append('ffmpeg')
+    for l3 in l3_candidates[:1]:
+        sp = AGENT_SKILLS_DIR / l3 / 'SKILL.md'
+        if sp.is_file():
+            loaded_names.append(f".agents/skills/{l3}")
+            snippets.append(f"### Tech Skill: .agents/skills/{l3}/SKILL.md\n{sp.read_text(errors='ignore')[:800].strip()}")
+
+    eng = check_all_engines()
+    local_map = (
+        "KRAFTCAST Local Tool Registry & Engine Mapping (Override any Cloud Provider mentions in Skills):\n"
+        f"- Text/Director LLM: {eng['engines']['text']['provider']} ({eng['engines']['text']['model']})\n"
+        f"- Image Gen: {eng['engines']['image']['provider']} ({eng['engines']['image']['model']}) [Local]\n"
+        f"- Video Gen: {eng['engines']['video']['provider']} ({eng['engines']['video']['model']}) [Local]\n"
+        f"- Motion Coding: Remotion + HyperFrames ({eng['engines']['motion']['endpoint']}) -> KRAFTCAST Motion Layers (V2-V4)\n"
+        "- Audio / Voice-over: User-imported WAV/MP3/M4A in Media Bin + Tracks A1-A4 + FFmpeg amix/afade/acrossfade\n"
+        "- Video Post & Render: KRAFTCAST Lightweight 4V+4A Timeline + Local FFmpeg (trim/crop/scale/overlay/xfade/atempo)\n"
+        "PRIORITY RULE: The user's Script (brief/storyboard), Footage, and imported Voice-over ALWAYS override any Skill defaults or Cloud TTS."
+    )
+    return local_map + ("\n\n" + "\n\n".join(snippets) if snippets else ""), loaded_names
+
+HOST = os.environ.get('PREVIEW_HOST', 'https://core-server.taila7a707.ts.net:13466')
+OWNER = os.environ.get('PREVIEW_OWNER', 'ck19698@gmail.com')
+PREVIEW_PORT = int(os.environ.get('PREVIEW_PORT', '18466'))
+LOCK = threading.RLock()
+JOBS.mkdir(exist_ok=True)
+
+STAGES = ['SCRIPT', 'CREATIVE_DRAFT', 'DIRECTOR', 'PRODUCTION', 'POST_PRODUCTION', 'MASTER']
+
+DEFAULT_ENGINES = {
+    'text': {
+        'label': 'Text Generation',
+        'capability': 'text',
+        'provider': 'api-local',
+        'runtime': 'openai-compatible',
+        'agent': '',
+        'endpoint': 'http://127.0.0.1:8080/v1/chat/completions',
+        'model': 'The CoRE Ai \U0001f4a0',
+        'apiKey': '',
+    },
+    'image': {
+        'label': 'Image Generation',
+        'capability': 'image',
+        'provider': 'moss-local',
+        'runtime': 'moss-sft',
+        'agent': '',
+        'endpoint': os.environ.get('MOSS_API_URL', 'http://127.0.0.1:18470/generate'),
+        'model': 'OpenMOSS-Team/MOSS-Image-SFT',
+        'apiKey': '',
+    },
+    'video': {
+        'label': 'Video Generation',
+        'capability': 'video',
+        'provider': 'freevideo-local',
+        'runtime': 'freevideo',
+        'agent': '',
+        'endpoint': 'cli:///home/lastcore/Documents/Project-Workspace/LastCoRE-Services/_thirdparty-FreeVideo/freevideo',
+        'model': 'minimax-h3',
+        'apiKey': '',
+    },
+    'motion': {
+        'label': 'Motion Coding',
+        'capability': 'motion',
+        'provider': 'same-as-text',
+        'runtime': 'remotion-hyperframes',
+        'agent': 'direct-llm',
+        'endpoint': 'local://LastCoRE-Services/Remotion-Team',
+        'model': 'The CoRE Ai \U0001f4a0',
+        'apiKey': '',
+    },
+    'audio': {
+        'label': 'Audio & Voice-over',
+        'capability': 'audio',
+        'provider': 'user-imported',
+        'runtime': 'ffmpeg-mix',
+        'agent': '',
+        'endpoint': '',
+        'model': 'User Voice-over (WAV/MP3/M4A)',
+        'apiKey': '',
+    },
+    'render': {
+        'label': 'Render & Assembly Runtime',
+        'capability': 'render',
+        'provider': 'local-render',
+        'runtime': 'ffmpeg-remotion',
+        'agent': '',
+        'endpoint': 'local://studio-p0-preview/renderer',
+        'model': 'FFmpeg + Remotion 4.0',
+        'apiKey': '',
+    },
+}
+
+ENGINE_CATALOG = {
+    'text': {
+        'providers': [
+            {'id': 'api-local', 'label': 'API-Local (LastCoRE Model Gateway :8080)', 'scope': 'local', 'runtime': 'openai-compatible', 'url': 'http://127.0.0.1:8080/v1/chat/completions', 'needsKey': False, 'service': 'gateway', 'models': ['The CoRE Ai \U0001f4a0']},
+            {'id': 'openrouter', 'label': 'OpenRouter (Cloud LLM)', 'scope': 'cloud', 'runtime': 'openai-compatible', 'url': 'https://openrouter.ai/api/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'nvidia', 'label': 'NVIDIA NIM (Cloud LLM)', 'scope': 'cloud', 'runtime': 'openai-compatible', 'url': 'https://integrate.api.nvidia.com/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'opencode', 'label': 'OpenCode Zen (Cloud LLM)', 'scope': 'cloud', 'runtime': 'openai-compatible', 'url': 'https://opencode.ai/zen/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'typhoon', 'label': 'Typhoon SCB 10X (Cloud LLM)', 'scope': 'cloud', 'runtime': 'openai-compatible', 'url': 'https://api.opentyphoon.ai/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'groq', 'label': 'Groq (Cloud LLM)', 'scope': 'cloud', 'runtime': 'openai-compatible', 'url': 'https://api.groq.com/openai/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'custom', 'label': 'Custom Text Endpoint', 'scope': 'custom', 'runtime': 'openai-compatible', 'url': '', 'needsKey': False, 'models': []},
+        ],
+        'runtimes': [{'id': 'openai-compatible', 'label': 'OpenAI-Compatible Chat API'}],
+    },
+    'image': {
+        'providers': [
+            {'id': 'moss-local', 'label': 'MOSS-Local (:18470)', 'scope': 'local', 'runtime': 'moss-sft', 'url': 'http://127.0.0.1:18470/generate', 'needsKey': False, 'service': 'moss', 'models': ['OpenMOSS-Team/MOSS-Image-SFT']},
+            {'id': 'bfl-flux', 'label': 'Black Forest Labs (FLUX API)', 'scope': 'cloud', 'runtime': 'bfl-rest', 'url': 'https://api.bfl.ai/v1/flux-pro-1.1', 'needsKey': True, 'models': ['flux-pro-1.1', 'flux-pro-1.1-ultra', 'flux-dev']},
+            {'id': 'openai-image', 'label': 'OpenAI Images (GPT-Image / DALL-E)', 'scope': 'cloud', 'runtime': 'openai-images', 'url': 'https://api.openai.com/v1/images/generations', 'needsKey': True, 'models': ['gpt-image-1', 'dall-e-3']},
+            {'id': 'xai-grok-image', 'label': 'xAI Grok Image', 'scope': 'cloud', 'runtime': 'openai-images', 'url': 'https://api.x.ai/v1/images/generations', 'needsKey': True, 'models': ['grok-2-image']},
+            {'id': 'openrouter-image', 'label': 'OpenRouter (Image-Capable)', 'scope': 'cloud', 'runtime': 'openai-compatible', 'url': 'https://openrouter.ai/api/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'custom', 'label': 'Custom Image Endpoint', 'scope': 'custom', 'runtime': 'http-image', 'url': '', 'needsKey': False, 'models': []},
+        ],
+        'runtimes': [
+            {'id': 'moss-sft', 'label': 'MOSS-Image 5B Local Runtime'},
+            {'id': 'openai-images', 'label': 'Images REST API'},
+            {'id': 'bfl-rest', 'label': 'BFL FLUX API'},
+        ],
+    },
+    'video': {
+        'providers': [
+            {'id': 'freevideo-local', 'label': 'FreeVideo-Local (Assembly Workshop)', 'scope': 'local', 'runtime': 'freevideo', 'url': 'cli:///home/lastcore/Documents/Project-Workspace/LastCoRE-Services/_thirdparty-FreeVideo/freevideo', 'needsKey': False, 'models': ['minimax-h3', 'stage-dmd-step-250']},
+            {'id': 'tela-local', 'label': 'Tela-Local (Assembly Workshop)', 'scope': 'local', 'runtime': 'tela', 'url': 'cli:///home/lastcore/Documents/Project-Workspace/LastCoRE-Services/_thirdparty-Tela', 'needsKey': False, 'models': ['motif-video-2b', 'wan-i2v']},
+            {'id': 'kling-api', 'label': 'Kling AI (Cloud I2V)', 'scope': 'cloud', 'runtime': 'kling-rest', 'url': 'https://api.klingai.com/v1/videos/image2video', 'needsKey': True, 'models': ['kling-v2-master', 'kling-v1-6']},
+            {'id': 'runway-api', 'label': 'Runway Gen-3/4 (Cloud I2V)', 'scope': 'cloud', 'runtime': 'runway-rest', 'url': 'https://api.dev.runwayml.com/v1/image_to_video', 'needsKey': True, 'models': ['gen4_turbo', 'gen3a_turbo']},
+            {'id': 'atlas-cloud', 'label': 'Atlas Cloud (Video API)', 'scope': 'cloud', 'runtime': 'atlas-rest', 'url': 'https://api.atlascloud.ai/v1/videos', 'needsKey': True, 'models': ['seedance-2.0', 'veo-3.1']},
+            {'id': 'custom', 'label': 'Custom Video Endpoint', 'scope': 'custom', 'runtime': 'http-video', 'url': '', 'needsKey': False, 'models': []},
+        ],
+        'runtimes': [
+            {'id': 'freevideo', 'label': 'FreeVideo CLI (RTX 4060 Ti)', 'models': ['minimax-h3', 'stage-dmd-step-250']},
+            {'id': 'tela', 'label': 'Tela Comfy/Local Runtime', 'models': ['motif-video-2b', 'wan-i2v']},
+            {'id': 'kling-rest', 'label': 'Kling Cloud REST'},
+            {'id': 'runway-rest', 'label': 'Runway Cloud REST'},
+        ],
+    },
+    'motion': {
+        'providers': [
+            {'id': 'same-as-text', 'label': 'ใช้ Text Engine ที่เลือกไว้ (Shared Coding LLM)', 'scope': 'local', 'url': 'local://LastCoRE-Services/Remotion-Team', 'needsKey': False, 'models': []},
+            {'id': 'api-local', 'label': 'API-Local (LastCoRE Model Gateway :8080)', 'scope': 'local', 'url': 'http://127.0.0.1:8080/v1/chat/completions', 'needsKey': False, 'service': 'gateway', 'models': ['The CoRE Ai \U0001f4a0']},
+            {'id': 'openrouter', 'label': 'OpenRouter (Coding Model)', 'scope': 'cloud', 'url': 'https://openrouter.ai/api/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'opencode', 'label': 'OpenCode Zen (Coding Model)', 'scope': 'cloud', 'url': 'https://opencode.ai/zen/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'nvidia', 'label': 'NVIDIA NIM (Coding Model)', 'scope': 'cloud', 'url': 'https://integrate.api.nvidia.com/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'groq', 'label': 'Groq (Coding Model)', 'scope': 'cloud', 'url': 'https://api.groq.com/openai/v1/chat/completions', 'needsKey': True, 'models': []},
+            {'id': 'custom', 'label': 'Custom Coding Endpoint', 'scope': 'custom', 'url': '', 'needsKey': False, 'models': []},
+        ],
+        'agents': [
+            {'id': 'direct-llm', 'label': 'Direct Coding LLM (TSX / HyperFrames)'},
+            {'id': 'codex', 'label': 'Codex CLI Agent (/home/lastcore/.local/bin/codex)'},
+            {'id': 'template-preset', 'label': 'Built-in Motion Presets (No LLM)'},
+        ],
+        'runtimes': [
+            {'id': 'remotion-hyperframes', 'label': 'Remotion + HyperFrames (Assembly Workshop)'},
+            {'id': 'remotion', 'label': 'Remotion CLI Only'},
+            {'id': 'hyperframes', 'label': 'HyperFrames Only'},
+        ],
+    },
+    'audio': {
+        'providers': [
+            {'id': 'user-imported', 'label': 'User Voice-over (WAV/MP3/M4A + FFmpeg)', 'scope': 'local', 'runtime': 'ffmpeg-mix', 'url': '', 'needsKey': False, 'models': ['User Voice-over (WAV/MP3/M4A)']},
+            {'id': 'elevenlabs', 'label': 'ElevenLabs (Cloud TTS)', 'scope': 'cloud', 'runtime': 'elevenlabs-rest', 'url': 'https://api.elevenlabs.io/v1/text-to-speech', 'needsKey': True, 'models': ['eleven_multilingual_v2', 'eleven_turbo_v2_5']},
+            {'id': 'openai-tts', 'label': 'OpenAI TTS (Cloud)', 'scope': 'cloud', 'runtime': 'openai-audio', 'url': 'https://api.openai.com/v1/audio/speech', 'needsKey': True, 'models': ['gpt-4o-mini-tts', 'tts-1-hd', 'tts-1']},
+            {'id': 'azure-tts', 'label': 'Azure Neural TTS (Cloud)', 'scope': 'cloud', 'runtime': 'azure-speech', 'url': 'https://southeastasia.tts.speech.microsoft.com/cognitiveservices/v1', 'needsKey': True, 'models': ['th-TH-PremwadeeNeural', 'en-US-AndrewNeural']},
+            {'id': 'custom', 'label': 'Custom Audio Endpoint', 'scope': 'custom', 'runtime': 'http-audio', 'url': '', 'needsKey': False, 'models': []},
+            {'id': 'unconfigured', 'label': 'Unconfigured', 'scope': 'local', 'runtime': 'none', 'url': '', 'needsKey': False, 'models': []},
+        ],
+        'runtimes': [
+            {'id': 'ffmpeg-mix', 'label': 'FFmpeg Local Audio Mix (A1-A4)'},
+            {'id': 'elevenlabs-rest', 'label': 'ElevenLabs TTS API'},
+            {'id': 'openai-audio', 'label': 'OpenAI Speech API'},
+        ],
+    },
+    'render': {
+        'providers': [
+            {'id': 'local-render', 'label': 'Local Assembly Render & Export', 'scope': 'local', 'url': 'local://studio-p0-preview/renderer', 'needsKey': False, 'models': ['FFmpeg + Remotion 4.0', 'FFmpeg Direct Timeline']},
+        ],
+        'runtimes': [
+            {'id': 'ffmpeg-remotion', 'label': 'FFmpeg + Remotion CLI (Full Pipeline)'},
+            {'id': 'ffmpeg', 'label': 'FFmpeg Timeline Assembly Only'},
+            {'id': 'remotion', 'label': 'Remotion CLI Composition Only'},
+        ],
+    },
+}
+
+VISUAL_STYLES = {
+    'cinematic': 'cinematic film still, 35mm lens, photorealistic, dramatic lighting, shallow depth of field, high detail, color graded, 8k',
+    'cyberpunk': 'cyberpunk cinematic still, neon reflections, rainy night atmosphere, anamorphic lens flare, hyper-detailed, moody teal and magenta lighting',
+    'commercial': 'high-end commercial cinematography, warm natural golden hour lighting, crisp focus, soft bokeh, Arri Alexa look, clean composition',
+    'anime': 'high-budget anime film still, Makoto Shinkai inspired lighting, lush detailed background, expressive characters, vibrant colors, crisp linework',
+    '3d': '3D stylized animated feature film still, Octane render, soft subsurface scattering, volumetric lighting, charming character design, ultra detailed',
+    'noir': 'neo-noir cinematography, high contrast chiaroscuro lighting, deep shadows, rain-slicked surfaces, atmospheric haze, moody film grain',
+}
+
+I2V_TARGETS = {
+    'general': 'General I2V (Kling / Veo / Wan / Runway)',
+    'kling': 'Kling AI (realistic motion & lighting)',
+    'veo': 'Google Veo (cinematic language & camera movement)',
+    'wan': 'Wan 2.1 / Local I2V (concise & clear motion prompt)',
+    'runway': 'Runway Gen-3/4 (camera motion focus)',
+}
+
+def load_engines():
+    data = {k: dict(v) for k, v in DEFAULT_ENGINES.items()}
+    if SETTINGS_FILE.is_file():
+        try:
+            saved = json.loads(SETTINGS_FILE.read_text())
+            for k in data:
+                if isinstance(saved.get(k), dict):
+                    for f in ('provider', 'runtime', 'agent', 'endpoint', 'model', 'apiKey'):
+                        if f in saved[k] and isinstance(saved[k][f], str):
+                            data[k][f] = saved[k][f].strip()
+        except Exception:
+            pass
+    # Normalize legacy provider aliases cleanly
+    if data['text'].get('provider') == 'lastcore-gateway':
+        data['text']['provider'] = 'api-local'
+    if data['motion'].get('provider') == 'remotion-hyperframes':
+        data['motion']['provider'] = 'same-as-text'
+        data['motion']['runtime'] = 'remotion-hyperframes'
+    return data
+
+def save_engines(data):
+    q = SETTINGS_FILE.with_suffix('.tmp')
+    q.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    os.chmod(q, 0o600)
+    os.replace(q, SETTINGS_FILE)
+
+def mask_engines(data):
+    out = {}
+    for k, v in data.items():
+        out[k] = {
+            'label': v.get('label', k),
+            'capability': v.get('capability', k),
+            'provider': v.get('provider', ''),
+            'runtime': v.get('runtime', ''),
+            'agent': v.get('agent', ''),
+            'endpoint': v.get('endpoint', ''),
+            'model': v.get('model', ''),
+            'hasApiKey': bool(v.get('apiKey')),
+        }
+    return out
+
+def infer_stage(j):
+    if j.get('stage') in STAGES:
+        return j['stage']
+    st = j.get('state', 'STORYBOARD')
+    if st in ('RENDERING', 'FAILED'):
+        return 'PRODUCTION'
+    if st == 'VERIFIED':
+        return 'POST_PRODUCTION'
+    if st == 'APPROVED':
+        return 'MASTER'
+    return 'DIRECTOR'
+
+def load(i):
+    if not re.fullmatch(r'[0-9a-f]{16}', i):
+        raise ValueError('Invalid job')
+    j = json.loads((JOBS / i / 'job.json').read_text())
+    j['stage'] = infer_stage(j)
+    return j
+
+def save(j):
+    p = JOBS / j['id'] / 'job.json'
+    q = p.with_suffix('.tmp')
+    q.write_text(json.dumps(j, ensure_ascii=False, indent=2))
+    os.replace(q, p)
+
+def alljobs():
+    out = []
+    for p in JOBS.glob('*/job.json'):
+        j = json.loads(p.read_text())
+        j['stage'] = infer_stage(j)
+        out.append(j)
+    return sorted(out, key=lambda x: x['created'], reverse=True)
+
+def clean(x, n):
+    if not isinstance(x, str):
+        raise ValueError('Invalid text')
+    return x.strip()[:n]
+
+def frame_svg(j, i):
+    w, h = (540, 960) if j['portrait'] else (960, 540)
+    col = ['#f2a93b', '#e7d2a4', '#88b1c0', '#f2a93b'][i % 4]
+    words = j['scenes'][i] if i < len(j['scenes']) else f'Shot {i+1}'
+    limit = 19 if j['portrait'] else 32
+    lines = []
+    for line in words.splitlines():
+        while len(line) > limit:
+            k = line.rfind(' ', 0, limit + 1)
+            if k < limit // 2:
+                k = limit
+            lines.append(line[:k].strip())
+            line = line[k:].strip()
+        if line:
+            lines.append(line)
+    lines = lines[:6]
+    size = 36 if j['portrait'] else 38
+    y = h * .40
+    text = ''.join(
+        f'<text x="{w*.08}" y="{y+k*(size+11)}" fill="#f0eee8" font-family="Noto Sans Thai, sans-serif" font-size="{size}" font-weight="600">{html.escape(l)}</text>'
+        for k, l in enumerate(lines)
+    )
+    tag = html.escape(j['title'][:38])
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" style="display:block;width:100%;height:100%">'
+        f'<rect width="{w}" height="{h}" fill="#101116"/>'
+        f'<circle cx="{w*.85}" cy="{h*.31}" r="{w*.22}" fill="none" stroke="{col}" stroke-width="1.5" opacity=".5"/>'
+        f'<circle cx="{w*.85}" cy="{h*.31}" r="{w*.17}" fill="none" stroke="{col}" stroke-width="2" opacity=".3"/>'
+        f'<path d="M{w*.08} {h*.29} H{w*.68}" stroke="{col}" stroke-width="4"/>'
+        f'<text x="{w*.08}" y="{h*.12}" fill="{col}" font-size="18" font-family="Noto Sans Thai,sans-serif" font-weight="700">L4ST-KRAFTERZ / SHOT 0{i+1}</text>'
+        f'<text x="{w*.08}" y="{h*.19}" fill="#a5a8af" font-size="18" font-family="Noto Sans Thai,sans-serif">{tag}</text>'
+        f'{text}'
+        f'<rect x="{w*.08}" y="{h*.88}" width="{w*.17}" height="5" fill="{col}"/>'
+        f'<text x="{w*.08}" y="{h*.93}" fill="#a5a8af" font-size="13" font-family="sans-serif">PILOT / TYPOGRAPHY STUDY</text>'
+        f'</svg>'
+    )
+
+def writeframes(j):
+    d = JOBS / j['id']
+    frames = [frame_svg(j, i) for i in range(4)]
+    for i, s in enumerate(frames):
+        (d / f'shot-{i+1}.svg').write_text(s)
+    (d / 'props.json').write_text(json.dumps({'frames': frames, 'portrait': j['portrait']}, ensure_ascii=False))
+
+def newjob(b):
+    brief = clean(b.get('brief'), 4000)
+    if not brief:
+        raise ValueError('Brief required')
+    parent = b.get('parent')
+    prev = load(parent) if parent else None
+    if prev and prev['state'] not in ('VERIFIED', 'APPROVED'):
+        raise ValueError('Previous version is not rendered')
+    title = clean(b.get('title', brief.splitlines()[0]), 60)
+    scene = b.get('scenes')
+    if scene is None:
+        chunks = [v.strip() for v in re.split(r'[\n;]+', brief) if v.strip()]
+        scene = [
+            chunks[0][:100],
+            chunks[1][:100] if len(chunks) > 1 else 'Visual direction / ' + title[:50],
+            chunks[2][:100] if len(chunks) > 2 else 'Key message / ' + title[:50],
+            chunks[3][:100] if len(chunks) > 3 else 'Closing / ' + title[:50],
+        ]
+    if not isinstance(scene, list) or len(scene) != 4:
+        raise ValueError('Four scenes required')
+    scene = [clean(v, 130) for v in scene]
+    if not all(scene):
+        raise ValueError('All scenes required')
+    i = uuid.uuid4().hex[:16]
+    j = {
+        'id': i,
+        'title': title or 'Untitled',
+        'brief': brief,
+        'scenes': scene,
+        'portrait': bool(b.get('portrait', False)),
+        'state': 'STORYBOARD',
+        'stage': 'SCRIPT',
+        'approvals': {},
+        'created': time.time(),
+        'parent': parent,
+        'version': (prev['version'] + 1 if prev else 1),
+        'route': 'Remotion / local render runtime + AI Storyboard',
+        'note': 'Pipeline: Script -> Creative Draft -> Director -> Production -> Post-Production -> Master',
+        'chat': [],
+    }
+    (JOBS / i).mkdir(mode=0o700)
+    writeframes(j)
+    save(j)
+    return j
+
+def http_json(url, payload=None, headers=None, timeout=180):
+    hdrs = {'Content-Type': 'application/json'}
+    if headers:
+        hdrs.update(headers)
+    data = json.dumps(payload, ensure_ascii=False).encode('utf-8') if payload is not None else None
+    req = Request(url, data=data, headers=hdrs, method='POST' if payload is not None else 'GET')
+    with urlopen(req, timeout=timeout) as resp:
+        return resp.status, json.loads(resp.read().decode('utf-8'))
+
+def filter_models_by_group(group, models):
+    if not models:
+        return []
+    if group == 'image':
+        hit = [m for m in models if re.search(r'flux|dall-e|gpt-image|imagen|sdxl|stable-diffusion|grok-2-image|moss|recraft|image', m, re.I)]
+        return hit or models
+    if group == 'video':
+        hit = [m for m in models if re.search(r'video|veo|kling|runway|sora|minimax|wan|ltx|motif|seedance|hunyuan|i2v|t2v', m, re.I)]
+        return hit or models
+    if group == 'audio':
+        hit = [m for m in models if re.search(r'tts|whisper|audio|voice|speech|eleven|bark|kokoro', m, re.I)]
+        return hit or models
+    if group in ('text', 'motion'):
+        filtered = [m for m in models if not re.search(r'^(dall-e|tts-|whisper-|text-embedding|omni-moderation)', m, re.I)]
+        if group == 'motion':
+            coding = [m for m in filtered if re.search(r'coder|code|claude|gpt-4|o1|o3|o4|deepseek|qwen|gemini|llama|mistral|core', m, re.I)]
+            return coding or filtered
+        return filtered or models
+    return models
+
+def fetch_provider_models(endpoint, api_key='', group=''):
+    ep = (endpoint or '').strip()
+    if not ep.startswith('http'):
+        raise ValueError('HTTP/HTTPS endpoint required')
+    if '/v1/' in ep:
+        models_url = ep.split('/v1/')[0].rstrip('/') + '/v1/models'
+    elif ep.endswith('/v1'):
+        models_url = ep + '/models'
+    else:
+        models_url = ep.rstrip('/') + '/models'
+    hdrs = {}
+    if api_key:
+        hdrs['Authorization'] = f"Bearer {api_key}" if not api_key.lower().startswith('bearer ') else api_key
+    st, body = http_json(models_url, headers=hdrs, timeout=10)
+    if st >= 400:
+        raise RuntimeError(f'HTTP {st}')
+    raw = body.get('data') if isinstance(body, dict) else body
+    if not isinstance(raw, list) and isinstance(body, dict):
+        raw = body.get('models') or []
+    models = sorted({
+        (m.get('id') or m.get('name')) if isinstance(m, dict) else str(m)
+        for m in (raw or [])
+        if (isinstance(m, dict) and (m.get('id') or m.get('name'))) or isinstance(m, str)
+    })
+    return filter_models_by_group(group, models)
+
+def _probe_cmd(cmd, timeout=5, cwd=None):
+    try:
+        env = dict(os.environ)
+        extra_bins = [
+            '/home/lastcore/.nvm/versions/node/v22.23.2/bin',
+            '/home/lastcore/.local/bin',
+        ]
+        env['PATH'] = ':'.join([p for p in extra_bins if Path(p).is_dir()] + [env.get('PATH', '')])
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd)
+        lines = [ln.strip() for ln in (r.stdout or r.stderr or '').splitlines() if ln.strip()]
+        first_line = lines[0][:120] if lines else ''
+        return r.returncode == 0, first_line
+    except Exception as e:
+        return False, str(e)[:120]
+
+def control_local_service(service, action):
+    gw_dispatch = BASE.parent / 'LastCoRE-Model-Gateway/scripts/backend-dispatch.sh'
+    moss_dir = BASE / 'moss-runtime'
+    if service == 'gateway':
+        if not gw_dispatch.is_file():
+            return {'ok': False, 'service': service, 'action': action, 'detail': 'Standalone mode: LastCoRE Model Gateway not installed locally (use any OpenAI-compatible/Cloud Provider or custom endpoint)'}
+        if action in ('start', 'stop', 'restart'):
+            r = subprocess.run([str(gw_dispatch), action], cwd=str(gw_dispatch.parent.parent), capture_output=True, text=True, timeout=25)
+            return {'ok': r.returncode == 0, 'service': service, 'action': action, 'detail': ((r.stdout or '') + (r.stderr or '')).strip()[:280]}
+        st = test_engine('text', load_engines()['text'])
+        return {'ok': st['ready'], 'service': service, 'action': 'status', **st}
+    if service == 'moss':
+        if not (moss_dir / 'server.py').is_file():
+            return {'ok': False, 'service': service, 'action': action, 'detail': 'Standalone mode: MOSS local runtime not installed (use Cloud Image Provider or custom endpoint)'}
+        if action == 'stop':
+            subprocess.run(['fuser', '-k', '18470/tcp'], capture_output=True, timeout=5)
+            time.sleep(0.5)
+            return {'ok': True, 'service': service, 'action': 'stop', 'detail': 'MOSS Runtime (:18470) stopped'}
+        if action in ('start', 'restart'):
+            if action == 'restart':
+                subprocess.run(['fuser', '-k', '18470/tcp'], capture_output=True, timeout=5)
+                time.sleep(0.5)
+            py = moss_dir / '.venv/bin/python'
+            srv = moss_dir / 'server.py'
+            if not py.is_file() or not srv.is_file():
+                return {'ok': False, 'service': service, 'action': action, 'detail': f'ไม่พบ MOSS runtime ที่ {moss_dir}'}
+            log_f = (moss_dir / 'moss.log').open('a')
+            subprocess.Popen([str(py), str(srv)], cwd=str(moss_dir), stdout=log_f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            time.sleep(2.0)
+            st = test_engine('image', load_engines()['image'])
+            return {'ok': True, 'service': service, 'action': action, 'detail': st.get('detail', 'MOSS starting on :18470'), **st}
+        st = test_engine('image', load_engines()['image'])
+        return {'ok': st['ready'], 'service': service, 'action': 'status', **st}
+    raise ValueError('Unknown local service')
+
+def test_engine(group, cfg):
+    t0 = time.time()
+    provider = cfg.get('provider', 'unconfigured')
+    runtime = cfg.get('runtime', '')
+    agent = cfg.get('agent', '')
+    endpoint = cfg.get('endpoint', '').strip()
+
+    if group == 'render':
+        rt = runtime or 'ffmpeg-remotion'
+        ff_ok, ff_ver = _probe_cmd([FFMPEG_BIN, '-version'])
+        rem_cli = ROOT / 'renderer/node_modules/.bin/remotion'
+        rem_ok, rem_ver = (_probe_cmd([str(rem_cli), 'versions'], cwd=str(ROOT / 'renderer')) if rem_cli.is_file() else (False, 'remotion missing (run npm install in renderer/)'))
+        ok = (ff_ok if 'ffmpeg' in rt else True) and (rem_ok if 'remotion' in rt else True)
+        return {
+            'ready': ok,
+            'status': 'READY' if ok else 'RUNTIME_ERROR',
+            'detail': f"FFmpeg: {'OK' if ff_ok else ff_ver} · Remotion: {rem_ver if rem_ok else 'NOT_INSTALLED'}",
+            'ms': int((time.time() - t0) * 1000),
+        }
+
+    if group == 'audio' and provider == 'user-imported':
+        ff_ok, ff_ver = _probe_cmd([FFMPEG_BIN, '-version'])
+        return {
+            'ready': ff_ok,
+            'status': 'READY' if ff_ok else 'MISSING_FFMPEG',
+            'detail': f"User Voice-over WAV/MP3/M4A + {ff_ver[:48]}" if ff_ok else ff_ver,
+            'ms': int((time.time() - t0) * 1000),
+        }
+
+    if group == 'motion':
+        rt = runtime or 'remotion-hyperframes'
+        cli = ROOT / 'renderer/node_modules/.bin/remotion'
+        hf = BASE.parent / 'Remotion-Team/.hyperframes'
+        hf_skill = AGENT_SKILLS_DIR / 'hyperframes' / 'SKILL.md'
+        rem_ok, rem_ver = (_probe_cmd([str(cli), 'versions'], cwd=str(ROOT / 'renderer')) if cli.is_file() else (False, 'remotion CLI missing'))
+        hf_ok = hf.is_dir() or bool(shutil.which('hyperframes')) or hf_skill.is_file()
+        rt_ok = (rem_ok if 'remotion' in rt else True) and (hf_ok if 'hyperframes' in rt else True)
+        if not rt_ok:
+            return {'ready': False, 'status': 'MISSING_RUNTIME', 'detail': f"Runtime {rt} check failed (remotion={rem_ok}, hyperframes={hf_ok})", 'ms': int((time.time() - t0) * 1000)}
+        if agent == 'codex':
+            cdx_ok, cdx_ver = _probe_cmd(['codex', '--version'])
+            return {'ready': cdx_ok, 'status': 'READY' if cdx_ok else 'AGENT_MISSING', 'detail': f"Runtime {rt} OK · Agent codex: {cdx_ver}", 'ms': int((time.time() - t0) * 1000)}
+        if agent == 'template-preset':
+            return {'ready': True, 'status': 'READY', 'detail': f"Runtime {rt} OK · Built-in Motion Presets", 'ms': int((time.time() - t0) * 1000)}
+        if provider == 'same-as-text':
+            t_cfg = load_engines()['text']
+            t_res = test_engine('text', t_cfg)
+            return {
+                'ready': t_res['ready'],
+                'status': t_res['status'],
+                'detail': f"Runtime {rt} OK · Coding LLM ({t_cfg.get('provider')}): {t_res.get('detail', '')[:120]}",
+                'models': t_res.get('models', []),
+                'ms': int((time.time() - t0) * 1000),
+            }
+
+    if provider == 'unconfigured' or not endpoint:
+        return {'ready': False, 'status': 'NOT_CONFIGURED', 'detail': 'No provider/endpoint configured', 'ms': 0}
+
+    if group == 'video' and provider == 'freevideo-local':
+        cli_path = Path(endpoint.removeprefix('cli://'))
+        mdl = cfg.get('model') or 'minimax-h3'
+        mdl_dir = cli_path.parent / 'models/vdn' / ('stage-dmd-step-250' if 'stage' in mdl else 'h3-base')
+        cli_ok, cli_out = (_probe_cmd([str(cli_path), '--help']) if cli_path.is_file() and os.access(cli_path, os.X_OK) else (False, 'CLI missing/not executable'))
+        ok = cli_ok and mdl_dir.is_dir()
+        return {
+            'ready': ok,
+            'status': 'READY' if ok else 'MISSING_RUNTIME',
+            'detail': f'FreeVideo CLI OK + {mdl} ({mdl_dir.name})' if ok else f'FreeVideo check failed: {cli_out}',
+            'ms': int((time.time() - t0) * 1000),
+        }
+
+    if group == 'video' and provider == 'tela-local':
+        tela_dir = Path(endpoint.removeprefix('cli://'))
+        ok = (tela_dir / 'comfyui').is_dir() or (tela_dir / 'AGENTS.md').is_file()
+        return {
+            'ready': ok,
+            'status': 'READY' if ok else 'MISSING_RUNTIME',
+            'detail': f'Tela Runtime ({tela_dir.name}) · Model {cfg.get("model") or "motif-video-2b"}' if ok else f'Missing Tela at {tela_dir}',
+            'ms': int((time.time() - t0) * 1000),
+        }
+
+    hdrs = {}
+    if cfg.get('apiKey'):
+        hdrs['Authorization'] = f"Bearer {cfg['apiKey']}" if not cfg['apiKey'].lower().startswith('bearer ') else cfg['apiKey']
+    try:
+        if '/v1/' in endpoint or provider in ('openrouter', 'nvidia', 'opencode', 'typhoon', 'groq', 'api-local', 'custom'):
+            try:
+                models = fetch_provider_models(endpoint, cfg.get('apiKey', ''), group=group)
+                return {'ready': True, 'status': 'READY', 'detail': f'{len(models)} compatible models', 'models': models, 'ms': int((time.time() - t0) * 1000)}
+            except Exception:
+                pass
+        base = endpoint.split('/v1/')[0].split('/generate')[0].rstrip('/')
+        health_url = base + '/health' if base.startswith('http') else endpoint
+        st, body = http_json(health_url, headers=hdrs, timeout=4)
+        return {'ready': st < 400, 'status': 'READY', 'detail': json.dumps(body)[:220], 'ms': int((time.time() - t0) * 1000)}
+    except Exception as e:
+        return {'ready': False, 'status': 'OFFLINE', 'detail': str(e)[:220], 'ms': int((time.time() - t0) * 1000)}
+
+def get_system_status():
+    gpus = []
+    try:
+        out = subprocess.check_output(
+            ['nvidia-smi', '--query-gpu=index,name,memory.used,memory.total,utilization.gpu,temperature.gpu', '--format=csv,noheader,nounits'],
+            text=True, timeout=3,
+        )
+        for line in out.strip().splitlines():
+            parts = [p.strip() for p in line.split(',')]
+            if len(parts) >= 6:
+                gpus.append({
+                    'index': int(parts[0]),
+                    'name': parts[1].replace('NVIDIA GeForce ', '').replace('-PCIE-16GB', ''),
+                    'memUsedMiB': int(parts[2]),
+                    'memTotalMiB': int(parts[3]),
+                    'util': int(parts[4]),
+                    'temp': int(parts[5]),
+                })
+    except Exception:
+        pass
+
+    ram = {}
+    try:
+        info = {}
+        for line in Path('/proc/meminfo').read_text().splitlines():
+            k, v = line.split(':', 1)
+            info[k.strip()] = int(v.strip().split()[0])
+        tot = info.get('MemTotal', 0) / 1048576
+        avail = info.get('MemAvailable', 0) / 1048576
+        ram = {'usedGiB': round(tot - avail, 1), 'totalGiB': round(tot, 1)}
+    except Exception:
+        pass
+
+    engines = load_engines()
+    moss_ok = test_engine('image', engines['image']).get('ready', False)
+    gw_ok = test_engine('text', engines['text']).get('ready', False)
+    vid_ok = test_engine('video', engines['video']).get('ready', False)
+    return {'gpus': gpus, 'ram': ram, 'mossReady': moss_ok, 'gatewayReady': gw_ok, 'videoReady': vid_ok}
+
+def check_all_engines():
+    engines = load_engines()
+    statuses = {}
+    for k, v in engines.items():
+        statuses[k] = test_engine(k, v)
+    return {'engines': mask_engines(engines), 'statuses': statuses, 'catalog': ENGINE_CATALOG}
+
+def extract_json_object(text):
+    text = text.strip()
+    if text.startswith('```'):
+        text = re.sub(r'^```(?:json)?\s*', '', text)
+        text = re.sub(r'\s*```$', '', text)
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        m = re.search(r'\{[\s\S]*\}', text)
+        if not m:
+            raise ValueError('Model did not return valid JSON')
+        return json.loads(m.group(0))
+
+def call_text_engine(messages, temperature=0.3, max_tokens=3000):
+    engines = load_engines()
+    txt = engines['text']
+    ep = txt.get('endpoint', '').strip()
+    if not ep or txt.get('provider') == 'unconfigured':
+        raise RuntimeError('Text Generation engine is not configured in Engine Settings')
+    hdrs = {}
+    if txt.get('apiKey'):
+        hdrs['Authorization'] = f"Bearer {txt['apiKey']}" if not txt['apiKey'].lower().startswith('bearer ') else txt['apiKey']
+    payload = {
+        'model': txt.get('model') or 'The CoRE Ai \U0001f4a0',
+        'messages': messages,
+        'temperature': temperature,
+        'max_tokens': max_tokens,
+    }
+    status, res = http_json(ep, payload=payload, headers=hdrs, timeout=180)
+    if status >= 400:
+        raise RuntimeError(f'Text Gateway HTTP {status}')
+    return res['choices'][0]['message']['content'], res.get('model', payload['model'])
+
+def ai_breakdown_job(j, b):
+    script_text = clean(b.get('script') or j['brief'], 4000)
+    style_id = b.get('styleId', j.get('ai_storyboard', {}).get('styleId', 'cinematic'))
+    style_desc = clean(b.get('customStyleSuffix') or VISUAL_STYLES.get(style_id, VISUAL_STYLES['cinematic']), 400)
+    i2v_target = b.get('i2vTarget', j.get('ai_storyboard', {}).get('i2vTarget', 'general'))
+    target_desc = I2V_TARGETS.get(i2v_target, I2V_TARGETS['general'])
+    moss_mode = b.get('mossPromptMode', j.get('ai_storyboard', {}).get('mossPromptMode', 'caption'))
+    portrait = bool(j.get('portrait', False))
+    w, h = (720, 1280) if portrait else (1280, 720)
+    half_w, half_h = w // 2, h // 2
+    aspect_label = '9:16' if portrait else '16:9'
+
+    layout_inst = (
+        f'\n4. MOSS-IMAGE NATIVE LAYOUT JSON ("mossLayoutJson"): Generate a valid compact JSON string formatted for MOSS-Image 5B Native Layout Control. '
+        f'Canvas size is {w}x{h}. bbox_format is "yxyx" ([y_min, x_min, y_max, x_max]) and bbox_coord_space is "abs_centralized" '
+        f'where (0,0) is center, x in [-{half_w}, +{half_w}], y in [-{half_h}, +{half_h}]. '
+        f'Structure: {{"summary":"...","caption":"...","bbox_format":"yxyx","bbox_coord_space":"abs_centralized","items":[{{"description":"...","bbox":[y1,x1,y2,x2]}}]}}.'
+        if moss_mode == 'layout_json'
+        else '\n4. Set "mossLayoutJson" to "" (empty string).'
+    )
+
+    system_prompt = (
+        'You are a world-class film director, cinematographer, and AI prompt engineer specializing in MOSS-Image 5B '
+        '(OpenMOSS DiT + Qwen 4K-token text encoder) paired with Image-to-Video (I2V) workflows.\n'
+        'Break down the script into a production-ready Storyboard JSON with EXACTLY 4 sequential cinematic shots.\n'
+        'CRITICAL RULES:\n'
+        '1. Extract main characters into "characters": [{"name":"...","visualDescription":"specific English visual description"}].\n'
+        '2. Return "shots": array of 4 objects, each with keys: '
+        '"shotNumber" (int 1..4), "sceneTitle" (same language as script), "cameraAngle", "cameraMovement", '
+        '"dialogueOrAction" (same language as script), "imagePrompt" (rich English natural-language paragraph for static first frame, '
+        f'incorporating style: {style_desc}), "mossLayoutJson" (string), '
+        '"negativePrompt" (English, e.g. "motion blur, blurry, deformed hands, distorted anatomy, watermark, low quality"), '
+        f'"i2vMotionPrompt" (English motion prompt for {target_desc}), "durationSec" (int).\n'
+        f'3. Return ONLY valid JSON object with keys: "projectTitle", "characters", "shots".{layout_inst}'
+    )
+
+    user_prompt = (
+        f'Script to break down into MOSS-Image 5B + I2V storyboard '
+        f'(Aspect Ratio: {aspect_label}, Resolution: {w}x{h}):\n\n{script_text}'
+    )
+
+    raw_content, used_model = call_text_engine(
+        [{'role': 'system', 'content': system_prompt}, {'role': 'user', 'content': user_prompt}],
+        temperature=0.3,
+        max_tokens=3000,
+    )
+    parsed = extract_json_object(raw_content)
+
+    chars = []
+    for idx, c in enumerate(parsed.get('characters') or []):
+        chars.append({
+            'id': f'char-{int(time.time())}-{idx}',
+            'name': str(c.get('name', f'Character {idx+1}')).strip(),
+            'visualDescription': str(c.get('visualDescription', '')).strip(),
+            'imageUrl': None,
+            'status': 'idle',
+        })
+
+    shots = []
+    raw_shots = (parsed.get('shots') or [])[:4]
+    if not raw_shots:
+        raise ValueError('AI breakdown returned 0 shots')
+    for idx, s in enumerate(raw_shots):
+        mlj = s.get('mossLayoutJson', '')
+        if isinstance(mlj, dict):
+            mlj = json.dumps(mlj, ensure_ascii=False)
+        shots.append({
+            'id': f'shot-{int(time.time())}-{idx}',
+            'shotNumber': idx + 1,
+            'sceneTitle': str(s.get('sceneTitle', f'Shot {idx+1}')).strip(),
+            'cameraAngle': str(s.get('cameraAngle', 'Medium Shot')).strip(),
+            'cameraMovement': str(s.get('cameraMovement', 'Static')).strip(),
+            'dialogueOrAction': str(s.get('dialogueOrAction', '')).strip(),
+            'imagePrompt': str(s.get('imagePrompt', '')).strip(),
+            'mossLayoutJson': str(mlj or '').strip(),
+            'negativePrompt': str(s.get('negativePrompt', 'motion blur, blurry, low quality')).strip(),
+            'i2vMotionPrompt': str(s.get('i2vMotionPrompt', '')).strip(),
+            'durationSec': int(s.get('durationSec', 2) or 2),
+            'referenceNote': '',
+            'imageUrl': None,
+            'status': 'idle',
+            'errorMsg': None,
+        })
+
+    j['ai_storyboard'] = {
+        'projectTitle': str(parsed.get('projectTitle') or j['title']).strip(),
+        'styleId': style_id,
+        'i2vTarget': i2v_target,
+        'mossPromptMode': moss_mode,
+        'gatewayModel': used_model,
+        'generatedAt': time.time(),
+        'characters': chars,
+        'shots': shots,
+    }
+    j['scenes'] = [
+        clean(f"{s['sceneTitle']} — {s['dialogueOrAction']}" if s['dialogueOrAction'] else s['sceneTitle'], 130)
+        for s in shots[:4]
+    ]
+    writeframes(j)
+    save(j)
+    return j
+
+def get_nested(obj, path_str):
+    cur = obj
+    for k in path_str.split('.'):
+        if isinstance(cur, list) and k.isdigit():
+            idx = int(k)
+            cur = cur[idx] if idx < len(cur) else None
+        elif isinstance(cur, dict):
+            cur = cur.get(k)
+        else:
+            return None
+    return cur
+
+def generate_image_for_job(j, b):
+    engines = load_engines()
+    img_cfg = engines['image']
+    endpoint = clean(b.get('endpoint') or img_cfg.get('endpoint', ''), 500)
+    if not endpoint or img_cfg.get('provider') == 'unconfigured':
+        raise RuntimeError('Image Generation engine is not configured or MOSS runtime is offline')
+
+    target_type = b.get('targetType', 'shot')  # 'shot' | 'character'
+    idx = int(b.get('shotIndex' if target_type == 'shot' else 'charIndex', 0))
+    sb = j.get('ai_storyboard')
+    if not sb:
+        raise ValueError('Run AI Script Breakdown first')
+
+    w, h = (720, 1280) if j.get('portrait') else (1280, 720)
+    if target_type == 'character':
+        chars = sb.get('characters') or []
+        if not (0 <= idx < len(chars)):
+            raise ValueError('Invalid charIndex')
+        item = chars[idx]
+        final_prompt = f"Character reference sheet, studio portrait, clean neutral background, {item.get('visualDescription', '')}"
+        neg_prompt = 'blurry, deformed hands, distorted anatomy, text, watermark'
+        w, h = 768, 768
+        fname = f'char-{idx + 1}.png'
+    else:
+        shots = sb.get('shots') or []
+        if not (0 <= idx < len(shots)):
+            raise ValueError('Invalid shotIndex')
+        item = shots[idx]
+        moss_mode = sb.get('mossPromptMode', 'caption')
+        final_prompt = (item.get('mossLayoutJson') or '').strip() if moss_mode == 'layout_json' and item.get('mossLayoutJson') else item.get('imagePrompt', '')
+        neg_prompt = item.get('negativePrompt', 'motion blur, blurry, low quality')
+        fname = f'shot-{idx + 1}.png'
+
+    if not final_prompt.strip():
+        raise ValueError('Prompt is empty')
+
+    body = {
+        'model': img_cfg.get('model') or 'OpenMOSS-Team/MOSS-Image-SFT',
+        'prompt': final_prompt,
+        'negative_prompt': neg_prompt,
+        'width': w,
+        'height': h,
+        'size': f'{w}x{h}',
+        'num_inference_steps': int(b.get('steps', 20)),
+        'guidance_scale': float(b.get('guidance_scale', 3.0)),
+    }
+    hdrs = {}
+    if img_cfg.get('apiKey'):
+        hdrs['Authorization'] = f"Bearer {img_cfg['apiKey']}" if not img_cfg['apiKey'].lower().startswith('bearer ') else img_cfg['apiKey']
+
+    status, data = http_json(endpoint, payload=body, headers=hdrs, timeout=600)
+    if status >= 400:
+        raise RuntimeError(f'Image Engine HTTP {status}')
+
+    val = get_nested(data, 'image_base64') or get_nested(data, 'data.0.b64_json') or get_nested(data, 'images.0')
+    if not val or not isinstance(val, str):
+        raise RuntimeError('Image Engine response missing image payload')
+
+    if val.startswith('http://') or val.startswith('https://'):
+        with urlopen(Request(val), timeout=60) as r:
+            img_bytes = r.read()
+    else:
+        b64_str = val.split(',', 1)[1] if val.startswith('data:image/') and ',' in val else val
+        img_bytes = base64.b64decode(b64_str)
+
+    (JOBS / j['id'] / fname).write_bytes(img_bytes)
+    item['imageUrl'] = f"/media/{j['id']}/{fname}"
+    item['status'] = 'done'
+    item['errorMsg'] = None
+    save(j)
+    return j
+
+def run_video_job(job_id, shot_idx, prompt_text, duration_sec):
+    with LOCK:
+        j = load(job_id)
+    d = JOBS / job_id
+    shot = j['ai_storyboard']['shots'][shot_idx]
+    engines = load_engines()
+    vid_cfg = engines['video']
+    provider = vid_cfg.get('provider', 'unconfigured')
+    endpoint = vid_cfg.get('endpoint', '').strip()
+    img_path = d / f'shot-{shot_idx + 1}.png'
+    out_mp4 = d / f'shot-{shot_idx + 1}.mp4'
+    prompt_file = d / f'shot-{shot_idx + 1}-i2v.txt'
+    log_file = d / f'shot-{shot_idx + 1}-video.log'
+
+    try:
+        if not img_path.is_file():
+            raise RuntimeError(f'Missing keyframe image {img_path.name}; generate image first')
+        prompt_file.write_text(prompt_text, encoding='utf-8')
+        if provider == 'freevideo-local':
+            cli_path = Path(endpoint.removeprefix('cli://'))
+            prep_file = cli_path.parent / 'prepared-cache.json'
+            if prep_file.is_file():
+                cache_dir = Path(json.loads(prep_file.read_text())['cache'])
+            else:
+                cache_dir = cli_path.parent / 'models/vdn'
+            media_json = d / f'shot-{shot_idx + 1}-media.json'
+            media_json.write_text(json.dumps({'version': 1, 'first': str(img_path)}, ensure_ascii=False), encoding='utf-8')
+            w, h = (480, 832) if j.get('portrait') else (832, 480)
+            sec = max(2, min(5, int(duration_sec or 3)))
+            cmd = [
+                str(cli_path), 'generate',
+                '--task', 'i2va',
+                '--media', str(media_json),
+                '--prompt-file', str(prompt_file),
+                '--cache', str(cache_dir),
+                '--seconds', str(sec),
+                '--width', str(w),
+                '--height', str(h),
+                '--no-two-pass',
+                '--out', str(out_mp4),
+            ]
+            with log_file.open('w') as log:
+                subprocess.run(cmd, cwd=str(cli_path.parent), stdout=log, stderr=subprocess.STDOUT, check=True, timeout=900)
+        elif endpoint.startswith('http://') or endpoint.startswith('https://'):
+            img_b64 = base64.b64encode(img_path.read_bytes()).decode('ascii')
+            hdrs = {}
+            if vid_cfg.get('apiKey'):
+                hdrs['Authorization'] = f"Bearer {vid_cfg['apiKey']}" if not vid_cfg['apiKey'].lower().startswith('bearer ') else vid_cfg['apiKey']
+            st, res = http_json(endpoint, payload={
+                'model': vid_cfg.get('model') or 'minimax-h3',
+                'prompt': prompt_text,
+                'image_base64': img_b64,
+                'seconds': int(duration_sec or 3),
+            }, headers=hdrs, timeout=900)
+            if st >= 400:
+                raise RuntimeError(f'Video HTTP {st}')
+            val = res.get('video_base64') or res.get('video_url')
+            if not val:
+                raise RuntimeError('Video endpoint returned no video payload')
+            if val.startswith('http'):
+                with urlopen(Request(val), timeout=120) as r:
+                    out_mp4.write_bytes(r.read())
+            else:
+                out_mp4.write_bytes(base64.b64decode(val.split(',', 1)[-1]))
+        else:
+            raise RuntimeError('Video Generation engine is not configured in Engine Settings')
+
+        if not out_mp4.is_file() or out_mp4.stat().st_size == 0:
+            raise RuntimeError('Video file was not created')
+        with LOCK:
+            j = load(job_id)
+            sh = j['ai_storyboard']['shots'][shot_idx]
+            sh['videoUrl'] = f"/media/{job_id}/shot-{shot_idx + 1}.mp4"
+            sh['videoStatus'] = 'done'
+            sh['videoError'] = None
+            sh['videoModel'] = vid_cfg.get('model') or 'minimax-h3'
+            save(j)
+    except Exception as e:
+        err_msg = f"{type(e).__name__}: {str(e)[:240]}"
+        if log_file.is_file():
+            tail = log_file.read_text(errors='ignore').strip().splitlines()[-3:]
+            if tail:
+                err_msg += ' | ' + ' '.join(tail)[-200:]
+        with LOCK:
+            j = load(job_id)
+            sh = j['ai_storyboard']['shots'][shot_idx]
+            sh['videoStatus'] = 'error'
+            sh['videoError'] = err_msg[:400]
+            save(j)
+
+def generate_vfx_for_shot(j, b):
+    sb = j.get('ai_storyboard') or {}
+    shots = sb.get('shots') or []
+    shot_idx = int(b.get('shotIndex', 0))
+    if not (0 <= shot_idx < len(shots)):
+        raise ValueError('Invalid shotIndex')
+    shot = shots[shot_idx]
+
+    if 'instruction' not in b and 'enabled' in b:
+        vfx = shot.get('vfx') or {}
+        vfx['enabled'] = bool(b['enabled'])
+        shot['vfx'] = vfx
+        save(j)
+        return j
+
+    instruction = clean(b.get('instruction', ''), 1000)
+    if not instruction:
+        raise ValueError('VFX instruction required')
+
+    sys_prompt = (
+        'You are a Motion Coding & Remotion VFX Engineer for L4ST-KRAFTERZ.\n'
+        'Given a user VFX instruction for a video shot, output ONLY a valid JSON object with:\n'
+        '{\n'
+        '  "summary": "short description in Thai/English",\n'
+        '  "preset": "neon_flicker",\n'
+        '  "primaryColor": "#00f0ff",\n'
+        '  "secondaryColor": "#ff2a85",\n'
+        '  "intensity": 0.65,\n'
+        '  "flickerHz": 6.5,\n'
+        '  "scanlines": false,\n'
+        '  "remotionCode": "export const NeonFlickerVFX: React.FC = () => { ... }"\n'
+        '}\n'
+        'Keep intensity in [0.2, 0.95] and flickerHz in [1.0, 14.0].'
+    )
+    user_prompt = (
+        f"Shot {shot_idx + 1}: {shot.get('sceneTitle', '')}\n"
+        f"Instruction: {instruction}"
+    )
+    raw, used_model = call_text_engine(
+        [{'role': 'system', 'content': sys_prompt}, {'role': 'user', 'content': user_prompt}],
+        temperature=0.3,
+        max_tokens=1200,
+    )
+    parsed = extract_json_object(raw)
+    shot['vfx'] = {
+        'enabled': True,
+        'instruction': instruction,
+        'summary': str(parsed.get('summary') or instruction).strip(),
+        'preset': str(parsed.get('preset') or 'neon_flicker').strip(),
+        'primaryColor': str(parsed.get('primaryColor') or '#00f0ff').strip(),
+        'secondaryColor': str(parsed.get('secondaryColor') or '#ff2a85').strip(),
+        'intensity': max(0.15, min(0.95, float(parsed.get('intensity', 0.65) or 0.65))),
+        'flickerHz': max(1.0, min(15.0, float(parsed.get('flickerHz', 6.5) or 6.5))),
+        'scanlines': bool(parsed.get('scanlines', False)),
+        'remotionCode': str(parsed.get('remotionCode') or '').strip(),
+        'model': used_model,
+        'updatedAt': time.time(),
+    }
+    save(j)
+    return j
+
+TICKS_PER_SEC = 254_016_000_000
+
+def _resolve_timeline_clip_file(d, name):
+    clean_name = re.sub(r'\s*\(\d+\)(?=\.[^.]+$)', '', Path(name or '').name)
+    m = re.match(r'^shot-0*(\d+)\.mp4$', clean_name, re.I)
+    if m:
+        p = d / f"shot-{int(m.group(1))}.mp4"
+        if p.is_file():
+            return p
+    p = d / clean_name
+    return p if p.is_file() else None
+
+def assemble_from_lightweight_timeline(job_id, tl):
+    d = JOBS / job_id
+    tracks = tl.get('tracks') or {}
+    v1_raw = sorted(
+        [c for c in (tracks.get('V1') or []) if c.get('enabled', True) and c.get('kind', 'video') == 'video'],
+        key=lambda x: float(x.get('startSec', 0)),
+    )
+    if not v1_raw:
+        raise ValueError('ไม่พบคลิปบน Video Track V1 ใน Timeline')
+    a1_by_id = {c.get('id'): c for c in (tracks.get('A1') or [])}
+    a1_by_link = {c.get('linkId'): c for c in (tracks.get('A1') or []) if c.get('linkId')}
+    v1_muted_track = bool((tl.get('trackMeta') or {}).get('A1', {}).get('muted', False))
+
+    first_file = _resolve_timeline_clip_file(d, v1_raw[0].get('file') or v1_raw[0].get('mediaUrl', ''))
+    if not first_file:
+        raise ValueError(f"ไม่พบไฟล์ต้นฉบับสำหรับ {v1_raw[0].get('title') or v1_raw[0].get('file')}")
+    probe0 = json.loads(subprocess.check_output(
+        [FFPROBE_BIN, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'json', str(first_file)],
+        text=True, timeout=15,
+    ))
+    st0 = probe0['streams'][0]
+    w, h = int(st0['width']), int(st0['height'])
+    num, den = (st0.get('r_frame_rate', '24/1').split('/') + ['1'])[:2]
+    fps_val = max(1.0, float(num) / max(1.0, float(den)))
+
+    inputs, fparts, seg_refs = [], [], []
+    seg_meta = []  # track clip id, duration, and filter labels for xfade/acrossfade
+    cursor = 0.0
+    in_idx = 0
+    seg_idx = 0
+
+    for c in v1_raw:
+        src_path = _resolve_timeline_clip_file(d, c.get('file') or c.get('mediaUrl', ''))
+        if not src_path:
+            raise ValueError(f"ไม่พบไฟล์ต้นฉบับสำหรับ {c.get('title') or c.get('file')}")
+        start_s = max(0.0, float(c.get('startSec', 0)))
+        end_s = max(start_s + 0.04, float(c.get('endSec', start_s + 1)))
+        if start_s - cursor >= 0.02:
+            gap_sec = start_s - cursor
+            fparts.append(f"color=c=black:s={w}x{h}:r={fps_val:.3f}:d={gap_sec:.4f},format=yuv420p[gv{seg_idx}]")
+            fparts.append(f"anullsrc=r=48000:cl=stereo:d={gap_sec:.4f}[ga{seg_idx}]")
+            seg_refs.append(f"[gv{seg_idx}][ga{seg_idx}]")
+            seg_meta.append({'v': f"[gv{seg_idx}]", 'a': f"[ga{seg_idx}]", 'dur': gap_sec, 'clipId': None})
+            seg_idx += 1
+
+        src_in = max(0.0, float(c.get('sourceIn', 0)))
+        clip_dur = max(0.04, end_s - start_s)
+        speed = max(0.25, min(4.0, float(c.get('speed', 1.0) or 1.0)))
+        src_dur = clip_dur * speed
+        inputs.extend(['-i', str(src_path)])
+
+        # Clip Transform (scaleX, scaleY, x%, y%) & Crop (top, right, bottom, left %)
+        tf = c.get('transform') or {}
+        sx = max(0.1, min(4.0, float(tf.get('scaleX', 1.0) or 1.0)))
+        sy = max(0.1, min(4.0, float(tf.get('scaleY', 1.0) or 1.0)))
+        px = float(tf.get('x', 0.0) or 0.0)
+        py = float(tf.get('y', 0.0) or 0.0)
+        cr = c.get('crop') or {}
+        ct = max(0.0, min(90.0, float(cr.get('top', 0.0) or 0.0)))
+        cr_r = max(0.0, min(90.0, float(cr.get('right', 0.0) or 0.0)))
+        cb = max(0.0, min(90.0, float(cr.get('bottom', 0.0) or 0.0)))
+        cl = max(0.0, min(90.0, float(cr.get('left', 0.0) or 0.0)))
+        has_crop = (ct + cr_r + cb + cl) > 0.2
+
+        # Clip Head/Tail Fades (Fade In / Fade Out / Fade Black / Fade White)
+        fade_v = ""
+        fade_a = ""
+        in_tr = c.get('inTransition') or {}
+        out_tr = c.get('outTransition') or {}
+        if in_tr.get('type'):
+            fd = max(0.05, min(clip_dur * 0.45, float(in_tr.get('duration', 0.5) or 0.5)))
+            fcol = 'white' if 'white' in str(in_tr.get('type')) else 'black'
+            fade_v += f",fade=t=in:st=0:d={fd:.3f}:color={fcol}"
+            fade_a += f",afade=t=in:st=0:d={fd:.3f}"
+        if out_tr.get('type'):
+            fd = max(0.05, min(clip_dur * 0.45, float(out_tr.get('duration', 0.5) or 0.5)))
+            fcol = 'white' if 'white' in str(out_tr.get('type')) else 'black'
+            st_out = max(0.0, clip_dur - fd)
+            fade_v += f",fade=t=out:st={st_out:.3f}:d={fd:.3f}:color={fcol}"
+            fade_a += f",afade=t=out:st={st_out:.3f}:d={fd:.3f}"
+
+        base_v = (
+            f"[{in_idx}:v]trim=start={src_in:.4f}:duration={src_dur:.4f},setpts=(PTS-STARTPTS)/{speed:.4f},"
+            f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,fps={fps_val:.3f},format=yuv420p"
+        )
+        if abs(sx - 1.0) > 0.005 or abs(sy - 1.0) > 0.005 or abs(px) > 0.1 or abs(py) > 0.1 or has_crop:
+            tw = max(2, int(round(w * sx / 2.0) * 2))
+            th = max(2, int(round(h * sy / 2.0) * 2))
+            ox = int(round((w - tw) / 2.0 + (px / 100.0) * w))
+            oy = int(round((h - th) / 2.0 + (py / 100.0) * h))
+            crop_f = ""
+            if has_crop:
+                cx = max(0, int(round(tw * cl / 100.0 / 2.0) * 2))
+                cy = max(0, int(round(th * ct / 100.0 / 2.0) * 2))
+                cw = max(2, int(round(tw * max(0.05, 1.0 - (cl + cr_r) / 100.0) / 2.0) * 2))
+                ch = max(2, int(round(th * max(0.05, 1.0 - (ct + cb) / 100.0) / 2.0) * 2))
+                cw = min(cw, max(2, tw - cx))
+                ch = min(ch, max(2, th - cy))
+                crop_f = f",crop={cw}:{ch}:{cx}:{cy}"
+                ox += cx
+                oy += cy
+            fparts.append(f"{base_v},scale={tw}:{th}{crop_f}[tv{seg_idx}]")
+            fparts.append(f"color=c=black:s={w}x{h}:r={fps_val:.3f}:d={clip_dur:.4f},format=yuv420p[bg{seg_idx}]")
+            fparts.append(f"[bg{seg_idx}][tv{seg_idx}]overlay={ox}:{oy}:shortest=1{fade_v}[sv{seg_idx}]")
+        else:
+            fparts.append(f"{base_v}{fade_v}[sv{seg_idx}]")
+
+        a_item = a1_by_link.get(c.get('id')) or a1_by_id.get(c.get('linkedAudioId'))
+        vol = float((a_item or {}).get('volume', c.get('volume', 1.0)))
+        muted = v1_muted_track or bool((a_item or {}).get('muted', c.get('muted', False)))
+        vol_val = 0.0 if muted else max(0.0, min(2.0, vol))
+        vol_filter = f",volume={vol_val:.3f}" if abs(vol_val - 1.0) > 0.01 else ""
+        atempo = ""
+        sp_rem = speed
+        while sp_rem < 0.5:
+            atempo += ",atempo=0.5"
+            sp_rem /= 0.5
+        while sp_rem > 2.0:
+            atempo += ",atempo=2.0"
+            sp_rem /= 2.0
+        if abs(sp_rem - 1.0) > 0.01:
+            atempo += f",atempo={sp_rem:.4f}"
+        fparts.append(
+            f"[{in_idx}:a]atrim=start={src_in:.4f}:duration={src_dur:.4f},asetpts=PTS-STARTPTS{atempo},"
+            f"aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo{vol_filter}{fade_a}[sa{seg_idx}]"
+        )
+        seg_refs.append(f"[sv{seg_idx}][sa{seg_idx}]")
+        seg_meta.append({'v': f"[sv{seg_idx}]", 'a': f"[sa{seg_idx}]", 'dur': clip_dur, 'clipId': c.get('id')})
+        in_idx += 1
+        seg_idx += 1
+        cursor = max(cursor, end_s)
+
+    # Junction Transitions (Cross Fade, Dissolve, Dip to Black, Dip to White)
+    junc_map = {}
+    for tr in (tl.get('transitions') or []):
+        lid = tr.get('leftClipId')
+        rid = tr.get('rightClipId')
+        if lid and rid:
+            junc_map[(lid, rid)] = tr
+
+    xfade_kind_map = {
+        'cross_fade': 'fade',
+        'dissolve': 'dissolve',
+        'dip_black': 'fadeblack',
+        'dip_white': 'fadewhite',
+    }
+
+    if len(seg_meta) == 1:
+        cur_v = seg_meta[0]['v']
+        cur_a = seg_meta[0]['a']
+    else:
+        cur_v = seg_meta[0]['v']
+        cur_a = seg_meta[0]['a']
+        cur_dur = seg_meta[0]['dur']
+        for i in range(1, len(seg_meta)):
+            prev_seg = seg_meta[i - 1]
+            next_seg = seg_meta[i]
+            tr = junc_map.get((prev_seg.get('clipId'), next_seg.get('clipId')))
+            if tr and tr.get('type') in xfade_kind_map:
+                d_tr = max(0.08, min(float(tr.get('duration', 0.5) or 0.5), prev_seg['dur'] * 0.45, next_seg['dur'] * 0.45))
+                xf_name = xfade_kind_map[tr['type']]
+                offset = max(0.0, cur_dur - d_tr)
+                out_v = f"[xv{i}]"
+                out_a = f"[xa{i}]"
+                fparts.append(f"{cur_v}{next_seg['v']}xfade=transition={xf_name}:duration={d_tr:.4f}:offset={offset:.4f}{out_v}")
+                fparts.append(f"{cur_a}{next_seg['a']}acrossfade=d={d_tr:.4f}:c1=tri:c2=tri{out_a}")
+                cur_v, cur_a = out_v, out_a
+                cur_dur = cur_dur + next_seg['dur'] - d_tr
+            else:
+                out_v = f"[cv{i}]"
+                out_a = f"[ca{i}]"
+                fparts.append(f"{cur_v}{next_seg['v']}concat=n=2:v=1:a=0{out_v}")
+                fparts.append(f"{cur_a}{next_seg['a']}concat=n=2:v=0:a=1{out_a}")
+                cur_v, cur_a = out_v, out_a
+                cur_dur = cur_dur + next_seg['dur']
+
+    # Composite Upper Video Layers (V2, V3, V4) with Transform + Crop
+    ov_idx = 0
+    for tr_name in ['V2', 'V3', 'V4']:
+        if (tl.get('trackMeta') or {}).get(tr_name, {}).get('hidden', False):
+            continue
+        ov_clips = sorted(
+            [c for c in (tracks.get(tr_name) or []) if c.get('enabled', True) and c.get('kind', 'video') in ('video', 'image')],
+            key=lambda x: float(x.get('startSec', 0)),
+        )
+        for oc in ov_clips:
+            o_path = _resolve_timeline_clip_file(d, oc.get('file') or oc.get('mediaUrl', ''))
+            if not o_path:
+                continue
+            o_start = max(0.0, float(oc.get('startSec', 0)))
+            o_end = max(o_start + 0.04, float(oc.get('endSec', o_start + 1)))
+            o_dur = o_end - o_start
+            o_in = max(0.0, float(oc.get('sourceIn', 0)))
+            o_spd = max(0.25, min(4.0, float(oc.get('speed', 1.0) or 1.0)))
+            is_img = oc.get('kind') == 'image' or o_path.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp')
+            if is_img:
+                inputs.extend(['-loop', '1', '-t', f"{o_dur:.4f}", '-i', str(o_path)])
+            else:
+                inputs.extend(['-i', str(o_path)])
+
+            tf = oc.get('transform') or {}
+            sx = max(0.1, min(4.0, float(tf.get('scaleX', 1.0) or 1.0)))
+            sy = max(0.1, min(4.0, float(tf.get('scaleY', 1.0) or 1.0)))
+            px = float(tf.get('x', 0.0) or 0.0)
+            py = float(tf.get('y', 0.0) or 0.0)
+            cr = oc.get('crop') or {}
+            ct = max(0.0, min(90.0, float(cr.get('top', 0.0) or 0.0)))
+            cr_r = max(0.0, min(90.0, float(cr.get('right', 0.0) or 0.0)))
+            cb = max(0.0, min(90.0, float(cr.get('bottom', 0.0) or 0.0)))
+            cl = max(0.0, min(90.0, float(cr.get('left', 0.0) or 0.0)))
+            tw = max(2, int(round(w * sx / 2.0) * 2))
+            th = max(2, int(round(h * sy / 2.0) * 2))
+            ox = int(round((w - tw) / 2.0 + (px / 100.0) * w))
+            oy = int(round((h - th) / 2.0 + (py / 100.0) * h))
+            crop_f = ""
+            if (ct + cr_r + cb + cl) > 0.2:
+                cx = max(0, int(round(tw * cl / 100.0 / 2.0) * 2))
+                cy = max(0, int(round(th * ct / 100.0 / 2.0) * 2))
+                cw = max(2, int(round(tw * max(0.05, 1.0 - (cl + cr_r) / 100.0) / 2.0) * 2))
+                ch = max(2, int(round(th * max(0.05, 1.0 - (ct + cb) / 100.0) / 2.0) * 2))
+                cw = min(cw, max(2, tw - cx))
+                ch = min(ch, max(2, th - cy))
+                crop_f = f",crop={cw}:{ch}:{cx}:{cy}"
+                ox += cx
+                oy += cy
+            trim_src = f"setpts=PTS-STARTPTS+{o_start:.4f}/TB" if is_img else f"trim=start={o_in:.4f}:duration={o_dur * o_spd:.4f},setpts=(PTS-STARTPTS)/{o_spd:.4f}+{o_start:.4f}/TB"
+            fparts.append(
+                f"[{in_idx}:v]{trim_src},"
+                f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,fps={fps_val:.3f},format=yuv420p,"
+                f"scale={tw}:{th}{crop_f}[ov{ov_idx}]"
+            )
+            next_v = f"[ovm{ov_idx}]"
+            fparts.append(f"{cur_v}[ov{ov_idx}]overlay={ox}:{oy}:eof_action=pass:enable='between(t,{o_start:.3f},{o_end:.3f})'{next_v}")
+            cur_v = next_v
+            in_idx += 1
+            ov_idx += 1
+
+    # Mix Extra / Unlinked Audio Clips (Voice-over WAV/MP3/M4A across A1..A4)
+    consumed_a_ids = {c.get('linkedAudioId') for c in v1_raw if c.get('linkedAudioId')}
+    extra_a_labels = []
+    ea_idx = 0
+    for tr_name in ['A1', 'A2', 'A3', 'A4']:
+        if (tl.get('trackMeta') or {}).get(tr_name, {}).get('muted', False):
+            continue
+        for ac in (tracks.get(tr_name) or []):
+            if not ac.get('enabled', True) or ac.get('muted', False) or ac.get('kind', 'audio') != 'audio':
+                continue
+            if ac.get('id') in consumed_a_ids or (ac.get('linkId') and any(c.get('id') == ac.get('linkId') for c in v1_raw)):
+                continue
+            a_path = _resolve_timeline_clip_file(d, ac.get('file') or ac.get('mediaUrl', ''))
+            if not a_path:
+                continue
+            a_start = max(0.0, float(ac.get('startSec', 0)))
+            a_end = max(a_start + 0.04, float(ac.get('endSec', a_start + 1)))
+            a_dur = a_end - a_start
+            a_in = max(0.0, float(ac.get('sourceIn', 0)))
+            a_spd = max(0.25, min(4.0, float(ac.get('speed', 1.0) or 1.0)))
+            a_vol = max(0.0, min(2.0, float(ac.get('volume', 1.0))))
+            if a_vol <= 0.005:
+                continue
+            inputs.extend(['-i', str(a_path)])
+            atempo_e = ""
+            sp_r = a_spd
+            while sp_r < 0.5:
+                atempo_e += ",atempo=0.5"
+                sp_r /= 0.5
+            while sp_r > 2.0:
+                atempo_e += ",atempo=2.0"
+                sp_r /= 2.0
+            if abs(sp_r - 1.0) > 0.01:
+                atempo_e += f",atempo={sp_r:.4f}"
+            delay_ms = int(round(a_start * 1000))
+            delay_f = f",adelay={delay_ms}|{delay_ms}" if delay_ms > 0 else ""
+            fparts.append(
+                f"[{in_idx}:a]atrim=start={a_in:.4f}:duration={a_dur * a_spd:.4f},asetpts=PTS-STARTPTS{atempo_e},"
+                f"aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume={a_vol:.3f}{delay_f}[ea{ea_idx}]"
+            )
+            extra_a_labels.append(f"[ea{ea_idx}]")
+            in_idx += 1
+            ea_idx += 1
+
+    if extra_a_labels:
+        mix_in = cur_a + ''.join(extra_a_labels)
+        fc = ';'.join(fparts) + f";{cur_v}null[v];{mix_in}amix=inputs={1 + len(extra_a_labels)}:duration=first:dropout_transition=0:normalize=0[a]"
+    else:
+        fc = ';'.join(fparts) + f";{cur_v}null[v];{cur_a}anull[a]"
+    out_tmp = d / 'draft.tmp.mp4'
+    out_mp4 = d / 'draft.mp4'
+    with (d / 'render.log').open('w') as log:
+        subprocess.run(
+            [FFMPEG_BIN, '-y', *inputs, '-filter_complex', fc, '-map', '[v]', '-map', '[a]',
+             '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', str(out_tmp)],
+            stdout=log, stderr=subprocess.STDOUT, check=True, timeout=240,
+        )
+    os.replace(out_tmp, out_mp4)
+
+    m = json.loads(subprocess.check_output(
+        [FFPROBE_BIN, '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(out_mp4)],
+        text=True, timeout=15,
+    ))
+    v = next(s for s in m['streams'] if s['codec_type'] == 'video')
+    a = next((s for s in m['streams'] if s['codec_type'] == 'audio'), None)
+    subprocess.run([FFMPEG_BIN, '-v', 'error', '-i', str(out_mp4), '-f', 'null', '-'], check=True, timeout=30)
+
+    dur = round(float(m['format']['duration']), 2)
+    num2, den2 = (v.get('r_frame_rate', '24/1').split('/') + ['1'])[:2]
+    fps2 = round(float(num2) / max(1.0, float(den2)), 2)
+    frames = int(round(dur * fps2))
+    tl_sig = hashlib.sha256(json.dumps(tracks, sort_keys=True).encode()).hexdigest()[:16]
+    with LOCK:
+        j = load(job_id)
+        next_ver = int(j.get('master_version') or 0) + 1
+        j.update(
+            timeline=tl,
+            state='VERIFIED',
+            stage='POST_PRODUCTION',
+            assembled_from_shots=True,
+            assembled_shots_count=len(v1_raw),
+            master_version=next_ver,
+            master_stale=False,
+            master_exported_at=time.time(),
+            timeline_signature=tl_sig,
+            qa={
+                'mode': 'lightweight-timeline-export',
+                'duration': dur,
+                'fps': fps2,
+                'frames': frames,
+                'width': int(v['width']),
+                'height': int(v['height']),
+                'sha256': hashlib.sha256(out_mp4.read_bytes()).hexdigest(),
+                'decode': 'PASS',
+                'audio': a['codec_name'] if a else 'silent',
+            },
+            finished=time.time(),
+        )
+        j.pop('error', None)
+        save(j)
+    return j
+
+def assemble_from_timeline(job_id, timeline):
+    if isinstance(timeline, dict) and 'tracks' in timeline:
+        return assemble_from_lightweight_timeline(job_id, timeline)
+    d = JOBS / job_id
+    v1_items = sorted(
+        [c for c in ((timeline.get('video') or [{}])[0].get('items') or []) if c.get('enabled', True)],
+        key=lambda x: int(x.get('start', 0)),
+    )
+    if not v1_items:
+        raise ValueError('ไม่พบคลิปบน Video Track (V1) ใน FilmCraft Timeline')
+    a1_items = ((timeline.get('audio') or [{}])[0].get('items') or [])
+    a1_by_link = {c.get('link'): c for c in a1_items if c.get('link') is not None}
+
+    first_file = _resolve_timeline_clip_file(d, v1_items[0].get('name', ''))
+    if not first_file:
+        raise ValueError(f"ไม่พบไฟล์ต้นฉบับสำหรับ {v1_items[0].get('name')}")
+    probe0 = json.loads(subprocess.check_output(
+        [FFPROBE_BIN, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate', '-of', 'json', str(first_file)],
+        text=True, timeout=15,
+    ))
+    st0 = probe0['streams'][0]
+    w, h = int(st0['width']), int(st0['height'])
+    num, den = (st0.get('r_frame_rate', '24/1').split('/') + ['1'])[:2]
+    fps_val = max(1.0, float(num) / max(1.0, float(den)))
+
+    inputs = []
+    fparts = []
+    seg_refs = []
+    cursor = 0
+    in_idx = 0
+    seg_idx = 0
+
+    for c in v1_items:
+        src_path = _resolve_timeline_clip_file(d, c.get('name', ''))
+        if not src_path:
+            raise ValueError(f"ไม่พบไฟล์ต้นฉบับสำหรับ {c.get('name')}")
+        start_t = int(c.get('start', 0))
+        end_t = int(c.get('end', start_t))
+        if start_t > cursor:
+            gap_sec = (start_t - cursor) / TICKS_PER_SEC
+            if gap_sec >= 0.02:
+                fparts.append(f"color=c=black:s={w}x{h}:r={fps_val:.3f}:d={gap_sec:.4f},format=yuv420p[gv{seg_idx}]")
+                fparts.append(f"anullsrc=r=32000:cl=stereo:d={gap_sec:.4f}[ga{seg_idx}]")
+                seg_refs.append(f"[gv{seg_idx}][ga{seg_idx}]")
+                seg_idx += 1
+
+        src_in = max(0.0, int(c.get('sourceIn', 0)) / TICKS_PER_SEC)
+        clip_dur = max(0.04, (end_t - start_t) / TICKS_PER_SEC)
+        speed = max(0.1, float(c.get('speed', 1.0) or 1.0))
+        src_dur = clip_dur * speed
+
+        inputs.extend(['-i', str(src_path)])
+        v_chain = (
+            f"[{in_idx}:v]trim=start={src_in:.4f}:duration={src_dur:.4f},setpts=(PTS-STARTPTS)/{speed:.4f},"
+            f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,fps={fps_val:.3f},format=yuv420p[sv{seg_idx}]"
+        )
+        fparts.append(v_chain)
+
+        a_item = a1_by_link.get(c.get('link'))
+        a_muted = (a_item is not None and a_item.get('enabled') is False)
+        gain_db = float(a_item.get('gainDb', 0) or 0) if a_item else 0.0
+        vol_filter = ",volume=0" if a_muted else (f",volume={gain_db:.2f}dB" if abs(gain_db) > 0.01 else "")
+        a_chain = (
+            f"[{in_idx}:a]atrim=start={src_in:.4f}:duration={src_dur:.4f},asetpts=PTS-STARTPTS,"
+            f"aresample=32000,aformat=sample_fmts=fltp:channel_layouts=stereo{vol_filter}[sa{seg_idx}]"
+        )
+        fparts.append(a_chain)
+        seg_refs.append(f"[sv{seg_idx}][sa{seg_idx}]")
+        in_idx += 1
+        seg_idx += 1
+        cursor = max(cursor, end_t)
+
+    fc = ';'.join(fparts) + ';' + ''.join(seg_refs) + f"concat=n={seg_idx}:v=1:a=1[v][a]"
+    out_tmp = d / 'draft.tmp.mp4'
+    out_mp4 = d / 'draft.mp4'
+    with (d / 'render.log').open('w') as log:
+        subprocess.run(
+            [FFMPEG_BIN, '-y', *inputs, '-filter_complex', fc, '-map', '[v]', '-map', '[a]',
+             '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', str(out_tmp)],
+            stdout=log, stderr=subprocess.STDOUT, check=True, timeout=240,
+        )
+    os.replace(out_tmp, out_mp4)
+
+    m = json.loads(subprocess.check_output(
+        [FFPROBE_BIN, '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(out_mp4)],
+        text=True, timeout=15,
+    ))
+    v = next(s for s in m['streams'] if s['codec_type'] == 'video')
+    a = next((s for s in m['streams'] if s['codec_type'] == 'audio'), None)
+    subprocess.run([FFMPEG_BIN, '-v', 'error', '-i', str(out_mp4), '-f', 'null', '-'], check=True, timeout=30)
+
+    dur = round(float(m['format']['duration']), 2)
+    num2, den2 = (v.get('r_frame_rate', '24/1').split('/') + ['1'])[:2]
+    fps2 = round(float(num2) / max(1.0, float(den2)), 2)
+    frames = int(round(dur * fps2))
+    timeline_sig = hashlib.sha256(json.dumps({
+        'v1': [(c.get('name'), c.get('start'), c.get('end'), c.get('sourceIn'), c.get('sourceOut'), c.get('enabled', True)) for c in v1_items],
+        'a1': [(c.get('name'), c.get('start'), c.get('end'), c.get('enabled', True), c.get('gainDb', 0)) for c in a1_items],
+    }, sort_keys=True).encode()).hexdigest()[:16]
+    with LOCK:
+        j = load(job_id)
+        next_ver = int(j.get('master_version') or 0) + 1
+        j.update(
+            state='VERIFIED',
+            stage='POST_PRODUCTION',
+            assembled_from_shots=True,
+            assembled_shots_count=len(v1_items),
+            master_version=next_ver,
+            master_stale=False,
+            master_exported_at=time.time(),
+            timeline_signature=timeline_sig,
+            qa={
+                'mode': 'filmcraft-timeline-export',
+                'duration': dur,
+                'fps': fps2,
+                'frames': frames,
+                'width': int(v['width']),
+                'height': int(v['height']),
+                'sha256': hashlib.sha256(out_mp4.read_bytes()).hexdigest(),
+                'decode': 'PASS',
+                'audio': a['codec_name'] if a else 'silent',
+            },
+            finished=time.time(),
+        )
+        j.pop('error', None)
+        save(j)
+    return j
+
+def assemble_shots(job_id, timeline=None):
+    if isinstance(timeline, dict) and ('tracks' in timeline or ((timeline.get('video') or [{}])[0].get('items'))):
+        return assemble_from_timeline(job_id, timeline)
+    with LOCK:
+        j = load(job_id)
+    d = JOBS / job_id
+    shots = (j.get('ai_storyboard') or {}).get('shots') or []
+    if not shots:
+        raise ValueError('No storyboard shots to assemble')
+    missing = []
+    files = []
+    for idx, s in enumerate(shots):
+        if s.get('included') is False:
+            continue
+        p = d / f'shot-{idx + 1}.mp4'
+        if s.get('videoStatus') != 'done' or not p.is_file() or p.stat().st_size == 0:
+            missing.append(f'Shot {idx + 1:02d}')
+        else:
+            files.append(p)
+    if missing:
+        raise ValueError(f"ยังผลิตวิดีโอไม่ครบทุกช็อต: ขาด {', '.join(missing)}")
+
+    concat_txt = d / 'concat.txt'
+    concat_txt.write_text(''.join(f"file '{p}'\n" for p in files), encoding='utf-8')
+    out_tmp = d / 'draft.tmp.mp4'
+    out_mp4 = d / 'draft.mp4'
+    with (d / 'render.log').open('w') as log:
+        try:
+            subprocess.run(
+                [FFMPEG_BIN, '-y', '-f', 'concat', '-safe', '0', '-i', str(concat_txt),
+                 '-c', 'copy', '-movflags', '+faststart', str(out_tmp)],
+                stdout=log, stderr=subprocess.STDOUT, check=True, timeout=120,
+            )
+        except subprocess.CalledProcessError:
+            inputs = []
+            for p in files:
+                inputs.extend(['-i', str(p)])
+            n = len(files)
+            fc = ''.join(f'[{k}:v][{k}:a]' for k in range(n)) + f'concat=n={n}:v=1:a=1[v][a]'
+            subprocess.run(
+                [FFMPEG_BIN, '-y', *inputs, '-filter_complex', fc, '-map', '[v]', '-map', '[a]',
+                 '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', str(out_tmp)],
+                stdout=log, stderr=subprocess.STDOUT, check=True, timeout=240,
+            )
+    os.replace(out_tmp, out_mp4)
+
+    m = json.loads(subprocess.check_output(
+        [FFPROBE_BIN, '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(out_mp4)],
+        text=True, timeout=15,
+    ))
+    v = next(s for s in m['streams'] if s['codec_type'] == 'video')
+    a = next((s for s in m['streams'] if s['codec_type'] == 'audio'), None)
+    subprocess.run([FFMPEG_BIN, '-v', 'error', '-i', str(out_mp4), '-f', 'null', '-'], check=True, timeout=30)
+
+    dur = round(float(m['format']['duration']), 2)
+    num, den = (v.get('r_frame_rate', '24/1').split('/') + ['1'])[:2]
+    fps = round(float(num) / max(1.0, float(den)), 2)
+    frames = int(round(dur * fps))
+    with LOCK:
+        j = load(job_id)
+        j.update(
+            state='VERIFIED',
+            stage='POST_PRODUCTION',
+            assembled_from_shots=True,
+            assembled_shots_count=len(files),
+            qa={
+                'mode': 'shot-assembly',
+                'duration': dur,
+                'fps': fps,
+                'frames': frames,
+                'width': int(v['width']),
+                'height': int(v['height']),
+                'sha256': hashlib.sha256(out_mp4.read_bytes()).hexdigest(),
+                'decode': 'PASS',
+                'audio': a['codec_name'] if a else 'silent',
+            },
+            finished=time.time(),
+        )
+        j.pop('error', None)
+        save(j)
+    return j
+
+def render(i):
+    with LOCK:
+        j = load(i)
+    d = JOBS / i
+    try:
+        env = dict(os.environ, CI='1', REMOTION_DISABLE_TELEMETRY='1')
+        cli = ROOT / 'renderer/node_modules/.bin/remotion'
+        with (d / 'render.log').open('w') as log:
+            subprocess.run(
+                [str(cli), 'render', 'index.tsx', 'Pilot', str(d / 'draft.mp4'), '--props=' + str(d / 'props.json'),
+                 '--concurrency=2', '--browser-executable=/usr/bin/google-chrome', '--gl=swangle', '--log=error'],
+                cwd=ROOT / 'renderer', env=env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=240,
+            )
+        m = json.loads(subprocess.check_output(
+            [FFPROBE_BIN, '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(d / 'draft.mp4')],
+            text=True, timeout=15,
+        ))
+        v = next(s for s in m['streams'] if s['codec_type'] == 'video')
+        assert v['codec_name'] == 'h264' and int(v['nb_frames']) == 192 and abs(float(m['format']['duration']) - 8) < .1
+        assert (v['width'], v['height']) == ((540, 960) if j['portrait'] else (960, 540))
+        subprocess.run([FFMPEG_BIN, '-v', 'error', '-i', str(d / 'draft.mp4'), '-f', 'null', '-'], check=True, timeout=30)
+        j.update(
+            state='VERIFIED',
+            stage='POST_PRODUCTION',
+            qa={'duration': 8, 'fps': 24, 'frames': 192, 'width': v['width'], 'height': v['height'],
+                'sha256': hashlib.sha256((d / 'draft.mp4').read_bytes()).hexdigest(), 'decode': 'PASS', 'audio': 'silent'},
+            finished=time.time(),
+        )
+    except Exception as e:
+        j.update(state='FAILED', stage='PRODUCTION', error=type(e).__name__ + ': ' + str(e)[:220])
+    with LOCK:
+        save(j)
+
+class H(BaseHTTPRequestHandler):
+    server_version = 'KRAFTERZ-P0-PREVIEW'
+    def log_message(self, *args):
+        pass
+    def auth(self):
+        if STANDALONE:
+            return self.client_address[0] in ('127.0.0.1', '::1') or self.headers.get('Tailscale-User-Login') == OWNER
+        return self.headers.get('Tailscale-User-Login') == OWNER
+    def headers_common(self):
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'SAMEORIGIN')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('Cache-Control', 'no-store')
+    def respond(self, status, data):
+        raw = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.headers_common()
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+    def file(self, p):
+        if not p.is_file():
+            return self.respond(404, {'error': 'Not found'})
+        size = p.stat().st_size
+        start, end, status = 0, size - 1, 200
+        r = self.headers.get('Range')
+        if r:
+            m = re.fullmatch(r'bytes=(\d*)-(\d*)', r)
+            if not m or not (m[1] or m[2]):
+                return self.respond(416, {'error': 'Invalid range'})
+            if m[1]:
+                start = int(m[1])
+                end = min(int(m[2]) if m[2] else end, end)
+            else:
+                start = max(0, size - int(m[2]))
+            if start > end:
+                return self.respond(416, {'error': 'Invalid range'})
+            status = 206
+        self.send_response(status)
+        self.headers_common()
+        self.send_header('Content-Type', mimetypes.guess_type(p.name)[0] or 'application/octet-stream')
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Length', str(end - start + 1))
+        if status == 206:
+            self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+        self.end_headers()
+        try:
+            with p.open('rb') as f:
+                f.seek(start)
+                left = end - start + 1
+                while left:
+                    chunk = f.read(min(left, 65536))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def do_GET(self):
+        path = urlsplit(self.path).path
+        if path == '/health':
+            return self.respond(200, {'status': 'ok', 'preview': True, 'port': PREVIEW_PORT})
+        if not self.auth():
+            return self.respond(403, {'error': 'Owner tailnet identity required'})
+        try:
+            if path == '/':
+                return self.file(ROOT / 'public/index.html')
+            if path in ('/app.js', '/app.css'):
+                return self.file(ROOT / 'public' / path[1:])
+            if path == '/audio-worklet.js':
+                return self.file(ZEL4RT_CUT_DIR / 'audio-worklet.js')
+            if path == '/zel4rt-cut' or path.startswith('/zel4rt-cut/'):
+                rel = path[len('/zel4rt-cut'):].lstrip('/') or 'index.html'
+                target = (ZEL4RT_CUT_DIR / rel).resolve()
+                if not str(target).startswith(str(ZEL4RT_CUT_DIR.resolve())) or not target.is_file():
+                    return self.respond(404, {'error': 'Not found'})
+                return self.file(target)
+            if path == '/api/engines':
+                return self.respond(200, check_all_engines())
+            if path == '/api/skills/index':
+                entries = _parse_skills_index()
+                l3 = sorted(p.name for p in AGENT_SKILLS_DIR.iterdir() if p.is_dir()) if AGENT_SKILLS_DIR.is_dir() else []
+                return self.respond(200, {
+                    'indexExists': (SKILLS_DIR / 'INDEX.md').is_file(),
+                    'layer2Count': len(entries),
+                    'layer3Count': len(l3),
+                    'skills': entries[:40],
+                    'agentSkills': l3[:40],
+                    'localEngines': check_all_engines().get('statuses', {}),
+                })
+            if path == '/api/system/status':
+                return self.respond(200, get_system_status())
+            if path == '/api/jobs':
+                return self.respond(200, alljobs())
+            if path == '/api/catalog':
+                cat_p = BASE / 'PRODUCTION-SYSTEMS.md'
+                if not cat_p.is_file():
+                    return self.respond(200, [])
+                rows = []
+                for line in cat_p.read_text().splitlines():
+                    if re.match(r'^\| K\d+ \|', line):
+                        a = [x.strip() for x in line.strip('|').split('|')]
+                        rows.append(dict(zip(('id', 'name', 'use', 'state', 'route'), a)))
+                return self.respond(200, rows)
+            if path == '/reference/cinetic.mp4':
+                return self.file(BASE / 'outputs/cinetic-pilot-20261201/L4ST-KRAFTERZ-CINETIC-PILOT.mp4')
+            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})', path)
+            if m:
+                return self.respond(200, load(m[1]))
+            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/peaks/([a-zA-Z0-9_.-]+\.(?:mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
+            if m:
+                d = JOBS / m[1]
+                src = (d / m[2]).resolve()
+                if src.parent != d.resolve() or not src.is_file():
+                    return self.respond(404, {'error': 'Not found'})
+                cache_p = d / f"{m[2]}.peaks.json"
+                if cache_p.is_file():
+                    return self.respond(200, json.loads(cache_p.read_text()))
+                try:
+                    raw = subprocess.check_output(
+                        [FFMPEG_BIN, '-v', 'error', '-i', str(src), '-ac', '1', '-ar', '2000', '-f', 's16le', '-'],
+                        timeout=20,
+                    )
+                    import struct
+                    samples = struct.unpack(f'<{len(raw) // 2}h', raw[:len(raw) - (len(raw) % 2)])
+                    bins = 80
+                    step = max(1, len(samples) // bins)
+                    peaks = []
+                    for idx in range(bins):
+                        chunk = samples[idx * step:(idx + 1) * step]
+                        pk = max((abs(v) for v in chunk), default=0) / 32768.0
+                        peaks.append(round(max(0.05, min(1.0, pk * 1.35)), 3))
+                except Exception:
+                    peaks = [0.25] * 80
+                out = {'peaks': peaks}
+                cache_p.write_text(json.dumps(out))
+                return self.respond(200, out)
+            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+\.(?:svg|png|jpg)|shot-\d+(?:-proxy)?\.mp4|draft\.mp4|imp-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
+            if m:
+                j = load(m[1])
+                if m[2] == 'draft.mp4' and j['state'] not in ('VERIFIED', 'APPROVED'):
+                    return self.respond(404, {'error': 'Not ready'})
+                target = JOBS / m[1] / m[2]
+                if not target.is_file() and m[2].endswith('-proxy.mp4'):
+                    orig = JOBS / m[1] / m[2].replace('-proxy.mp4', '.mp4')
+                    if orig.is_file():
+                        target = orig
+                return self.file(target)
+            return self.respond(404, {'error': 'Not found'})
+        except (FileNotFoundError, ValueError):
+            return self.respond(404, {'error': 'Not found'})
+
+    def do_POST(self):
+        if not self.auth():
+            return self.respond(403, {'error': 'Owner auth required'})
+        origin = self.headers.get('Origin')
+        allowed_origins = {HOST, f'http://127.0.0.1:{PREVIEW_PORT}', f'http://localhost:{PREVIEW_PORT}'}
+        if STANDALONE:
+            if origin and origin not in allowed_origins:
+                return self.respond(403, {'error': 'Same origin required'})
+        elif origin != HOST:
+            return self.respond(403, {'error': 'Owner and same origin required'})
+        try:
+            path = urlsplit(self.path).path
+            n = int(self.headers.get('Content-Length', '0'))
+
+            # Binary upload for Media Bin (+ Import Media: image, video, WAV/MP3/M4A)
+            m_imp = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/media/import', path)
+            if m_imp:
+                if not 0 < n <= 104_857_600:
+                    raise ValueError('ขนาดไฟล์ต้องไม่เกิน 100 MB')
+                raw_bytes = self.rfile.read(n)
+                orig_name = unquote(self.headers.get('X-Filename', 'media.bin')).strip() or 'media.bin'
+                ext = Path(orig_name).suffix.lower()
+                img_exts = {'.png', '.jpg', '.jpeg', '.webp'}
+                vid_exts = {'.mp4', '.mov', '.webm', '.m4v'}
+                aud_exts = {'.wav', '.mp3', '.m4a', '.aac', '.ogg'}
+                if ext not in (img_exts | vid_exts | aud_exts):
+                    raise ValueError(f'ไม่รองรับนามสกุลไฟล์ {ext}')
+                kind = 'image' if ext in img_exts else ('audio' if ext in aud_exts else 'video')
+                stem = re.sub(r'[^a-zA-Z0-9_-]', '_', Path(orig_name).stem)[:32].strip('_') or 'media'
+                safe_fname = f"imp-{int(time.time() * 1000)}-{stem}{ext}"
+                job_id = m_imp[1]
+                d = JOBS / job_id
+                if not d.is_dir():
+                    raise FileNotFoundError('Job not found')
+                dest = d / safe_fname
+                dest.write_bytes(raw_bytes)
+
+                dur = 4.0
+                if kind in ('audio', 'video'):
+                    try:
+                        pr = json.loads(subprocess.check_output(
+                            [FFPROBE_BIN, '-v', 'error', '-show_entries', 'format=duration', '-of', 'json', str(dest)],
+                            text=True, timeout=15,
+                        ))
+                        dur = max(0.5, round(float(pr.get('format', {}).get('duration', 4.0) or 4.0), 2))
+                    except Exception:
+                        dur = 4.0
+
+                media_url = f"/media/{job_id}/{safe_fname}"
+                item = {
+                    'id': f"imp-{uuid.uuid4().hex[:10]}",
+                    'title': Path(orig_name).name[:48],
+                    'file': safe_fname,
+                    'mediaUrl': media_url,
+                    'thumbUrl': media_url if kind == 'image' else '',
+                    'kind': kind,
+                    'durationSec': dur,
+                    'importedAt': time.time(),
+                }
+                with LOCK:
+                    j = load(job_id)
+                    j.setdefault('imported_media', []).append(item)
+                    save(j)
+                    return self.respond(200, {'item': item, 'job': j})
+
+            if not 0 < n <= 524288:
+                raise ValueError('Invalid request size')
+            b = json.loads(self.rfile.read(n))
+
+            if path == '/zel4rt-cut' or path.startswith('/zel4rt-cut/'):
+                rel = path[len('/zel4rt-cut'):].lstrip('/') or 'index.html'
+                target = (ZEL4RT_CUT_DIR / rel).resolve()
+                if not str(target).startswith(str(ZEL4RT_CUT_DIR.resolve())) or not target.is_file():
+                    return self.respond(404, {'error': 'Not found'})
+                return self.file(target)
+            if path == '/api/engines':
+                with LOCK:
+                    cur = load_engines()
+                    for g in ('text', 'image', 'video', 'motion', 'audio', 'render'):
+                        if isinstance(b.get(g), dict):
+                            for f in ('provider', 'runtime', 'agent', 'endpoint', 'model'):
+                                if f in b[g] and isinstance(b[g][f], str):
+                                    cur[g][f] = b[g][f].strip()
+                            if 'apiKey' in b[g] and isinstance(b[g]['apiKey'], str) and b[g]['apiKey'] != '********':
+                                cur[g]['apiKey'] = b[g]['apiKey'].strip()
+                    save_engines(cur)
+                return self.respond(200, check_all_engines())
+
+            if path == '/api/engines/service':
+                service = str(b.get('service') or '').strip()
+                action = str(b.get('action') or 'status').strip()
+                return self.respond(200, control_local_service(service, action))
+
+            if path == '/api/engines/models':
+                group = b.get('group', '')
+                cur = load_engines()
+                saved_key = cur.get(group, {}).get('apiKey', '') if group in cur else ''
+                endpoint = (b.get('endpoint') or '').strip()
+                raw_key = b.get('apiKey')
+                api_key = saved_key if raw_key == '********' else (raw_key or '').strip()
+                try:
+                    models = fetch_provider_models(endpoint, api_key, group=group)
+                    return self.respond(200, {'ok': True, 'models': models})
+                except Exception as e:
+                    return self.respond(200, {'ok': False, 'models': [], 'error': str(e)[:220]})
+
+            if path == '/api/engines/test':
+                group = b.get('group', '')
+                cur = load_engines()
+                if group not in cur:
+                    raise ValueError('Invalid engine group')
+                cfg = dict(cur[group])
+                if isinstance(b.get('override'), dict):
+                    for f in ('provider', 'runtime', 'agent', 'endpoint', 'model', 'apiKey'):
+                        if f in b['override'] and isinstance(b['override'][f], str) and b['override'][f] != '********':
+                            cfg[f] = b['override'][f].strip()
+                return self.respond(200, {'group': group, **test_engine(group, cfg)})
+
+            if path == '/api/jobs':
+                with LOCK:
+                    return self.respond(201, newjob(b))
+
+            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|generate-image|generate-video|vfx|stage|chat|timeline)', path)
+            if not m:
+                return self.respond(404, {'error': 'Not found'})
+            job_id, action = m[1], m[2]
+
+            if action == 'breakdown':
+                with LOCK:
+                    j = load(job_id)
+                try:
+                    j = ai_breakdown_job(j, b)
+                    return self.respond(200, j)
+                except RuntimeError as e:
+                    return self.respond(503, {'error': str(e)})
+
+            if action == 'generate-image':
+                with LOCK:
+                    j = load(job_id)
+                try:
+                    j = generate_image_for_job(j, b)
+                    return self.respond(200, j)
+                except RuntimeError as e:
+                    return self.respond(503, {'error': str(e)})
+
+            if action == 'generate-video':
+                engines = load_engines()
+                vid_cfg = engines['video']
+                if vid_cfg.get('provider') == 'unconfigured' or not vid_cfg.get('endpoint'):
+                    return self.respond(503, {'error': 'Video Generation engine is not configured in Engine Settings'})
+                with LOCK:
+                    j = load(job_id)
+                    sb = j.get('ai_storyboard')
+                    if not sb or not sb.get('shots'):
+                        raise ValueError('Run AI Script Breakdown first')
+                    shot_idx = int(b.get('shotIndex', 0))
+                    if not (0 <= shot_idx < len(sb['shots'])):
+                        raise ValueError('Invalid shotIndex')
+                    shot = sb['shots'][shot_idx]
+                    img_file = JOBS / job_id / f'shot-{shot_idx + 1}.png'
+                    if not img_file.is_file():
+                        raise ValueError(f'Generate Shot {shot_idx + 1} image first before I2V video generation')
+                    if any(s.get('videoStatus') == 'generating' for s in sb['shots']):
+                        return self.respond(409, {'error': 'Another shot video is currently generating'})
+                    prompt_text = clean(
+                        b.get('prompt') or shot.get('i2vMotionPrompt') or shot.get('dialogueOrAction') or shot.get('sceneTitle', ''),
+                        2000,
+                    )
+                    if not prompt_text:
+                        raise ValueError('I2V Motion Prompt is empty')
+                    shot['videoStatus'] = 'generating'
+                    shot['videoError'] = None
+                    shot['videoStartedAt'] = time.time()
+                    save(j)
+                threading.Thread(
+                    target=run_video_job,
+                    args=(job_id, shot_idx, prompt_text, b.get('seconds') or shot.get('durationSec', 3)),
+                    daemon=True,
+                ).start()
+                return self.respond(200, j)
+
+            if action == 'chat':
+                msg = clean(b.get('message', ''), 2000)
+                if not msg:
+                    raise ValueError('Message required')
+                timeline = b.get('timeline') if isinstance(b.get('timeline'), dict) else None
+                with LOCK:
+                    j = load(job_id)
+                sb = j.get('ai_storyboard') or {}
+                ctx = f"Project: {j['title']}\nStage: {j['stage']}\nBrief: {j['brief'][:600]}\nShots: {len(sb.get('shots', []))}"
+
+                filmcraft_commands = []
+                timeline_ops = []
+                if timeline is not None and 'tracks' in timeline:
+                    tracks = timeline.get('tracks') or {}
+                    v1 = sorted(tracks.get('V1') or [], key=lambda x: float(x.get('startSec', 0)))
+                    v_summary = [
+                        f"[{idx}] id={c.get('id')} title={c.get('title')} {c.get('startSec', 0):.2f}s..{c.get('endSec', 0):.2f}s (vol={c.get('volume', 1.0)})"
+                        for idx, c in enumerate(v1)
+                    ]
+                    imp_list = [
+                        f"- {im.get('file')} ({im.get('kind')}, {im.get('durationSec', 4)}s, title={im.get('title')})"
+                        for im in (j.get('imported_media') or [])
+                    ]
+                    aud_summary = []
+                    for atr in ('A1', 'A2', 'A3', 'A4'):
+                        for ac in (tracks.get(atr) or []):
+                            aud_summary.append(f"{atr}: {ac.get('title')} ({ac.get('startSec', 0):.1f}..{ac.get('endSec', 0):.1f}s, vol={ac.get('volume', 1.0)})")
+                    motion_cnt = sum(len(tracks.get(t) or []) for t in ('V2', 'V3', 'V4'))
+                    skill_ctx, loaded_skills = load_openmontage_skill_context(msg, j.get('stage', 'POST_PRODUCTION'))
+                    tl_ctx = (
+                        "Lightweight 4V+4A Timeline:\nV1:\n" + ("\n".join(v_summary) or "(empty)")
+                        + f"\nAudio Tracks (A1-A4): " + ("; ".join(aud_summary[:16]) or "(empty)")
+                        + f"\nImported Media Bin:\n" + ("\n".join(imp_list) or "(none)")
+                        + f"\nMotion/Overlay layers (V2-V4): {motion_cnt}"
+                    )
+                    sys_prompt = (
+                        "You are the AI Film Director, Motion Coder & Editor Assistant for KRAFTCAST (4 Video V1-V4 + 4 Audio A1-A4), powered by OpenMontage Production Skills.\n"
+                        f"{skill_ctx}\n\n"
+                        "When designing, writing Motion Coding, arranging footage/audio, or executing auto-production, respond ONLY with valid JSON:\n"
+                        '{"reply":"concise Thai explanation","ops":[...]}\n'
+                        "Supported ops:\n"
+                        '- {"op":"close_gap","fromIndex":<0-based V1 idx>,"toIndex":<0-based V1 idx>}\n'
+                        '- {"op":"split","clipIndex":<0-based V1 idx>,"atOffsetSec":<sec into clip>}\n'
+                        '- {"op":"trim","clipIndex":<0-based V1 idx>,"deltaStartSec":<num>,"deltaEndSec":<num>}\n'
+                        '- {"op":"move","clipIndex":<0-based V1 idx>,"deltaSec":<num>}\n'
+                        '- {"op":"delete","clipIndex":<0-based V1 idx>,"ripple":true}\n'
+                        '- {"op":"set_volume","clipIndex":<0-based V1 idx>,"volume":<0.0..2.0>}\n'
+                        '- {"op":"set_speed","clipIndex":<0-based V1 idx>,"speed":<0.25..4.0>}\n'
+                        '- {"op":"set_transform","clipIndex":<0-based V1 idx>,"x":0,"y":0,"scaleX":1,"scaleY":1,"crop":{"top":0,"right":0,"bottom":0,"left":0}}\n'
+                        '- {"op":"add_transition","type":"cross_fade|dissolve|dip_black|dip_white","fromIndex":0,"toIndex":1,"duration":0.5,"align":0.5}\n'
+                        '- {"op":"add_clip_fade","clipIndex":0,"side":"in|out","type":"fade_in|fade_out|fade_white_in|fade_white_out","duration":0.5}\n'
+                        '- {"op":"place_imported_media","file":"<filename from Imported Media Bin>","track":"A2|A3|V2|V3","startSec":0,"volume":1.0}\n'
+                        '- {"op":"add_motion_layer","track":"V2|V3|V4","title":"<text>","preset":"title-card|lower-third|cyan-grid|brand-reveal","startSec":0,"durationSec":4,"remotionCode":"<optional TSX>"}'
+                        '\n- {"op":"undo"} / {"op":"redo"}\n'
+                        "For creative advice without edits, return {\"reply\":\"...\",\"ops\":[]}."
+                    )
+                    raw_reply, model_name = call_text_engine([
+                        {'role': 'system', 'content': sys_prompt},
+                        {'role': 'user', 'content': f"{ctx}\n\n{tl_ctx}\n\nUser: {msg}"},
+                    ], temperature=0.25, max_tokens=1400)
+                    parsed = extract_json_object(raw_reply)
+                    reply = (parsed or {}).get('reply') or raw_reply
+                    if loaded_skills:
+                        reply = f"{reply}\n\n[Skills: {', '.join(loaded_skills)}]"
+                    timeline_ops = [o for o in ((parsed or {}).get('ops') or []) if isinstance(o, dict)]
+                elif timeline is not None:
+                    v1_clips = sorted((timeline.get('video') or [{}])[0].get('items') or [], key=lambda x: x.get('start', 0))
+                    a1_clips = sorted((timeline.get('audio') or [{}])[0].get('items') or [], key=lambda x: x.get('start', 0))
+                    v1_summary = []
+                    for idx, c in enumerate(v1_clips):
+                        gap_prev = (c.get('start', 0) - v1_clips[idx - 1].get('end', 0)) if idx > 0 else 0
+                        gap_frames = (c.get('startFrame', 0) - v1_clips[idx - 1].get('endFrame', 0)) if idx > 0 else 0
+                        v1_summary.append(
+                            f"[{idx}] clip={c.get('clip')} name={c.get('name')} frames={c.get('startFrame')}..{c.get('endFrame')} "
+                            f"ticks={c.get('start')}..{c.get('end')} link={c.get('link')} gapFromPrevFrames={gap_frames} gapFromPrevTicks={gap_prev}"
+                        )
+                    tl_ctx = "Live Zel4RT Cut Timeline:\nV1:\n" + ("\n".join(v1_summary) or "(empty)") + f"\nA1 count: {len(a1_clips)}"
+                    sys_prompt = (
+                        "You are the AI Film Director & Editor Assistant for L4ST-KRAFTERZ Production House, connected directly to FilmCraft Engine (Zel4RT Cut Command API).\n"
+                        "When the user asks to edit the Timeline (close gap, move clips, undo/redo, trim, etc.), respond ONLY with valid JSON:\n"
+                        '{"reply":"concise Thai explanation","actions":[{"op":"close_gap","fromIndex":0,"toIndex":1,"linked":true}]}\n'
+                        "Supported action ops:\n"
+                        '- {"op":"close_gap","fromIndex":<0-based V1 index>,"toIndex":<0-based V1 index>,"linked":true} — removes gap between fromIndex and toIndex, keeping audio & video in sync and shifting later clips.\n'
+                        '- {"op":"undo"} — executes edit.undo.\n'
+                        '- {"op":"redo"} — executes edit.redo.\n'
+                        '- {"op":"raw","cmd":"<filmcraft command>","params":{...}} — executes any FilmCraft Command API call.\n'
+                        "If the user is only asking a question or creative advice (not a Timeline edit), still return JSON with \"actions\":[] and your Thai \"reply\"."
+                    )
+                    raw_reply, model_name = call_text_engine([
+                        {'role': 'system', 'content': sys_prompt},
+                        {'role': 'user', 'content': f"{ctx}\n\n{tl_ctx}\n\nUser: {msg}"},
+                    ], temperature=0.2, max_tokens=800)
+                    parsed = extract_json_object(raw_reply)
+                    reply = (parsed or {}).get('reply') or raw_reply
+                    for act in (parsed or {}).get('actions') or []:
+                        if not isinstance(act, dict):
+                            continue
+                        op = act.get('op')
+                        if op == 'close_gap':
+                            i1 = int(act.get('fromIndex', 0))
+                            i2 = int(act.get('toIndex', i1 + 1))
+                            linked = bool(act.get('linked', True))
+                            if 0 <= i1 < i2 < len(v1_clips):
+                                gap_ticks = int(v1_clips[i2].get('start', 0)) - int(v1_clips[i1].get('end', 0))
+                                gap_frames = int(v1_clips[i2].get('startFrame', 0)) - int(v1_clips[i1].get('endFrame', 0))
+                                if gap_ticks > 0:
+                                    moves = [
+                                        {'clip': c['clip'], 'track': 'V1', 'time': max(0, int(c['start']) - gap_ticks)}
+                                        for c in v1_clips[i2:]
+                                    ]
+                                    filmcraft_commands.append({
+                                        'cmd': 'timeline.move',
+                                        'params': {'moves': moves, 'linked': linked},
+                                        'summary': f'Close {gap_frames}f gap between Shot {i1 + 1:02d} and Shot {i2 + 1:02d} (linked={linked})',
+                                    })
+                                else:
+                                    reply = f"ไม่มีช่องว่างระหว่าง Shot {i1 + 1:02d} และ Shot {i2 + 1:02d} (อยู่ติดกันแล้วที่ frame {v1_clips[i1].get('endFrame')})"
+                        elif op == 'undo':
+                            filmcraft_commands.append({'cmd': 'edit.undo', 'params': {}, 'summary': 'Undo last Timeline edit'})
+                        elif op == 'redo':
+                            filmcraft_commands.append({'cmd': 'edit.redo', 'params': {}, 'summary': 'Redo Timeline edit'})
+                        elif op == 'raw' and act.get('cmd'):
+                            filmcraft_commands.append({'cmd': act['cmd'], 'params': act.get('params') or {}, 'summary': act['cmd']})
+                else:
+                    skill_ctx, loaded_skills = load_openmontage_skill_context(msg, j.get('stage', 'DIRECTOR'))
+                    reply, model_name = call_text_engine([
+                        {'role': 'system', 'content': f'You are the AI Film Director for L4ST-KRAFTERZ Production House, powered by OpenMontage Skills.\n{skill_ctx}\nGive concise, actionable creative direction in Thai/English based on the project context.'},
+                        {'role': 'user', 'content': f"{ctx}\n\nUser: {msg}"},
+                    ], temperature=0.4, max_tokens=1000)
+                    if loaded_skills:
+                        reply = f"{reply}\n\n[Skills: {', '.join(loaded_skills)}]"
+
+                with LOCK:
+                    j = load(job_id)
+                    j.setdefault('chat', []).extend([
+                        {'role': 'user', 'text': msg, 'ts': time.time()},
+                        {'role': 'director', 'text': reply, 'model': model_name, 'ts': time.time()},
+                    ])
+                    save(j)
+                j['filmcraft_commands'] = filmcraft_commands
+                j['timeline_ops'] = timeline_ops
+                return self.respond(200, j)
+
+            if action == 'timeline':
+                tl = b.get('timeline')
+                if not isinstance(tl, dict) or 'tracks' not in tl:
+                    raise ValueError('Valid timeline required')
+                with LOCK:
+                    j = load(job_id)
+                    j['timeline'] = tl
+                    new_sig = hashlib.sha256(json.dumps(tl['tracks'], sort_keys=True).encode()).hexdigest()[:16]
+                    if j.get('timeline_signature') and new_sig != j.get('timeline_signature'):
+                        j['master_stale'] = True
+                        if j.get('state') == 'APPROVED':
+                            j['state'] = 'VERIFIED'
+                    save(j)
+                return self.respond(200, j)
+
+            if action == 'assemble':
+                j = assemble_shots(job_id, b.get('timeline'))
+                return self.respond(200, j)
+
+            if action == 'vfx':
+                with LOCK:
+                    j = load(job_id)
+                j = generate_vfx_for_shot(j, b)
+                return self.respond(200, j)
+
+            with LOCK:
+                j = load(job_id)
+                if action == 'stage':
+                    target = b.get('stage', '')
+                    if target not in STAGES:
+                        raise ValueError('Invalid stage')
+                    if b.get('master_stale') is True:
+                        j['master_stale'] = True
+                        if j.get('state') == 'APPROVED':
+                            j['state'] = 'VERIFIED'
+                    if b.get('approve'):
+                        j.setdefault('approvals', {})[j['stage']] = {'approvedAt': time.time(), 'by': OWNER}
+                    j['stage'] = target
+                    if target == 'MASTER' and j['state'] == 'VERIFIED' and not j.get('master_stale'):
+                        j['state'] = 'APPROVED'
+                        j['approved_at'] = time.time()
+                    save(j)
+                elif action == 'storyboard':
+                    if j['state'] != 'STORYBOARD':
+                        raise ValueError('Storyboard is locked')
+                    scene = b.get('scenes')
+                    if not isinstance(scene, list) or len(scene) != 4:
+                        raise ValueError('Four scenes required')
+                    j['scenes'] = [clean(v, 130) for v in scene]
+                    if not all(j['scenes']):
+                        raise ValueError('All scenes required')
+                    writeframes(j)
+                    save(j)
+                elif action == 'shots':
+                    if j['state'] != 'STORYBOARD':
+                        raise ValueError('Storyboard is locked')
+                    sb = j.get('ai_storyboard') or {'projectTitle': j['title'], 'characters': [], 'shots': []}
+                    if isinstance(b.get('characters'), list):
+                        sb['characters'] = b['characters']
+                    if isinstance(b.get('shots'), list):
+                        sb['shots'] = b['shots']
+                        if len(sb['shots']) >= 4:
+                            j['scenes'] = [
+                                clean(f"{s.get('sceneTitle', '')} — {s.get('dialogueOrAction', '')}" if s.get('dialogueOrAction') else s.get('sceneTitle', f'Shot {idx+1}'), 130)
+                                for idx, s in enumerate(sb['shots'][:4])
+                            ]
+                            writeframes(j)
+                    j['ai_storyboard'] = sb
+                    save(j)
+                elif action == 'render':
+                    if j['state'] not in ('STORYBOARD', 'FAILED'):
+                        raise ValueError('Already submitted')
+                    if any(x['state'] == 'RENDERING' for x in alljobs()):
+                        return self.respond(409, {'error': 'One render at a time'})
+                    j.update(state='RENDERING', stage='PRODUCTION')
+                    j.pop('error', None)
+                    save(j)
+                    threading.Thread(target=render, args=(j['id'],), daemon=True).start()
+                else:
+                    if j['state'] != 'VERIFIED':
+                        raise ValueError('Only verified draft can be approved')
+                    j.update(state='APPROVED', stage='MASTER', approved_at=time.time())
+                    j.setdefault('approvals', {})['POST_PRODUCTION'] = {'approvedAt': time.time(), 'by': OWNER}
+                    save(j)
+                return self.respond(200, j)
+        except (ValueError, KeyError, FileNotFoundError, TypeError, json.JSONDecodeError, URLError, HTTPError) as e:
+            return self.respond(400, {'error': str(e)})
+        except RuntimeError as e:
+            return self.respond(503, {'error': str(e)})
+
+if __name__ == '__main__':
+    for j in alljobs():
+        if j['state'] == 'RENDERING':
+            j.update(state='FAILED', stage='PRODUCTION', error='Interrupted by restart')
+            save(j)
+    ThreadingHTTPServer(('127.0.0.1', PREVIEW_PORT), H).serve_forever()
