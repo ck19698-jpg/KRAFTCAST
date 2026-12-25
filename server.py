@@ -408,31 +408,62 @@ def frame_svg(j, i):
 
 def writeframes(j):
     d = JOBS / j['id']
-    frames = [frame_svg(j, i) for i in range(4)]
+    n_frames = max(1, len(j.get('scenes') or []))
+    frames = [frame_svg(j, i) for i in range(n_frames)]
     for i, s in enumerate(frames):
         (d / f'shot-{i+1}.svg').write_text(s)
     (d / 'props.json').write_text(json.dumps({'frames': frames, 'portrait': j['portrait']}, ensure_ascii=False))
 
+def _parse_tc_sec(tc):
+    parts = [int(x) for x in tc.split(':')]
+    return parts[0] * 60 + parts[1] if len(parts) == 2 else (parts[0] * 3600 + parts[1] * 60 + parts[2])
+
+def _extract_script_shots(script_text):
+    lines = script_text.splitlines()
+    shot_re = re.compile(r'^\s*(?:>|#+|\*\*)?\s*(SHOT\s+\d+[A-Z]?)\s*(?:[—\-–:]\s*([^(\n]+?))?(?:\(([^)]+)\))?\s*(?:\*\*)?\s*$', re.I)
+    markers = []
+    for i, ln in enumerate(lines):
+        m = shot_re.match(ln)
+        if m:
+            shot_id = re.sub(r'\s+', ' ', m.group(1).upper()).strip()
+            stitle = (m.group(2) or '').strip(' *—-–:')
+            meta = m.group(3) or ''
+            dur = 4
+            tc = re.search(r'(\d{1,2}:\d{2})\s*[–\-]\s*(\d{1,2}:\d{2})', meta)
+            if tc:
+                dur = max(1, _parse_tc_sec(tc.group(2)) - _parse_tc_sec(tc.group(1)))
+            else:
+                dm = re.search(r'(\d+)\s*(?:s|sec|วินาที)', meta, re.I)
+                if dm:
+                    dur = max(1, int(dm.group(1)))
+            markers.append({'line': i, 'shotId': shot_id, 'sceneTitle': stitle or shot_id, 'durationSec': dur})
+    out = []
+    for idx, mk in enumerate(markers):
+        start_ln = max(0, mk['line'] - 2)
+        end_ln = markers[idx + 1]['line'] if idx + 1 < len(markers) else len(lines)
+        block = '\n'.join(lines[start_ln:end_ln]).strip()
+        out.append({**mk, 'blockText': block})
+    return out
+
 def newjob(b):
-    brief = clean(b.get('brief'), 4000)
+    brief = clean(b.get('brief'), 200000)
     if not brief:
         raise ValueError('Brief required')
     parent = b.get('parent')
     prev = load(parent) if parent else None
     if prev and prev['state'] not in ('VERIFIED', 'APPROVED'):
         raise ValueError('Previous version is not rendered')
-    title = clean(b.get('title', brief.splitlines()[0]), 60)
+    title = clean(b.get('title', brief.splitlines()[0]), 120)
     scene = b.get('scenes')
     if scene is None:
-        chunks = [v.strip() for v in re.split(r'[\n;]+', brief) if v.strip()]
-        scene = [
-            chunks[0][:100],
-            chunks[1][:100] if len(chunks) > 1 else 'Visual direction / ' + title[:50],
-            chunks[2][:100] if len(chunks) > 2 else 'Key message / ' + title[:50],
-            chunks[3][:100] if len(chunks) > 3 else 'Closing / ' + title[:50],
-        ]
-    if not isinstance(scene, list) or len(scene) != 4:
-        raise ValueError('Four scenes required')
+        extracted = _extract_script_shots(brief)
+        if extracted:
+            scene = [f"{s['shotId']} — {s['sceneTitle']}"[:130] for s in extracted]
+        else:
+            chunks = [v.strip() for v in re.split(r'[\n;]+', brief) if v.strip() and not v.strip().startswith('<!--')]
+            scene = [c[:130] for c in chunks[:16]] or [title[:130]]
+    if not isinstance(scene, list) or len(scene) < 1:
+        raise ValueError('At least one scene required')
     scene = [clean(v, 130) for v in scene]
     if not all(scene):
         raise ValueError('All scenes required')
@@ -732,7 +763,7 @@ def extract_json_object(text):
             raise ValueError('Model did not return valid JSON')
         return json.loads(m.group(0))
 
-def call_text_engine(messages, temperature=0.3, max_tokens=3000):
+def call_text_engine(messages, temperature=0.3, max_tokens=8000):
     engines = load_engines()
     txt = engines['text']
     ep = txt.get('endpoint', '').strip()
@@ -753,7 +784,7 @@ def call_text_engine(messages, temperature=0.3, max_tokens=3000):
     return res['choices'][0]['message']['content'], res.get('model', payload['model'])
 
 def ai_breakdown_job(j, b):
-    script_text = clean(b.get('script') or j['brief'], 4000)
+    script_text = clean(b.get('script') or j['brief'], 200000)
     style_id = b.get('styleId', j.get('ai_storyboard', {}).get('styleId', 'cinematic'))
     style_desc = clean(b.get('customStyleSuffix') or VISUAL_STYLES.get(style_id, VISUAL_STYLES['cinematic']), 400)
     i2v_target = b.get('i2vTarget', j.get('ai_storyboard', {}).get('i2vTarget', 'general'))
@@ -773,35 +804,95 @@ def ai_breakdown_job(j, b):
         else '\n4. Set "mossLayoutJson" to "" (empty string).'
     )
 
-    system_prompt = (
-        'You are a world-class film director, cinematographer, and AI prompt engineer specializing in MOSS-Image 5B '
-        '(OpenMOSS DiT + Qwen 4K-token text encoder) paired with Image-to-Video (I2V) workflows.\n'
-        'Break down the script into a production-ready Storyboard JSON with EXACTLY 4 sequential cinematic shots.\n'
-        'CRITICAL RULES:\n'
-        '1. Extract main characters into "characters": [{"name":"...","visualDescription":"specific English visual description"}].\n'
-        '2. Return "shots": array of 4 objects, each with keys: '
-        '"shotNumber" (int 1..4), "sceneTitle" (same language as script), "cameraAngle", "cameraMovement", '
-        '"dialogueOrAction" (same language as script), "imagePrompt" (rich English natural-language paragraph for static first frame, '
-        f'incorporating style: {style_desc}), "mossLayoutJson" (string), '
-        '"negativePrompt" (English, e.g. "motion blur, blurry, deformed hands, distorted anatomy, watermark, low quality"), '
-        f'"i2vMotionPrompt" (English motion prompt for {target_desc}), "durationSec" (int).\n'
-        f'3. Return ONLY valid JSON object with keys: "projectTitle", "characters", "shots".{layout_inst}'
-    )
+    extracted = _extract_script_shots(script_text)
+    used_model = ''
+    project_title = j['title']
+    parsed_chars = []
+    raw_shots = []
 
-    user_prompt = (
-        f'Script to break down into MOSS-Image 5B + I2V storyboard '
-        f'(Aspect Ratio: {aspect_label}, Resolution: {w}x{h}):\n\n{script_text}'
-    )
-
-    raw_content, used_model = call_text_engine(
-        [{'role': 'system', 'content': system_prompt}, {'role': 'user', 'content': user_prompt}],
-        temperature=0.3,
-        max_tokens=3000,
-    )
-    parsed = extract_json_object(raw_content)
+    if extracted:
+        header_ctx = '\n'.join(script_text.splitlines()[: max(10, extracted[0]['line'])])[:3500]
+        batch_size = 6
+        for b_start in range(0, len(extracted), batch_size):
+            batch = extracted[b_start : b_start + batch_size]
+            batch_spec = '\n\n'.join(
+                f"[{idx + b_start + 1}] {s['shotId']} | Title: {s['sceneTitle']} | Duration: {s['durationSec']}s\n{s['blockText']}"
+                for idx, s in enumerate(batch)
+            )
+            char_rule = (
+                '1. Extract main characters into "characters": [{"name":"...","visualDescription":"specific English visual description"}].\n'
+                if b_start == 0 else '1. Set "characters": [] (already extracted).\n'
+            )
+            sys_p = (
+                'You are a world-class film director, cinematographer, and AI prompt engineer specializing in MOSS-Image 5B paired with Image-to-Video (I2V) workflows.\n'
+                f'Break down the provided batch of {len(batch)} sequential shots into Storyboard JSON.\n'
+                'CRITICAL RULES:\n'
+                + char_rule +
+                f'2. Return "shots": array of EXACTLY {len(batch)} objects in the SAME order as the batch, preserving "shotId", "sceneTitle", and "durationSec" from the script. '
+                'Each object must have keys: "shotId", "shotNumber" (int), "sceneTitle" (preserve script title), "cameraAngle", "cameraMovement", '
+                '"dialogueOrAction" (preserve original script V.O./dialogue & action), "imagePrompt" (rich English static first-frame prompt incorporating style: '
+                f'{style_desc}), "mossLayoutJson" (string), "negativePrompt" (English), "i2vMotionPrompt" (English motion prompt for {target_desc}), "durationSec" (int).\n'
+                f'3. Return ONLY valid JSON object with keys: "projectTitle", "characters", "shots".{layout_inst}'
+            )
+            usr_p = (
+                f'Project Header / Visual DNA:\n{header_ctx}\n\n'
+                f'Aspect Ratio: {aspect_label}, Resolution: {w}x{h}\n\n'
+                f'Shots Batch ({b_start + 1}..{b_start + len(batch)} of {len(extracted)}):\n{batch_spec}'
+            )
+            raw_content, used_model = call_text_engine(
+                [{'role': 'system', 'content': sys_p}, {'role': 'user', 'content': usr_p}],
+                temperature=0.25,
+                max_tokens=6000,
+            )
+            parsed = extract_json_object(raw_content)
+            if b_start == 0:
+                project_title = str(parsed.get('projectTitle') or j['title']).strip()
+                parsed_chars = parsed.get('characters') or []
+            batch_out = parsed.get('shots') or []
+            if len(batch_out) < len(batch):
+                raise ValueError(f'AI breakdown incomplete on batch {b_start + 1}..{b_start + len(batch)}: expected {len(batch)} shots, got {len(batch_out)}')
+            for i_b, src_shot in enumerate(batch):
+                out_s = dict(batch_out[i_b])
+                out_s['shotId'] = src_shot['shotId']
+                out_s['durationSec'] = src_shot['durationSec']
+                if not str(out_s.get('sceneTitle') or '').strip():
+                    out_s['sceneTitle'] = src_shot['sceneTitle']
+                raw_shots.append(out_s)
+        if len(raw_shots) != len(extracted):
+            raise ValueError(f'AI breakdown incomplete: expected {len(extracted)} shots, got {len(raw_shots)}')
+    else:
+        system_prompt = (
+            'You are a world-class film director, cinematographer, and AI prompt engineer specializing in MOSS-Image 5B '
+            '(OpenMOSS DiT + Qwen 4K-token text encoder) paired with Image-to-Video (I2V) workflows.\n'
+            'Break down the ENTIRE script into a production-ready Storyboard JSON covering ALL scenes and beats in sequence (do NOT cap at 4 shots).\n'
+            'CRITICAL RULES:\n'
+            '1. Extract main characters into "characters": [{"name":"...","visualDescription":"specific English visual description"}].\n'
+            '2. Return "shots": array of sequential shot objects matching the full script, each with keys: '
+            '"shotId" (e.g. "SHOT 01"), "shotNumber" (int 1..N), "sceneTitle" (same language as script), "cameraAngle", "cameraMovement", '
+            '"dialogueOrAction" (same language as script), "imagePrompt" (rich English natural-language paragraph for static first frame, '
+            f'incorporating style: {style_desc}), "mossLayoutJson" (string), '
+            '"negativePrompt" (English, e.g. "motion blur, blurry, deformed hands, distorted anatomy, watermark, low quality"), '
+            f'"i2vMotionPrompt" (English motion prompt for {target_desc}), "durationSec" (int).\n'
+            f'3. Return ONLY valid JSON object with keys: "projectTitle", "characters", "shots".{layout_inst}'
+        )
+        user_prompt = (
+            f'Script to break down into MOSS-Image 5B + I2V storyboard '
+            f'(Aspect Ratio: {aspect_label}, Resolution: {w}x{h}):\n\n{script_text}'
+        )
+        raw_content, used_model = call_text_engine(
+            [{'role': 'system', 'content': system_prompt}, {'role': 'user', 'content': user_prompt}],
+            temperature=0.3,
+            max_tokens=8000,
+        )
+        parsed = extract_json_object(raw_content)
+        project_title = str(parsed.get('projectTitle') or j['title']).strip()
+        parsed_chars = parsed.get('characters') or []
+        raw_shots = parsed.get('shots') or []
+        if not raw_shots:
+            raise ValueError('AI breakdown returned 0 shots')
 
     chars = []
-    for idx, c in enumerate(parsed.get('characters') or []):
+    for idx, c in enumerate(parsed_chars):
         chars.append({
             'id': f'char-{int(time.time())}-{idx}',
             'name': str(c.get('name', f'Character {idx+1}')).strip(),
@@ -811,15 +902,13 @@ def ai_breakdown_job(j, b):
         })
 
     shots = []
-    raw_shots = (parsed.get('shots') or [])[:4]
-    if not raw_shots:
-        raise ValueError('AI breakdown returned 0 shots')
     for idx, s in enumerate(raw_shots):
         mlj = s.get('mossLayoutJson', '')
         if isinstance(mlj, dict):
             mlj = json.dumps(mlj, ensure_ascii=False)
         shots.append({
             'id': f'shot-{int(time.time())}-{idx}',
+            'shotId': str(s.get('shotId') or f'SHOT {idx + 1:02d}').strip(),
             'shotNumber': idx + 1,
             'sceneTitle': str(s.get('sceneTitle', f'Shot {idx+1}')).strip(),
             'cameraAngle': str(s.get('cameraAngle', 'Medium Shot')).strip(),
@@ -829,26 +918,29 @@ def ai_breakdown_job(j, b):
             'mossLayoutJson': str(mlj or '').strip(),
             'negativePrompt': str(s.get('negativePrompt', 'motion blur, blurry, low quality')).strip(),
             'i2vMotionPrompt': str(s.get('i2vMotionPrompt', '')).strip(),
-            'durationSec': int(s.get('durationSec', 2) or 2),
+            'durationSec': max(1, int(s.get('durationSec', 4) or 4)),
             'referenceNote': '',
             'imageUrl': None,
             'status': 'idle',
             'errorMsg': None,
         })
 
+    total_dur = sum(s['durationSec'] for s in shots)
     j['ai_storyboard'] = {
-        'projectTitle': str(parsed.get('projectTitle') or j['title']).strip(),
+        'projectTitle': project_title,
         'styleId': style_id,
         'i2vTarget': i2v_target,
         'mossPromptMode': moss_mode,
         'gatewayModel': used_model,
         'generatedAt': time.time(),
+        'expectedShotCount': len(extracted) if extracted else len(shots),
+        'targetDurationSec': total_dur,
         'characters': chars,
         'shots': shots,
     }
     j['scenes'] = [
-        clean(f"{s['sceneTitle']} — {s['dialogueOrAction']}" if s['dialogueOrAction'] else s['sceneTitle'], 130)
-        for s in shots[:4]
+        clean(f"{s['shotId']} · {s['sceneTitle']} — {s['dialogueOrAction']}" if s['dialogueOrAction'] else f"{s['shotId']} · {s['sceneTitle']}", 130)
+        for s in shots
     ]
     writeframes(j)
     save(j)
@@ -2316,6 +2408,12 @@ class H(BaseHTTPRequestHandler):
                         if j.get('state') == 'APPROVED':
                             j['state'] = 'VERIFIED'
                     if b.get('approve'):
+                        if j['stage'] in ('CREATIVE_DRAFT', 'SCRIPT') and target == 'DIRECTOR':
+                            sb_chk = j.get('ai_storyboard') or {}
+                            shots_chk = sb_chk.get('shots') or []
+                            exp_cnt = int(sb_chk.get('expectedShotCount') or 0)
+                            if exp_cnt and len(shots_chk) < exp_cnt:
+                                raise ValueError(f'Breakdown ยังไม่ครบ ({len(shots_chk)}/{exp_cnt} ช็อต) กรุณา Breakdown ใหม่ก่อนส่งต่อ Director')
                         j.setdefault('approvals', {})[j['stage']] = {'approvedAt': time.time(), 'by': OWNER}
                     j['stage'] = target
                     if target == 'MASTER' and j['state'] == 'VERIFIED' and not j.get('master_stale'):
@@ -2326,8 +2424,8 @@ class H(BaseHTTPRequestHandler):
                     if j['state'] != 'STORYBOARD':
                         raise ValueError('Storyboard is locked')
                     scene = b.get('scenes')
-                    if not isinstance(scene, list) or len(scene) != 4:
-                        raise ValueError('Four scenes required')
+                    if not isinstance(scene, list) or len(scene) < 1:
+                        raise ValueError('At least one scene required')
                     j['scenes'] = [clean(v, 130) for v in scene]
                     if not all(j['scenes']):
                         raise ValueError('All scenes required')
@@ -2341,10 +2439,10 @@ class H(BaseHTTPRequestHandler):
                         sb['characters'] = b['characters']
                     if isinstance(b.get('shots'), list):
                         sb['shots'] = b['shots']
-                        if len(sb['shots']) >= 4:
+                        if len(sb['shots']) >= 1:
                             j['scenes'] = [
-                                clean(f"{s.get('sceneTitle', '')} — {s.get('dialogueOrAction', '')}" if s.get('dialogueOrAction') else s.get('sceneTitle', f'Shot {idx+1}'), 130)
-                                for idx, s in enumerate(sb['shots'][:4])
+                                clean(f"{s.get('shotId') or f'SHOT {idx+1:02d}'} · {s.get('sceneTitle', '')} — {s.get('dialogueOrAction', '')}" if s.get('dialogueOrAction') else s.get('sceneTitle', f'Shot {idx+1}'), 130)
+                                for idx, s in enumerate(sb['shots'])
                             ]
                             writeframes(j)
                     j['ai_storyboard'] = sb
