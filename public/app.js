@@ -407,24 +407,22 @@ function renderDirectorStage(ws) {
     chars.forEach((c, idx) => {
       const genKey = `character:${idx}`;
       const isGen = genActive.has(genKey);
-      const card = el('div', undefined, 'char-card' + (isGen ? ' generating' : ''));
-      card.onclick = () => { if (!isGen) openCharModal(idx, chars); };
+      const qPos = genQueue.findIndex(q => q.jobId === active.id && q.key === genKey);
+      const isQueued = qPos >= 0;
       const thumb = el('div', undefined, 'char-thumb');
       if (c.imageUrl) {
-        const img = el('img'); img.src = c.imageUrl + '?t=' + Date.now(); img.alt = c.name;
-        thumb.append(img);
+        const im = el('img'); im.src = c.imageUrl + '?t=' + Date.now(); thumb.append(im);
       } else {
-        const emp = el('div', undefined, 'empty-frame');
-        emp.append(el('strong', 'NO REF IMAGE'));
-        thumb.append(emp);
+        thumb.append(el('span', 'NO REF IMAGE', 'badge'));
       }
       if (isGen) thumb.append(makeGenOverlay(genKey, 'GENERATING REF...'));
       const info = el('div', undefined, 'char-info');
-      const gBtn = btn(isGen ? 'Generating...' : 'Gen Ref', async e => {
+      const gBtn = btn(isGen ? 'Generating...' : (isQueued ? `รอคิว #${qPos + 1}` : 'Gen Ref'), async e => {
         e.stopPropagation();
         await triggerImageGen('character', idx);
       }, 'btn-outline');
       if (isGen) setBtnLoading(gBtn, 'Gen...');
+      else if (isQueued) gBtn.disabled = true;
       info.append(el('div', c.name, 'char-name'), gBtn);
       card.append(thumb, info);
       strip.append(card);
@@ -443,25 +441,30 @@ function renderDirectorStage(ws) {
   shots.forEach((s, idx) => {
     const genKey = `shot:${idx}`;
     const isGen = genActive.has(genKey);
+    const qPos = genQueue.findIndex(q => q.jobId === active.id && q.key === genKey);
+    const isQueued = qPos >= 0;
     const card = el('div', undefined, 'shot-card' + (isGen ? ' generating' : ''));
-    card.onclick = () => { if (!isGen) openShotModal(idx, shots); };
-    const media = el('div', undefined, 'shot-media' + (active.portrait ? ' portrait' : ''));
+    card.onclick = () => openShotModal(idx, shots);
+    const media = el('div', undefined, 'shot-media');
     if (s.imageUrl) {
-      const img = el('img'); img.src = s.imageUrl + '?t=' + Date.now(); img.alt = `Shot ${idx + 1}`;
-      media.append(img);
+      const im = el('img'); im.src = s.imageUrl + '?t=' + Date.now(); media.append(im);
     } else {
       const emp = el('div', undefined, 'empty-frame');
-      emp.append(el('strong', 'EMPTY FRAME'), el('span', 'คลิกการ์ดเพื่อแก้ Prompt หรือกดสร้างภาพ', 'stage-sub'));
-      const gBtn = btn('🎨 สร้างภาพ MOSS', async e => {
+      emp.append(
+        el('strong', isQueued ? `QUEUED #${qPos + 1}` : 'EMPTY FRAME'),
+        el('span', isQueued ? 'อยู่ในคิวรอสร้างภาพอัตโนมัติ' : 'คลิกการ์ดเพื่อแก้ Prompt หรือกดสร้างภาพ', 'stage-sub')
+      );
+      const gBtn = btn(isQueued ? `⏳ รอคิว (#${qPos + 1})` : '🎨 สร้างภาพ MOSS', async e => {
         e.stopPropagation();
         await triggerImageGen('shot', idx);
-      }, 'btn-primary');
+      }, isQueued ? 'btn-outline' : 'btn-primary');
+      if (isQueued) gBtn.disabled = true;
       emp.append(gBtn);
       media.append(emp);
     }
     if (isGen) media.append(makeGenOverlay(genKey, `GENERATING SHOT ${String(idx + 1).padStart(2, '0')}...`));
-    const stLabel = isGen ? 'GENERATING' : (s.status || 'idle').toUpperCase();
-    const stCls = isGen ? 'gold' : (s.status === 'done' ? 'ok' : s.status === 'error' ? 'err' : '');
+    const stLabel = isGen ? 'GENERATING' : (isQueued ? `QUEUED #${qPos + 1}` : (s.status || 'idle').toUpperCase());
+    const stCls = (isGen || isQueued) ? 'gold' : (s.status === 'done' ? 'ok' : s.status === 'error' ? 'err' : '');
     const meta = el('div', undefined, 'shot-meta');
     meta.append(
       el('span', `SHOT ${String(idx + 1).padStart(2, '0')}`, 'shot-num'),
@@ -508,33 +511,57 @@ function renderDirectorStage(ws) {
   ws.append(layout);
 }
 
-async function triggerImageGen(targetType, index) {
-  const key = `${targetType}:${index}`;
-  if (genActive.has(key)) return;
-  if (busy) return toast('กำลังสร้างภาพอื่นอยู่ กรุณารอสักครู่...', true);
-  busy = true;
-  genActive.set(key, Date.now());
-  startGenTicker();
-  renderWorkspace();
-  toast(`กำลังสร้างภาพ (${targetType} #${index + 1}) ด้วย MOSS-Image 5B (~2–3 นาที)...`);
+let genQueue = [];
+let genQueueRunning = false;
+
+async function processImageGenQueue() {
+  if (genQueueRunning) return;
+  genQueueRunning = true;
   try {
-    const payload = targetType === 'shot' ? { targetType: 'shot', shotIndex: index } : { targetType: 'character', charIndex: index };
-    active = await api(`/api/jobs/${active.id}/generate-image`, payload);
-    toast(`สร้างภาพจริงสำเร็จ (${targetType} #${index + 1})`);
-  } catch (e) {
-    toast(e.message, true);
+    while (genQueue.length) {
+      const item = genQueue.shift();
+      const { jobId, targetType, index, key } = item;
+      genActive.set(key, Date.now());
+      startGenTicker();
+      renderWorkspace();
+      toast(`กำลังสร้างภาพ (${targetType} #${index + 1}) ด้วย MOSS-Image 5B...`);
+      try {
+        const payload = targetType === 'shot' ? { targetType: 'shot', shotIndex: index } : { targetType: 'character', charIndex: index };
+        const updated = await api(`/api/jobs/${jobId}/generate-image`, payload);
+        if (active && active.id === jobId) active = updated;
+        toast(`สร้างภาพจริงสำเร็จ (${targetType} #${index + 1})`);
+      } catch (e) {
+        toast(e.message, true);
+      } finally {
+        genActive.delete(key);
+        renderWorkspace();
+      }
+    }
   } finally {
-    genActive.delete(key);
-    busy = false;
+    genQueueRunning = false;
+  }
+}
+
+async function triggerImageGen(targetType, index) {
+  const jobId = active?.id;
+  if (!jobId) return;
+  const key = `${targetType}:${index}`;
+  if (genActive.has(key) || genQueue.some(q => q.jobId === jobId && q.key === key)) {
+    return toast(`${targetType} #${index + 1} กำลังทำหรืออยู่ในคิวแล้ว`);
+  }
+  genQueue.push({ jobId, targetType, index, key });
+  if (genQueueRunning || genActive.size > 0) {
+    toast(`เพิ่ม ${targetType} #${index + 1} เข้าคิวแล้ว (ลำดับที่ ${genQueue.length})`);
     renderWorkspace();
   }
+  processImageGenQueue();
 }
 
 async function generateAllShots() {
   const shots = active.ai_storyboard?.shots || [];
   if (!shots.length) return toast('กรุณาแตกบทใน Creative Draft ก่อน', true);
   for (let i = 0; i < shots.length; i++) {
-    await triggerImageGen('shot', i);
+    triggerImageGen('shot', i);
   }
 }
 
