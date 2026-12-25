@@ -1,0 +1,8694 @@
+{
+ "summary": "252 sounds in the bank forge_v2r6+forge04r1+fit1+pluck1",
+ "version": "forge_v2r6+forge04r1+fit1+pluck1",
+ "sounds": [
+  {
+   "id": "click/double",
+   "category": "click",
+   "member": "double",
+   "type": "forge",
+   "dur_s": 0.1032,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.087,
+   "centroid_hz": 1772.5,
+   "attack_ms": 0.5,
+   "lufs_m_max": -25.16,
+   "kinds": [
+    "click"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 2402.87,
+     "native_hz": 2913.51,
+     "note": "F#7 -27c",
+     "range_hz": [
+      1455.0,
+      11518.9
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "cursor presses and buttons: a short modal tick with a small body"
+  },
+  {
+   "id": "click/snap",
+   "category": "click",
+   "member": "snap",
+   "type": "forge",
+   "dur_s": 0.0621,
+   "peak_s": 0.0045,
+   "onset_s": 0.0015,
+   "end_s": 0.058,
+   "centroid_hz": 3486.9,
+   "attack_ms": 0.75,
+   "lufs_m_max": -23.5,
+   "kinds": [
+    "click"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 2377.9,
+     "native_hz": 2206.13,
+     "note": "C#7 -9c",
+     "range_hz": [
+      1113.3,
+      8813.8
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "cursor presses and buttons: a short modal tick with a small body"
+  },
+  {
+   "id": "click/soft",
+   "category": "click",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.0938,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.088,
+   "centroid_hz": 2573.7,
+   "attack_ms": 0.5,
+   "lufs_m_max": -21.81,
+   "kinds": [
+    "click"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 2454.34,
+     "native_hz": 2903.41,
+     "note": "F#7 -33c",
+     "range_hz": [
+      1419.6,
+      11238.2
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "cursor presses and buttons: a short modal tick with a small body"
+  },
+  {
+   "id": "click/thock",
+   "category": "click",
+   "member": "thock",
+   "type": "forge",
+   "dur_s": 0.1026,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.093,
+   "centroid_hz": 462.4,
+   "attack_ms": 0.75,
+   "lufs_m_max": -25.59,
+   "kinds": [
+    "click"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "no clear tonal partial near its tink (1216 Hz): it has no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "cursor presses and buttons: a short modal tick with a small body"
+  },
+  {
+   "id": "click/tink",
+   "category": "click",
+   "member": "tink",
+   "type": "forge",
+   "dur_s": 0.0695,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.065,
+   "centroid_hz": 7282.0,
+   "attack_ms": 0.5,
+   "lufs_m_max": -23.2,
+   "kinds": [
+    "click"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 5248.92,
+     "native_hz": 5373.64,
+     "note": "E8 +32c",
+     "range_hz": [
+      1228.5,
+      9725.7
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "cursor presses and buttons: a short modal tick with a small body"
+  },
+  {
+   "id": "cut_hit/air",
+   "category": "cut_hit",
+   "member": "air",
+   "type": "forge",
+   "dur_s": 0.5493,
+   "peak_s": 0.0435,
+   "onset_s": 0.0,
+   "end_s": 0.504,
+   "centroid_hz": 644.7,
+   "attack_ms": 1.75,
+   "lufs_m_max": -16.52,
+   "kinds": [
+    "hit"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "sub_f1",
+     "native_hz": 50.96,
+     "note": "Ab1 -32c",
+     "range_hz": [
+      36.0,
+      130.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a fast wide sub hit under a sustained bright air band"
+  },
+  {
+   "id": "cut_hit/kick",
+   "category": "cut_hit",
+   "member": "kick",
+   "type": "forge",
+   "dur_s": 0.325,
+   "peak_s": 0.0135,
+   "onset_s": 0.0,
+   "end_s": 0.243,
+   "centroid_hz": 273.5,
+   "attack_ms": 2.5,
+   "lufs_m_max": -16.29,
+   "kinds": [
+    "drop",
+    "hit"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "sub_f1",
+     "native_hz": 37.04,
+     "note": "D1 +16c",
+     "range_hz": [
+      36.0,
+      130.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a kick-led sub hit: the beater lifts it to ~275 Hz"
+  },
+  {
+   "id": "cut_hit/punch",
+   "category": "cut_hit",
+   "member": "punch",
+   "type": "forge",
+   "dur_s": 0.2823,
+   "peak_s": 0.0575,
+   "onset_s": 0.0,
+   "end_s": 0.278,
+   "centroid_hz": 227.3,
+   "attack_ms": 20.75,
+   "lufs_m_max": -15.46,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "sub_f1",
+     "native_hz": 47.8,
+     "note": "G1 -43c",
+     "range_hz": [
+      36.0,
+      130.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short punchy cut hit (0.28 s), two thirds under 150 Hz"
+  },
+  {
+   "id": "cut_hit/rumble",
+   "category": "cut_hit",
+   "member": "rumble",
+   "type": "forge",
+   "dur_s": 1.4,
+   "peak_s": 0.0725,
+   "onset_s": 0.0,
+   "end_s": 1.396,
+   "centroid_hz": 123.9,
+   "attack_ms": 3.25,
+   "lufs_m_max": -12.65,
+   "kinds": [
+    "hit"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "sub_f1",
+     "native_hz": 40.27,
+     "note": "E1 -40c",
+     "range_hz": [
+      36.0,
+      130.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a kick on a slow sub drop into a wide granular rumble (1.4 s)"
+  },
+  {
+   "id": "cut_hit/sub",
+   "category": "cut_hit",
+   "member": "sub",
+   "type": "forge",
+   "dur_s": 0.2858,
+   "peak_s": 0.0205,
+   "onset_s": 0.0,
+   "end_s": 0.263,
+   "centroid_hz": 219.6,
+   "attack_ms": 15.25,
+   "lufs_m_max": -14.86,
+   "kinds": [
+    "drop",
+    "hit"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "sub_f1",
+     "native_hz": 45.69,
+     "note": "F#1 -21c",
+     "range_hz": [
+      36.0,
+      130.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short sub hit, 225 -> 46 Hz, with a kick and a low punch"
+  },
+  {
+   "id": "downlifter/air_fall",
+   "category": "downlifter",
+   "member": "air_fall",
+   "type": "forge",
+   "dur_s": 2.0601,
+   "peak_s": 0.1485,
+   "onset_s": 0.015,
+   "end_s": 1.826,
+   "centroid_hz": 4055.6,
+   "attack_ms": 101.25,
+   "lufs_m_max": -9.96,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 829.54,
+     "note": "Ab5",
+     "range_hz": [
+      150.0,
+      2500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "energy falling away after a hit, scene exits"
+  },
+  {
+   "id": "downlifter/flange_air",
+   "category": "downlifter",
+   "member": "flange_air",
+   "type": "forge",
+   "dur_s": 2.9539,
+   "peak_s": 0.2205,
+   "onset_s": 0.0325,
+   "end_s": 2.655,
+   "centroid_hz": 2442.4,
+   "attack_ms": 130.0,
+   "lufs_m_max": -10.34,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 1244.31,
+     "note": "Eb6",
+     "range_hz": [
+      150.0,
+      2500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "energy falling away after a hit, scene exits"
+  },
+  {
+   "id": "downlifter/shepard_fall",
+   "category": "downlifter",
+   "member": "shepard_fall",
+   "type": "forge",
+   "dur_s": 4.0195,
+   "peak_s": 0.2795,
+   "onset_s": 0.0295,
+   "end_s": 3.482,
+   "centroid_hz": 929.9,
+   "attack_ms": 145.25,
+   "lufs_m_max": -9.97,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 829.54,
+     "note": "Ab5",
+     "range_hz": [
+      150.0,
+      2500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "energy falling away after a hit, scene exits"
+  },
+  {
+   "id": "downlifter/sub_sink",
+   "category": "downlifter",
+   "member": "sub_sink",
+   "type": "forge",
+   "dur_s": 1.7871,
+   "peak_s": 0.1525,
+   "onset_s": 0.0062,
+   "end_s": 1.674,
+   "centroid_hz": 81.0,
+   "attack_ms": 16.0,
+   "lufs_m_max": -8.3,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 426.3,
+     "note": "Ab4 +45c",
+     "range_hz": [
+      150.0,
+      2500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "energy falling away after a hit, scene exits"
+  },
+  {
+   "id": "downlifter/synth_fall",
+   "category": "downlifter",
+   "member": "synth_fall",
+   "type": "forge",
+   "dur_s": 4.0389,
+   "peak_s": 0.3305,
+   "onset_s": 0.0232,
+   "end_s": 3.109,
+   "centroid_hz": 706.4,
+   "attack_ms": 63.5,
+   "lufs_m_max": -6.9,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 642.26,
+     "note": "E5 -45c",
+     "range_hz": [
+      150.0,
+      2500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "energy falling away after a hit, scene exits"
+  },
+  {
+   "id": "downlifter/tape",
+   "category": "downlifter",
+   "member": "tape",
+   "type": "forge",
+   "dur_s": 1.6303,
+   "peak_s": 0.1035,
+   "onset_s": 0.0045,
+   "end_s": 1.368,
+   "centroid_hz": 619.4,
+   "attack_ms": 48.25,
+   "lufs_m_max": -8.31,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 330.95,
+     "note": "E4 +7c",
+     "range_hz": [
+      150.0,
+      2500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "energy falling away after a hit, scene exits"
+  },
+  {
+   "id": "drip/bloop",
+   "category": "drip",
+   "member": "bloop",
+   "type": "forge",
+   "dur_s": 0.3725,
+   "peak_s": 0.0305,
+   "onset_s": 0.0,
+   "end_s": 0.316,
+   "centroid_hz": 755.1,
+   "attack_ms": 7.25,
+   "lufs_m_max": -13.9,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 420.0,
+     "note": "Ab4 +19c",
+     "range_hz": [
+      250.0,
+      1600.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a big drop's slow bloop: ~5 st over 0.1-0.15 s (the audit's drip allowance)"
+  },
+  {
+   "id": "drip/bubble",
+   "category": "drip",
+   "member": "bubble",
+   "type": "forge",
+   "dur_s": 0.2894,
+   "peak_s": 0.0145,
+   "onset_s": 0.0,
+   "end_s": 0.241,
+   "centroid_hz": 482.9,
+   "attack_ms": 6.25,
+   "lufs_m_max": -15.05,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 254.5,
+     "note": "C4 -48c",
+     "range_hz": [
+      250.0,
+      1600.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a lower bubble rising 10 st with a daughter bubble"
+  },
+  {
+   "id": "drip/drop",
+   "category": "drip",
+   "member": "drop",
+   "type": "forge",
+   "dur_s": 0.3341,
+   "peak_s": 0.0225,
+   "onset_s": 0.0038,
+   "end_s": 0.271,
+   "centroid_hz": 581.4,
+   "attack_ms": 7.75,
+   "lufs_m_max": -12.32,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 306.4,
+     "note": "Eb4 -27c",
+     "range_hz": [
+      250.0,
+      1600.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a water drop: a 306 Hz bubble rising 8 st within 40 ms, soft onset"
+  },
+  {
+   "id": "drip/plink",
+   "category": "drip",
+   "member": "plink",
+   "type": "forge",
+   "dur_s": 0.2565,
+   "peak_s": 0.0305,
+   "onset_s": 0.0018,
+   "end_s": 0.213,
+   "centroid_hz": 882.8,
+   "attack_ms": 22.0,
+   "lufs_m_max": -13.03,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 694.6,
+     "note": "F5 -10c",
+     "range_hz": [
+      250.0,
+      1600.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a small high plink rising 3 st"
+  },
+  {
+   "id": "drip/tiny",
+   "category": "drip",
+   "member": "tiny",
+   "type": "forge",
+   "dur_s": 0.1422,
+   "peak_s": 0.0085,
+   "onset_s": 0.0,
+   "end_s": 0.108,
+   "centroid_hz": 1448.7,
+   "attack_ms": 4.75,
+   "lufs_m_max": -19.61,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 1150.0,
+     "note": "D6 -37c",
+     "range_hz": [
+      250.0,
+      1600.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a tiny fast droplet at 1.15 kHz, 0.1 s"
+  },
+  {
+   "id": "fit/bell/small_bell",
+   "category": "fit",
+   "member": "bell/small_bell",
+   "type": "fit",
+   "dur_s": 1.66,
+   "peak_s": 0.0625,
+   "onset_s": 0.0012,
+   "end_s": 0.89,
+   "centroid_hz": 4171.2,
+   "attack_ms": 48.5,
+   "lufs_m_max": -9.4,
+   "kinds": [
+    "bell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "transpose",
+     "native_hz": 4037.63,
+     "note": "B7 +38c",
+     "range_hz": [
+      2018.8,
+      8075.3
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a small bell struck once, fitted from \"Small Bell #2\" by steffcaffrey (CC0 1.0): sines model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3; the audit notes a comb ring in the tail on some takes, as on the recording itself",
+   "source": {
+    "id": "fs-452379",
+    "title": "Small Bell #2",
+    "author": "steffcaffrey",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/steffcaffrey/sounds/452379/"
+   }
+  },
+  {
+   "id": "fit/click/floss_lid",
+   "category": "fit",
+   "member": "click/floss_lid",
+   "type": "fit",
+   "dur_s": 0.132,
+   "peak_s": 0.0075,
+   "onset_s": 0.004,
+   "end_s": 0.069,
+   "centroid_hz": 4884.5,
+   "attack_ms": 0.75,
+   "lufs_m_max": -25.2,
+   "kinds": [
+    "click",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a small plastic click, fitted from \"Plastic Clicks.flac\" by qubodup (CC0 1.0): sines model, CLAP 0.96 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-167829",
+    "title": "Plastic Clicks.flac",
+    "author": "qubodup",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/qubodup/sounds/167829/"
+   }
+  },
+  {
+   "id": "fit/hit/bamboo_tok",
+   "category": "fit",
+   "member": "hit/bamboo_tok",
+   "type": "fit",
+   "dur_s": 0.17,
+   "peak_s": 0.0115,
+   "onset_s": 0.007,
+   "end_s": 0.102,
+   "centroid_hz": 6159.2,
+   "attack_ms": 2.0,
+   "lufs_m_max": -27.77,
+   "kinds": [
+    "hit",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a bamboo hit, fitted from \"Bamboo hit\" by michorvath (CC0 1.0): hybrid model, CLAP 0.97 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-386888",
+    "title": "Bamboo hit",
+    "author": "michorvath",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/michorvath/sounds/386888/"
+   }
+  },
+  {
+   "id": "fit/key.space/thock_space",
+   "category": "fit",
+   "member": "key.space/thock_space",
+   "type": "fit",
+   "dur_s": 0.39,
+   "peak_s": 0.0205,
+   "onset_s": 0.0065,
+   "end_s": 0.277,
+   "centroid_hz": 1090.9,
+   "attack_ms": 2.0,
+   "lufs_m_max": -24.16,
+   "kinds": [
+    "key.space"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a mechanical keyboard space bar, fitted from \"Keychron k10 space_bar\" by Sadiquecat (CC0 1.0): sines model, CLAP 0.95 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-789630",
+    "title": "Keychron k10 space_bar",
+    "author": "Sadiquecat",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/Sadiquecat/sounds/789630/"
+   }
+  },
+  {
+   "id": "fit/key/lubed",
+   "category": "fit",
+   "member": "key/lubed",
+   "type": "fit",
+   "dur_s": 0.4245,
+   "peak_s": 0.0755,
+   "onset_s": 0.0622,
+   "end_s": 0.323,
+   "centroid_hz": 1817.5,
+   "attack_ms": 1.0,
+   "lufs_m_max": -22.64,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "one mechanical keyboard key press, fitted from \"Keyboard typing sounds: Unidentified Technics keyboard\" by zrrion (CC0 1.0): modal model, CLAP 0.98 to the recording, takes pass the take check at vary 0.3; the audit notes a comb ring in the tail on some takes, as on the recording itself",
+   "source": {
+    "id": "fs-665075",
+    "title": "Keyboard typing sounds: Unidentified Technics keyboard",
+    "author": "zrrion",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/zrrion/sounds/665075/"
+   }
+  },
+  {
+   "id": "fit/key/medium",
+   "category": "fit",
+   "member": "key/medium",
+   "type": "fit",
+   "dur_s": 0.4265,
+   "peak_s": 0.1035,
+   "onset_s": 0.0932,
+   "end_s": 0.372,
+   "centroid_hz": 2203.6,
+   "attack_ms": 0.75,
+   "lufs_m_max": -24.95,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "one mechanical keyboard key, press and release, fitted from \"mechanical key medium.wav\" by bigmonmulgrew (CC0 1.0): hybrid model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-378084",
+    "title": "mechanical key medium.wav",
+    "author": "bigmonmulgrew",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/bigmonmulgrew/sounds/378084/"
+   }
+  },
+  {
+   "id": "fit/key/thock",
+   "category": "fit",
+   "member": "key/thock",
+   "type": "fit",
+   "dur_s": 0.4541,
+   "peak_s": 0.0145,
+   "onset_s": 0.0048,
+   "end_s": 0.31,
+   "centroid_hz": 2023.5,
+   "attack_ms": 0.75,
+   "lufs_m_max": -26.41,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "one low mechanical keyboard key press, fitted from \"Keychron k10 A to + individual keys\" by Sadiquecat (CC0 1.0): modal model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-789628",
+    "title": "Keychron k10 A to + individual keys",
+    "author": "Sadiquecat",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/Sadiquecat/sounds/789628/"
+   }
+  },
+  {
+   "id": "fit/land.light/finger_phone",
+   "category": "fit",
+   "member": "land.light/finger_phone",
+   "type": "fit",
+   "dur_s": 0.331,
+   "peak_s": 0.0125,
+   "onset_s": 0.0082,
+   "end_s": 0.155,
+   "centroid_hz": 94.7,
+   "attack_ms": 1.5,
+   "lufs_m_max": -24.3,
+   "kinds": [
+    "land.light",
+    "text"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a finger tapping a phone, fitted from \"Finger Tapping Phone\" by jentlemen (CC0 1.0): hybrid model, CLAP 0.93 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-704862",
+    "title": "Finger Tapping Phone",
+    "author": "jentlemen",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/jentlemen/sounds/704862/"
+   }
+  },
+  {
+   "id": "fit/land.light/finger_wood",
+   "category": "fit",
+   "member": "land.light/finger_wood",
+   "type": "fit",
+   "dur_s": 0.339,
+   "peak_s": 0.0095,
+   "onset_s": 0.005,
+   "end_s": 0.222,
+   "centroid_hz": 141.4,
+   "attack_ms": 5.25,
+   "lufs_m_max": -19.96,
+   "kinds": [
+    "land.light",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a finger tap on a wooden counter, fitted from \"finger tap table counter wood various.wav\" by kyles (CC0 1.0): modal model, CLAP 0.93 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-452621",
+    "title": "finger tap table counter wood various.wav",
+    "author": "kyles",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/kyles/sounds/452621/"
+   }
+  },
+  {
+   "id": "fit/land.light/fingertip_book",
+   "category": "fit",
+   "member": "land.light/fingertip_book",
+   "type": "fit",
+   "dur_s": 0.375,
+   "peak_s": 0.0095,
+   "onset_s": 0.0045,
+   "end_s": 0.192,
+   "centroid_hz": 240.1,
+   "attack_ms": 3.5,
+   "lufs_m_max": -19.84,
+   "kinds": [
+    "land.light",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "size",
+     "native_hz": 199.46,
+     "note": "G3 +30c",
+     "range_hz": [
+      99.7,
+      398.9
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "light finger steps on a book, fitted from \"Light Footsteps On Book\" by IENBA (CC0 1.0): modal model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-760337",
+    "title": "Light Footsteps On Book",
+    "author": "IENBA",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/IENBA/sounds/760337/"
+   }
+  },
+  {
+   "id": "fit/pop/lip_pop",
+   "category": "fit",
+   "member": "pop/lip_pop",
+   "type": "fit",
+   "dur_s": 0.221,
+   "peak_s": 0.0095,
+   "onset_s": 0.0052,
+   "end_s": 0.166,
+   "centroid_hz": 1200.2,
+   "attack_ms": 1.5,
+   "lufs_m_max": -17.57,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short pop, fitted from \"Pop sound\" by deraj (CC0 1.0): modal model, CLAP 0.95 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-202230",
+    "title": "Pop sound",
+    "author": "deraj",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/deraj/sounds/202230/"
+   }
+  },
+  {
+   "id": "fit/pop/mouth_plop",
+   "category": "fit",
+   "member": "pop/mouth_plop",
+   "type": "fit",
+   "dur_s": 0.2808,
+   "peak_s": 0.0145,
+   "onset_s": 0.008,
+   "end_s": 0.192,
+   "centroid_hz": 814.8,
+   "attack_ms": 1.75,
+   "lufs_m_max": -21.97,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "native_hz": 858.85,
+     "note": "A5 -42c",
+     "range_hz": [
+      429.4,
+      1717.7
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a soft mouth plop, fitted from \"Mouth Plops.wav\" by CapsLok (CC0 1.0): hybrid model, CLAP 0.96 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-181907",
+    "title": "Mouth Plops.wav",
+    "author": "CapsLok",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/CapsLok/sounds/181907/"
+   }
+  },
+  {
+   "id": "fit/snap/switch_flip",
+   "category": "fit",
+   "member": "snap/switch_flip",
+   "type": "fit",
+   "dur_s": 0.185,
+   "peak_s": 0.0355,
+   "onset_s": 0.0008,
+   "end_s": 0.107,
+   "centroid_hz": 10014.1,
+   "attack_ms": 4.25,
+   "lufs_m_max": -22.31,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a switch flip, fitted from \"Switch Flip #1\" by IanStarGem (CC0 1.0): sines model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-278205",
+    "title": "Switch Flip #1",
+    "author": "IanStarGem",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/IanStarGem/sounds/278205/"
+   }
+  },
+  {
+   "id": "fit/tick/domino",
+   "category": "fit",
+   "member": "tick/domino",
+   "type": "fit",
+   "dur_s": 0.139,
+   "peak_s": 0.0075,
+   "onset_s": 0.0042,
+   "end_s": 0.077,
+   "centroid_hz": 5270.3,
+   "attack_ms": 2.25,
+   "lufs_m_max": -26.93,
+   "kinds": [
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "this fit has no measured note (not a tonal recording)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "domino pieces knocking together, fitted from \"Domino pieces hit\" by Macif (CC0 1.0): sines model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-329098",
+    "title": "Domino pieces hit",
+    "author": "Macif",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/Macif/sounds/329098/"
+   }
+  },
+  {
+   "id": "fit/whoosh.short/bamboo_swish",
+   "category": "fit",
+   "member": "whoosh.short/bamboo_swish",
+   "type": "fit",
+   "dur_s": 0.477,
+   "peak_s": 0.1295,
+   "onset_s": 0.087,
+   "end_s": 0.39,
+   "centroid_hz": 535.0,
+   "attack_ms": 26.0,
+   "lufs_m_max": -14.18,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "transpose",
+     "native_hz": 231.94,
+     "note": "Bb3 -9c",
+     "range_hz": [
+      116.0,
+      463.9
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short whoosh, fitted from \"Short Whoosh, 13x\" by Kinoton (CC0 1.0): sines model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-427979",
+    "title": "Short Whoosh, 13x",
+    "author": "Kinoton",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/Kinoton/sounds/427979/"
+   }
+  },
+  {
+   "id": "glitch/burst",
+   "category": "glitch",
+   "member": "burst",
+   "type": "forge",
+   "dur_s": 0.8685,
+   "peak_s": 0.3615,
+   "onset_s": 0.3558,
+   "end_s": 0.726,
+   "centroid_hz": 8244.7,
+   "attack_ms": 4.25,
+   "lufs_m_max": -22.32,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "crackle, then bright bursts that hit first and speed up"
+  },
+  {
+   "id": "glitch/chirp",
+   "category": "glitch",
+   "member": "chirp",
+   "type": "forge",
+   "dur_s": 0.4073,
+   "peak_s": 0.0765,
+   "onset_s": 0.072,
+   "end_s": 0.283,
+   "centroid_hz": 1117.8,
+   "attack_ms": 1.75,
+   "lufs_m_max": -17.98,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a pitched data-chirp stutter that hits first"
+  },
+  {
+   "id": "glitch/crush",
+   "category": "glitch",
+   "member": "crush",
+   "type": "forge",
+   "dur_s": 0.54,
+   "peak_s": 0.4015,
+   "onset_s": 0.004,
+   "end_s": 0.523,
+   "centroid_hz": 1958.6,
+   "attack_ms": 2.25,
+   "lufs_m_max": -16.65,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "glitch transitions, error states"
+  },
+  {
+   "id": "glitch/data",
+   "category": "glitch",
+   "member": "data",
+   "type": "forge",
+   "dur_s": 0.49,
+   "peak_s": 0.3905,
+   "onset_s": 0.0,
+   "end_s": 0.475,
+   "centroid_hz": 2935.8,
+   "attack_ms": 1.0,
+   "lufs_m_max": -11.06,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "glitch transitions, error states"
+  },
+  {
+   "id": "glitch/dropout",
+   "category": "glitch",
+   "member": "dropout",
+   "type": "forge",
+   "dur_s": 0.74,
+   "peak_s": 0.6495,
+   "onset_s": 0.0,
+   "end_s": 0.724,
+   "centroid_hz": 2156.7,
+   "attack_ms": 1.0,
+   "lufs_m_max": -10.94,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "glitch transitions, error states"
+  },
+  {
+   "id": "glitch/hit",
+   "category": "glitch",
+   "member": "hit",
+   "type": "forge",
+   "dur_s": 0.34,
+   "peak_s": 0.2515,
+   "onset_s": 0.0,
+   "end_s": 0.325,
+   "centroid_hz": 1290.5,
+   "attack_ms": 1.25,
+   "lufs_m_max": -12.13,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "glitch transitions, error states"
+  },
+  {
+   "id": "glitch/mid",
+   "category": "glitch",
+   "member": "mid",
+   "type": "forge",
+   "dur_s": 0.245,
+   "peak_s": 0.0385,
+   "onset_s": 0.0305,
+   "end_s": 0.22,
+   "centroid_hz": 1078.7,
+   "attack_ms": 6.0,
+   "lufs_m_max": -18.87,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short mid glitch that hits first"
+  },
+  {
+   "id": "glitch/scramble",
+   "category": "glitch",
+   "member": "scramble",
+   "type": "forge",
+   "dur_s": 0.59,
+   "peak_s": 0.5365,
+   "onset_s": 0.0165,
+   "end_s": 0.581,
+   "centroid_hz": 1445.4,
+   "attack_ms": 4.25,
+   "lufs_m_max": -12.79,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "glitch transitions, error states"
+  },
+  {
+   "id": "glitch/stutter",
+   "category": "glitch",
+   "member": "stutter",
+   "type": "forge",
+   "dur_s": 0.64,
+   "peak_s": 0.3745,
+   "onset_s": 0.0198,
+   "end_s": 0.622,
+   "centroid_hz": 2489.5,
+   "attack_ms": 2.75,
+   "lufs_m_max": -12.78,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "glitch transitions, error states"
+  },
+  {
+   "id": "hover_tick/air",
+   "category": "hover_tick",
+   "member": "air",
+   "type": "forge",
+   "dur_s": 0.0745,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.069,
+   "centroid_hz": 6517.3,
+   "attack_ms": 0.5,
+   "lufs_m_max": -23.62,
+   "kinds": [
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its tonal layer is off (ping 0.06), it has no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "hover, list rows passing, tiny ticks"
+  },
+  {
+   "id": "hover_tick/detent",
+   "category": "hover_tick",
+   "member": "detent",
+   "type": "forge",
+   "dur_s": 0.0835,
+   "peak_s": 0.0045,
+   "onset_s": 0.0015,
+   "end_s": 0.083,
+   "centroid_hz": 7533.1,
+   "attack_ms": 0.75,
+   "lufs_m_max": -22.13,
+   "kinds": [
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 6766.48,
+     "note": "Ab8 +31c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "hover, list rows passing, tiny ticks"
+  },
+  {
+   "id": "hover_tick/high",
+   "category": "hover_tick",
+   "member": "high",
+   "type": "forge",
+   "dur_s": 0.047,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.044,
+   "centroid_hz": 7906.0,
+   "attack_ms": 0.75,
+   "lufs_m_max": -24.48,
+   "kinds": [
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 8000.0,
+     "note": "B8 +21c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "hover, list rows passing, tiny ticks"
+  },
+  {
+   "id": "hover_tick/mid",
+   "category": "hover_tick",
+   "member": "mid",
+   "type": "forge",
+   "dur_s": 0.0895,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.078,
+   "centroid_hz": 4294.7,
+   "attack_ms": 0.75,
+   "lufs_m_max": -23.81,
+   "kinds": [
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 8000.0,
+     "note": "B8 +21c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "hover, list rows passing, tiny ticks"
+  },
+  {
+   "id": "hover_tick/ping",
+   "category": "hover_tick",
+   "member": "ping",
+   "type": "forge",
+   "dur_s": 0.0504,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.05,
+   "centroid_hz": 7774.8,
+   "attack_ms": 0.75,
+   "lufs_m_max": -20.37,
+   "kinds": [
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 7396.27,
+     "note": "Bb8 -15c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "hover, list rows passing, tiny ticks"
+  },
+  {
+   "id": "impact/blast",
+   "category": "impact",
+   "member": "blast",
+   "type": "forge",
+   "dur_s": 5.7594,
+   "peak_s": 0.0235,
+   "onset_s": 0.0,
+   "end_s": 4.283,
+   "centroid_hz": 274.3,
+   "attack_ms": 1.5,
+   "lufs_m_max": -13.27,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 48.0,
+     "note": "G1 -36c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a cinematic hit: reveal, title slam (long tails: trim with dur or max_s)"
+  },
+  {
+   "id": "impact/classic",
+   "category": "impact",
+   "member": "classic",
+   "type": "forge",
+   "dur_s": 4.7971,
+   "peak_s": 0.1165,
+   "onset_s": 0.0,
+   "end_s": 3.535,
+   "centroid_hz": 204.6,
+   "attack_ms": 3.25,
+   "lufs_m_max": -11.25,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 62.0,
+     "note": "B1 +7c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a cinematic hit: reveal, title slam (long tails: trim with dur or max_s)"
+  },
+  {
+   "id": "impact/deep",
+   "category": "impact",
+   "member": "deep",
+   "type": "forge",
+   "dur_s": 6.2047,
+   "peak_s": 0.0835,
+   "onset_s": 0.0,
+   "end_s": 4.62,
+   "centroid_hz": 95.0,
+   "attack_ms": 4.5,
+   "lufs_m_max": -11.67,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 38.0,
+     "note": "Eb1 -40c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a cinematic hit: reveal, title slam (long tails: trim with dur or max_s)"
+  },
+  {
+   "id": "impact/metal",
+   "category": "impact",
+   "member": "metal",
+   "type": "forge",
+   "dur_s": 5.0225,
+   "peak_s": 0.1165,
+   "onset_s": 0.0,
+   "end_s": 3.61,
+   "centroid_hz": 345.8,
+   "attack_ms": 28.75,
+   "lufs_m_max": -10.95,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 62.0,
+     "note": "B1 +7c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a cinematic hit: reveal, title slam (long tails: trim with dur or max_s)"
+  },
+  {
+   "id": "impact/punch",
+   "category": "impact",
+   "member": "punch",
+   "type": "forge",
+   "dur_s": 2.845,
+   "peak_s": 0.0655,
+   "onset_s": 0.0,
+   "end_s": 2.188,
+   "centroid_hz": 201.0,
+   "attack_ms": 33.5,
+   "lufs_m_max": -12.21,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 66.0,
+     "note": "C2 +16c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a cinematic hit: reveal, title slam (long tails: trim with dur or max_s)"
+  },
+  {
+   "id": "impact/swell",
+   "category": "impact",
+   "member": "swell",
+   "type": "forge",
+   "dur_s": 6.2324,
+   "peak_s": 0.6155,
+   "onset_s": 0.2968,
+   "end_s": 4.811,
+   "centroid_hz": 198.5,
+   "attack_ms": 7.25,
+   "lufs_m_max": -10.8,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 62.0,
+     "note": "B1 +7c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a cinematic hit: reveal, title slam (long tails: trim with dur or max_s)"
+  },
+  {
+   "id": "knock/desk",
+   "category": "knock",
+   "member": "desk",
+   "type": "forge",
+   "dur_s": 0.2237,
+   "peak_s": 0.0245,
+   "onset_s": 0.0,
+   "end_s": 0.2,
+   "centroid_hz": 529.9,
+   "attack_ms": 10.0,
+   "lufs_m_max": -19.11,
+   "kinds": [
+    "tock",
+    "land.light"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 699.2,
+     "note": "F5",
+     "range_hz": [
+      250.0,
+      2600.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a knuckle on a desk: a low wooden knock with the table under it"
+  },
+  {
+   "id": "knock/double",
+   "category": "knock",
+   "member": "double",
+   "type": "forge",
+   "dur_s": 0.1561,
+   "peak_s": 0.0575,
+   "onset_s": 0.0,
+   "end_s": 0.111,
+   "centroid_hz": 1186.8,
+   "attack_ms": 2.0,
+   "lufs_m_max": -21.94,
+   "kinds": [
+    "tock"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 537.0,
+     "note": "C5 +45c",
+     "range_hz": [
+      250.0,
+      2600.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a knock-knock: two wooden taps 55 ms apart"
+  },
+  {
+   "id": "knock/plastic",
+   "category": "knock",
+   "member": "plastic",
+   "type": "forge",
+   "dur_s": 0.1531,
+   "peak_s": 0.0525,
+   "onset_s": 0.0015,
+   "end_s": 0.124,
+   "centroid_hz": 2412.2,
+   "attack_ms": 1.5,
+   "lufs_m_max": -23.02,
+   "kinds": [
+    "tock"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 589.7,
+     "note": "D5 +7c",
+     "range_hz": [
+      250.0,
+      2600.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a plastic click that bounces back 18 ms later (2.4 kHz)"
+  },
+  {
+   "id": "knock/snap",
+   "category": "knock",
+   "member": "snap",
+   "type": "forge",
+   "dur_s": 0.1335,
+   "peak_s": 0.0415,
+   "onset_s": 0.0008,
+   "end_s": 0.101,
+   "centroid_hz": 2982.7,
+   "attack_ms": 1.25,
+   "lufs_m_max": -23.6,
+   "kinds": [
+    "tock"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 1055.0,
+     "note": "C6 +14c",
+     "range_hz": [
+      250.0,
+      2600.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a soft contact, then a bright plastic snap with a bounce (3 kHz)"
+  },
+  {
+   "id": "knock/wood",
+   "category": "knock",
+   "member": "wood",
+   "type": "forge",
+   "dur_s": 0.1536,
+   "peak_s": 0.0155,
+   "onset_s": 0.0122,
+   "end_s": 0.13,
+   "centroid_hz": 783.5,
+   "attack_ms": 1.0,
+   "lufs_m_max": -22.85,
+   "kinds": [
+    "tock",
+    "land.light"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 400.0,
+     "note": "G4 +35c",
+     "range_hz": [
+      250.0,
+      2600.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a mid-band wooden knock: a 400 Hz block and its faint rattle"
+  },
+  {
+   "id": "logo_sting/reverse_bloom",
+   "category": "logo_sting",
+   "member": "reverse_bloom",
+   "type": "forge",
+   "dur_s": 2.1271,
+   "peak_s": 0.3755,
+   "onset_s": 0.1512,
+   "end_s": 1.699,
+   "centroid_hz": 3504.3,
+   "attack_ms": 131.25,
+   "lufs_m_max": -11.04,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "root",
+     "native_hz": 1480.0,
+     "note": "F#6",
+     "range_hz": [
+      300.0,
+      2200.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a composite logo reveal (lead-in + hit + chime)"
+  },
+  {
+   "id": "logo_sting/soft_bloom",
+   "category": "logo_sting",
+   "member": "soft_bloom",
+   "type": "forge",
+   "dur_s": 1.85,
+   "peak_s": 0.2985,
+   "onset_s": 0.1393,
+   "end_s": 1.415,
+   "centroid_hz": 3631.2,
+   "attack_ms": 43.25,
+   "lufs_m_max": -10.06,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "root",
+     "native_hz": 987.8,
+     "note": "B5",
+     "range_hz": [
+      300.0,
+      2200.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a composite logo reveal (lead-in + hit + chime)"
+  },
+  {
+   "id": "logo_sting/spark",
+   "category": "logo_sting",
+   "member": "spark",
+   "type": "forge",
+   "dur_s": 1.84,
+   "peak_s": 0.0105,
+   "onset_s": 0.0,
+   "end_s": 1.459,
+   "centroid_hz": 5371.4,
+   "attack_ms": 6.75,
+   "lufs_m_max": -11.12,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "root",
+     "native_hz": 1318.5,
+     "note": "E6",
+     "range_hz": [
+      300.0,
+      2200.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a composite logo reveal (lead-in + hit + chime)"
+  },
+  {
+   "id": "logo_sting/whoosh_glass",
+   "category": "logo_sting",
+   "member": "whoosh_glass",
+   "type": "forge",
+   "dur_s": 1.9116,
+   "peak_s": 0.2005,
+   "onset_s": 0.106,
+   "end_s": 1.468,
+   "centroid_hz": 2695.7,
+   "attack_ms": 16.75,
+   "lufs_m_max": -9.95,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "root",
+     "native_hz": 1318.5,
+     "note": "E6",
+     "range_hz": [
+      300.0,
+      2200.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a composite logo reveal (lead-in + hit + chime)"
+  },
+  {
+   "id": "logo_sting/zip_ping",
+   "category": "logo_sting",
+   "member": "zip_ping",
+   "type": "forge",
+   "dur_s": 1.6559,
+   "peak_s": 0.1755,
+   "onset_s": 0.0068,
+   "end_s": 1.27,
+   "centroid_hz": 2610.6,
+   "attack_ms": 87.5,
+   "lufs_m_max": -10.0,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "root",
+     "native_hz": 1760.0,
+     "note": "A6",
+     "range_hz": [
+      300.0,
+      2200.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a composite logo reveal (lead-in + hit + chime)"
+  },
+  {
+   "id": "mallet/celesta",
+   "category": "mallet",
+   "member": "celesta",
+   "type": "forge",
+   "dur_s": 0.414,
+   "peak_s": 0.0235,
+   "onset_s": 0.0005,
+   "end_s": 0.344,
+   "centroid_hz": 1053.9,
+   "attack_ms": 11.75,
+   "lufs_m_max": -13.05,
+   "kinds": [
+    "bell",
+    "text"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 784.0,
+     "note": "G5",
+     "range_hz": [
+      150.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": "onset",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "a wide celesta note (G5, L / R correlation ~0.5), gated"
+  },
+  {
+   "id": "mallet/flourish",
+   "category": "mallet",
+   "member": "flourish",
+   "type": "forge",
+   "dur_s": 0.5043,
+   "peak_s": 0.0505,
+   "onset_s": 0.0,
+   "end_s": 0.428,
+   "centroid_hz": 952.8,
+   "attack_ms": 1.0,
+   "lufs_m_max": -12.79,
+   "kinds": [
+    "bell"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 802.3,
+     "note": "G5 +40c",
+     "range_hz": [
+      150.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": "onset",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "a quick three-note chime flourish in an arc, near mono"
+  },
+  {
+   "id": "mallet/glock",
+   "category": "mallet",
+   "member": "glock",
+   "type": "forge",
+   "dur_s": 0.4123,
+   "peak_s": 0.0105,
+   "onset_s": 0.0,
+   "end_s": 0.374,
+   "centroid_hz": 1325.6,
+   "attack_ms": 3.0,
+   "lufs_m_max": -13.44,
+   "kinds": [
+    "bell",
+    "text"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 1274.0,
+     "note": "Eb6 +41c",
+     "range_hz": [
+      150.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": "onset",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "a gated glockenspiel note doubled an octave under (0.35 s)"
+  },
+  {
+   "id": "mallet/marimba",
+   "category": "mallet",
+   "member": "marimba",
+   "type": "forge",
+   "dur_s": 0.5643,
+   "peak_s": 0.0065,
+   "onset_s": 0.0,
+   "end_s": 0.385,
+   "centroid_hz": 504.3,
+   "attack_ms": 3.75,
+   "lufs_m_max": -13.26,
+   "kinds": [
+    "bell",
+    "text"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 392.0,
+     "note": "G4",
+     "range_hz": [
+      150.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": "onset",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "a short dry wooden marimba note (G4)"
+  },
+  {
+   "id": "mallet/pluck",
+   "category": "mallet",
+   "member": "pluck",
+   "type": "forge",
+   "dur_s": 0.4944,
+   "peak_s": 0.0555,
+   "onset_s": 0.0065,
+   "end_s": 0.415,
+   "centroid_hz": 464.7,
+   "attack_ms": 19.0,
+   "lufs_m_max": -11.63,
+   "kinds": [
+    "text",
+    "bell"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 284.2,
+     "note": "C#4 +43c",
+     "range_hz": [
+      150.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": "onset",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a soft, felt-like low pluck"
+  },
+  {
+   "id": "mallet/up4",
+   "category": "mallet",
+   "member": "up4",
+   "type": "forge",
+   "dur_s": 0.7486,
+   "peak_s": 0.3355,
+   "onset_s": 0.0,
+   "end_s": 0.716,
+   "centroid_hz": 1974.7,
+   "attack_ms": 114.25,
+   "lufs_m_max": -7.39,
+   "kinds": [
+    "bell"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 1046.5,
+     "note": "C6",
+     "range_hz": [
+      150.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "decay",
+     "onset": "onset",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "four gated chime notes up a pentatonic scale in skips, 110 ms apart, panned note by note"
+  },
+  {
+   "id": "notify/m0",
+   "category": "notify",
+   "member": "m0",
+   "type": "forge",
+   "dur_s": 2.3,
+   "peak_s": 0.0045,
+   "onset_s": 0.0,
+   "end_s": 2.157,
+   "centroid_hz": 568.2,
+   "attack_ms": 2.75,
+   "lufs_m_max": -11.06,
+   "kinds": [
+    "bell",
+    "hit",
+    "text",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 523.25,
+     "note": "C5",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "struck bell chimes (A4-E6): success, a message, a soft lockup"
+  },
+  {
+   "id": "notify/m1",
+   "category": "notify",
+   "member": "m1",
+   "type": "forge",
+   "dur_s": 2.0,
+   "peak_s": 0.0045,
+   "onset_s": 0.0,
+   "end_s": 1.86,
+   "centroid_hz": 1196.1,
+   "attack_ms": 1.5,
+   "lufs_m_max": -12.4,
+   "kinds": [
+    "bell",
+    "hit",
+    "text",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 880.0,
+     "note": "A5",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "struck bell chimes (A4-E6): success, a message, a soft lockup"
+  },
+  {
+   "id": "notify/m2",
+   "category": "notify",
+   "member": "m2",
+   "type": "forge",
+   "dur_s": 1.8,
+   "peak_s": 0.0035,
+   "onset_s": 0.0,
+   "end_s": 1.67,
+   "centroid_hz": 970.2,
+   "attack_ms": 1.75,
+   "lufs_m_max": -12.08,
+   "kinds": [
+    "bell",
+    "hit",
+    "text",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 783.99,
+     "note": "G5",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "struck bell chimes (A4-E6): success, a message, a soft lockup"
+  },
+  {
+   "id": "notify/m3",
+   "category": "notify",
+   "member": "m3",
+   "type": "forge",
+   "dur_s": 2.5,
+   "peak_s": 0.0065,
+   "onset_s": 0.0,
+   "end_s": 2.389,
+   "centroid_hz": 662.9,
+   "attack_ms": 5.75,
+   "lufs_m_max": -12.45,
+   "kinds": [
+    "bell",
+    "hit",
+    "text",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 440.0,
+     "note": "A4",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "struck bell chimes (A4-E6): success, a message, a soft lockup"
+  },
+  {
+   "id": "notify/m4",
+   "category": "notify",
+   "member": "m4",
+   "type": "forge",
+   "dur_s": 1.8,
+   "peak_s": 0.0045,
+   "onset_s": 0.0,
+   "end_s": 1.674,
+   "centroid_hz": 635.2,
+   "attack_ms": 2.0,
+   "lufs_m_max": -10.17,
+   "kinds": [
+    "bell",
+    "hit",
+    "text",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 587.33,
+     "note": "D5",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "struck bell chimes (A4-E6): success, a message, a soft lockup"
+  },
+  {
+   "id": "notify/m5",
+   "category": "notify",
+   "member": "m5",
+   "type": "forge",
+   "dur_s": 1.7,
+   "peak_s": 0.0035,
+   "onset_s": 0.0,
+   "end_s": 1.573,
+   "centroid_hz": 1466.4,
+   "attack_ms": 1.5,
+   "lufs_m_max": -9.9,
+   "kinds": [
+    "bell",
+    "hit",
+    "text",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 1318.5,
+     "note": "E6",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": "hard",
+     "width": "width"
+    }
+   },
+   "notes": "struck bell chimes (A4-E6): success, a message, a soft lockup"
+  },
+  {
+   "id": "notify/mid_tine",
+   "category": "notify",
+   "member": "mid_tine",
+   "type": "forge",
+   "dur_s": 0.425,
+   "peak_s": 0.0385,
+   "onset_s": 0.0035,
+   "end_s": 0.319,
+   "centroid_hz": 689.7,
+   "attack_ms": 20.25,
+   "lufs_m_max": -14.46,
+   "kinds": [
+    "click.confirm",
+    "bell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 830.61,
+     "note": "Ab5",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a rounded mid ding: a felt-struck tine over its octave (690 Hz, 32 ms onset)"
+  },
+  {
+   "id": "notify/mid_wood",
+   "category": "notify",
+   "member": "mid_wood",
+   "type": "forge",
+   "dur_s": 0.317,
+   "peak_s": 0.0385,
+   "onset_s": 0.0045,
+   "end_s": 0.294,
+   "centroid_hz": 704.0,
+   "attack_ms": 22.25,
+   "lufs_m_max": -13.45,
+   "kinds": [
+    "click.confirm",
+    "bell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 880.0,
+     "note": "A5",
+     "range_hz": [
+      220.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a soft wooden bar with its octave body, a step higher"
+  },
+  {
+   "id": "pluck/kalimba",
+   "category": "pluck",
+   "member": "kalimba",
+   "type": "forge",
+   "dur_s": 3.0,
+   "peak_s": 0.0135,
+   "onset_s": 0.0032,
+   "end_s": 1.914,
+   "centroid_hz": 549.9,
+   "attack_ms": 9.25,
+   "lufs_m_max": -11.97,
+   "kinds": [
+    "bell",
+    "text",
+    "hit"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 523.25,
+     "note": "C5",
+     "range_hz": [
+      130.0,
+      2100.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau1",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "the launch film kalimba: a bright steel tine over a small wooden box"
+  },
+  {
+   "id": "pluck/kalimba_ring",
+   "category": "pluck",
+   "member": "kalimba_ring",
+   "type": "forge",
+   "dur_s": 3.0,
+   "peak_s": 0.0135,
+   "onset_s": 0.0032,
+   "end_s": 2.747,
+   "centroid_hz": 544.0,
+   "attack_ms": 9.25,
+   "lufs_m_max": -10.05,
+   "kinds": [
+    "bell",
+    "text",
+    "hit"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 523.25,
+     "note": "C5",
+     "range_hz": [
+      130.0,
+      2100.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau1",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a longer ring (the film's chord tones): end cards, a tonal lockup"
+  },
+  {
+   "id": "pluck/kalimba_soft",
+   "category": "pluck",
+   "member": "kalimba_soft",
+   "type": "forge",
+   "dur_s": 3.0,
+   "peak_s": 0.0135,
+   "onset_s": 0.0032,
+   "end_s": 2.063,
+   "centroid_hz": 529.0,
+   "attack_ms": 9.25,
+   "lufs_m_max": -8.08,
+   "kinds": [
+    "bell",
+    "text",
+    "hit"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 523.25,
+     "note": "C5",
+     "range_hz": [
+      130.0,
+      2100.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau1",
+     "onset": null,
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "a fleshy-thumb pluck: darker and softer at the attack (the film's soft notes)"
+  },
+  {
+   "id": "pop/0",
+   "category": "pop",
+   "member": "0",
+   "type": "forge",
+   "dur_s": 0.2,
+   "peak_s": 0.0035,
+   "onset_s": 0.0,
+   "end_s": 0.115,
+   "centroid_hz": 707.0,
+   "attack_ms": 3.75,
+   "lufs_m_max": -18.01,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 520.0,
+     "note": "C5 -11c",
+     "range_hz": [
+      400.0,
+      3500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bubble and cork pops (the bubble rises in pitch)"
+  },
+  {
+   "id": "pop/1",
+   "category": "pop",
+   "member": "1",
+   "type": "forge",
+   "dur_s": 0.15,
+   "peak_s": 0.0035,
+   "onset_s": 0.0,
+   "end_s": 0.097,
+   "centroid_hz": 1316.1,
+   "attack_ms": 1.75,
+   "lufs_m_max": -17.76,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 1100.0,
+     "note": "C#6 -14c",
+     "range_hz": [
+      400.0,
+      3500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bubble and cork pops (the bubble rises in pitch)"
+  },
+  {
+   "id": "pop/2",
+   "category": "pop",
+   "member": "2",
+   "type": "forge",
+   "dur_s": 0.25,
+   "peak_s": 0.0095,
+   "onset_s": 0.0,
+   "end_s": 0.198,
+   "centroid_hz": 553.0,
+   "attack_ms": 6.75,
+   "lufs_m_max": -14.62,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 330.0,
+     "note": "E4",
+     "range_hz": [
+      400.0,
+      3500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bubble and cork pops (the bubble rises in pitch)"
+  },
+  {
+   "id": "pop/3",
+   "category": "pop",
+   "member": "3",
+   "type": "forge",
+   "dur_s": 0.16,
+   "peak_s": 0.0035,
+   "onset_s": 0.0,
+   "end_s": 0.085,
+   "centroid_hz": 857.2,
+   "attack_ms": 1.5,
+   "lufs_m_max": -18.7,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 720.0,
+     "note": "F#5 -47c",
+     "range_hz": [
+      400.0,
+      3500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bubble and cork pops (the bubble rises in pitch)"
+  },
+  {
+   "id": "pop/4",
+   "category": "pop",
+   "member": "4",
+   "type": "forge",
+   "dur_s": 0.22,
+   "peak_s": 0.0035,
+   "onset_s": 0.0,
+   "end_s": 0.128,
+   "centroid_hz": 498.8,
+   "attack_ms": 1.5,
+   "lufs_m_max": -19.36,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 450.0,
+     "note": "A4 +39c",
+     "range_hz": [
+      400.0,
+      3500.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bubble and cork pops (the bubble rises in pitch)"
+  },
+  {
+   "id": "pro_click/glass",
+   "category": "pro_click",
+   "member": "glass",
+   "type": "forge",
+   "dur_s": 0.0617,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.035,
+   "centroid_hz": 8255.6,
+   "attack_ms": 0.75,
+   "lufs_m_max": -19.03,
+   "kinds": [
+    "click",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 8064.27,
+     "native_hz": 8146.55,
+     "note": "C9 -47c",
+     "range_hz": [
+      1212.2,
+      9596.9
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bright designed UI ticks"
+  },
+  {
+   "id": "pro_click/mouse",
+   "category": "pro_click",
+   "member": "mouse",
+   "type": "forge",
+   "dur_s": 0.0537,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.029,
+   "centroid_hz": 1134.1,
+   "attack_ms": 1.0,
+   "lufs_m_max": -22.84,
+   "kinds": [
+    "click",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 3140.36,
+     "native_hz": 3130.72,
+     "note": "G7",
+     "range_hz": [
+      1196.3,
+      9470.9
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bright designed UI ticks"
+  },
+  {
+   "id": "pro_click/snap",
+   "category": "pro_click",
+   "member": "snap",
+   "type": "forge",
+   "dur_s": 0.047,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.039,
+   "centroid_hz": 7263.5,
+   "attack_ms": 0.5,
+   "lufs_m_max": -25.39,
+   "kinds": [
+    "click",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 6192.38,
+     "native_hz": 7268.6,
+     "note": "Bb8 -45c",
+     "range_hz": [
+      1408.6,
+      11151.1
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bright designed UI ticks"
+  },
+  {
+   "id": "pro_click/soft",
+   "category": "pro_click",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.0532,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.024,
+   "centroid_hz": 4356.8,
+   "attack_ms": 0.75,
+   "lufs_m_max": -24.97,
+   "kinds": [
+    "click",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 5452.14,
+     "native_hz": 5470.21,
+     "note": "F8 -37c",
+     "range_hz": [
+      1204.0,
+      9531.5
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bright designed UI ticks"
+  },
+  {
+   "id": "pro_click/tink",
+   "category": "pro_click",
+   "member": "tink",
+   "type": "forge",
+   "dur_s": 0.0373,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.036,
+   "centroid_hz": 7094.4,
+   "attack_ms": 1.0,
+   "lufs_m_max": -18.1,
+   "kinds": [
+    "click",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 6525.9,
+     "native_hz": 7506.72,
+     "note": "Bb8 +11c",
+     "range_hz": [
+      1380.4,
+      10927.8
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "bright designed UI ticks"
+  },
+  {
+   "id": "pro_glitch/crunchy",
+   "category": "pro_glitch",
+   "member": "crunchy",
+   "type": "forge",
+   "dur_s": 0.7097,
+   "peak_s": 0.6525,
+   "onset_s": 0.0078,
+   "end_s": 0.705,
+   "centroid_hz": 8494.1,
+   "attack_ms": 2.25,
+   "lufs_m_max": -18.89,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed stutter ending on the cut"
+  },
+  {
+   "id": "pro_glitch/data",
+   "category": "pro_glitch",
+   "member": "data",
+   "type": "forge",
+   "dur_s": 0.6697,
+   "peak_s": 0.6195,
+   "onset_s": 0.0572,
+   "end_s": 0.666,
+   "centroid_hz": 8149.1,
+   "attack_ms": 1.75,
+   "lufs_m_max": -16.42,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed stutter ending on the cut"
+  },
+  {
+   "id": "pro_glitch/fastroll",
+   "category": "pro_glitch",
+   "member": "fastroll",
+   "type": "forge",
+   "dur_s": 0.5497,
+   "peak_s": 0.5045,
+   "onset_s": 0.0055,
+   "end_s": 0.545,
+   "centroid_hz": 8150.6,
+   "attack_ms": 1.0,
+   "lufs_m_max": -16.68,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed stutter ending on the cut"
+  },
+  {
+   "id": "pro_glitch/framelock",
+   "category": "pro_glitch",
+   "member": "framelock",
+   "type": "forge",
+   "dur_s": 0.7297,
+   "peak_s": 0.6625,
+   "onset_s": 0.053,
+   "end_s": 0.726,
+   "centroid_hz": 8137.5,
+   "attack_ms": 2.75,
+   "lufs_m_max": -16.76,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed stutter ending on the cut"
+  },
+  {
+   "id": "pro_glitch/sparse",
+   "category": "pro_glitch",
+   "member": "sparse",
+   "type": "forge",
+   "dur_s": 0.7497,
+   "peak_s": 0.7035,
+   "onset_s": 0.0762,
+   "end_s": 0.746,
+   "centroid_hz": 8262.8,
+   "attack_ms": 1.75,
+   "lufs_m_max": -18.96,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed stutter ending on the cut"
+  },
+  {
+   "id": "pro_glitch/standard",
+   "category": "pro_glitch",
+   "member": "standard",
+   "type": "forge",
+   "dur_s": 0.7097,
+   "peak_s": 0.6595,
+   "onset_s": 0.0085,
+   "end_s": 0.705,
+   "centroid_hz": 7867.0,
+   "attack_ms": 0.75,
+   "lufs_m_max": -15.25,
+   "kinds": [
+    "glitch"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a digital stutter: no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed stutter ending on the cut"
+  },
+  {
+   "id": "pro_hover_tick/air",
+   "category": "pro_hover_tick",
+   "member": "air",
+   "type": "forge",
+   "dur_s": 0.0552,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.05,
+   "centroid_hz": 9226.7,
+   "attack_ms": 0.5,
+   "lufs_m_max": -28.97,
+   "kinds": [
+    "tick",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its tonal layer is off (ping 0.06814), it has no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "airy digital ticks: cursor blinks, counters"
+  },
+  {
+   "id": "pro_hover_tick/detent",
+   "category": "pro_hover_tick",
+   "member": "detent",
+   "type": "forge",
+   "dur_s": 0.0364,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.036,
+   "centroid_hz": 8821.6,
+   "attack_ms": 0.5,
+   "lufs_m_max": -28.02,
+   "kinds": [
+    "tick",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 11614.16,
+     "note": "F#9 -33c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "airy digital ticks: cursor blinks, counters"
+  },
+  {
+   "id": "pro_hover_tick/glass",
+   "category": "pro_hover_tick",
+   "member": "glass",
+   "type": "forge",
+   "dur_s": 0.0437,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.042,
+   "centroid_hz": 9438.8,
+   "attack_ms": 0.5,
+   "lufs_m_max": -29.79,
+   "kinds": [
+    "tick",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 7484.32,
+     "note": "Bb8 +6c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "airy digital ticks: cursor blinks, counters"
+  },
+  {
+   "id": "pro_hover_tick/ping",
+   "category": "pro_hover_tick",
+   "member": "ping",
+   "type": "forge",
+   "dur_s": 0.0389,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.038,
+   "centroid_hz": 8139.8,
+   "attack_ms": 0.25,
+   "lufs_m_max": -31.99,
+   "kinds": [
+    "tick",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 13904.5,
+     "note": "A9 -22c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "airy digital ticks: cursor blinks, counters"
+  },
+  {
+   "id": "pro_hover_tick/soft",
+   "category": "pro_hover_tick",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.0324,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.032,
+   "centroid_hz": 8252.9,
+   "attack_ms": 0.5,
+   "lufs_m_max": -28.25,
+   "kinds": [
+    "tick",
+    "tick.crisp"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "ping_f",
+     "native_hz": 11680.46,
+     "note": "F#9 -23c",
+     "range_hz": [
+      3000.0,
+      15000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "airy digital ticks: cursor blinks, counters"
+  },
+  {
+   "id": "pro_impact/air",
+   "category": "pro_impact",
+   "member": "air",
+   "type": "forge",
+   "dur_s": 0.8476,
+   "peak_s": 0.1725,
+   "onset_s": 0.0,
+   "end_s": 0.819,
+   "centroid_hz": 96.4,
+   "attack_ms": 3.0,
+   "lufs_m_max": -12.77,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 42.81,
+     "note": "F1 -34c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed gated sub impact"
+  },
+  {
+   "id": "pro_impact/deep",
+   "category": "pro_impact",
+   "member": "deep",
+   "type": "forge",
+   "dur_s": 1.3148,
+   "peak_s": 0.2135,
+   "onset_s": 0.0048,
+   "end_s": 1.284,
+   "centroid_hz": 151.1,
+   "attack_ms": 3.5,
+   "lufs_m_max": -15.38,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 50.83,
+     "note": "Ab1 -37c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed gated sub impact"
+  },
+  {
+   "id": "pro_impact/rumble",
+   "category": "pro_impact",
+   "member": "rumble",
+   "type": "forge",
+   "dur_s": 0.993,
+   "peak_s": 0.6185,
+   "onset_s": 0.0,
+   "end_s": 0.961,
+   "centroid_hz": 303.4,
+   "attack_ms": 1.75,
+   "lufs_m_max": -17.97,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 39.53,
+     "note": "Eb1 +28c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed gated sub impact"
+  },
+  {
+   "id": "pro_impact/short",
+   "category": "pro_impact",
+   "member": "short",
+   "type": "forge",
+   "dur_s": 0.6668,
+   "peak_s": 0.1815,
+   "onset_s": 0.0,
+   "end_s": 0.637,
+   "centroid_hz": 190.1,
+   "attack_ms": 8.25,
+   "lufs_m_max": -14.83,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 75.0,
+     "note": "D2 +37c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed gated sub impact"
+  },
+  {
+   "id": "pro_impact/swell",
+   "category": "pro_impact",
+   "member": "swell",
+   "type": "forge",
+   "dur_s": 1.118,
+   "peak_s": 0.4555,
+   "onset_s": 0.0928,
+   "end_s": 1.088,
+   "centroid_hz": 214.6,
+   "attack_ms": 2.5,
+   "lufs_m_max": -13.67,
+   "kinds": [
+    "hit",
+    "land"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "body_f1",
+     "native_hz": 75.0,
+     "note": "D2 +37c",
+     "range_hz": [
+      34.0,
+      75.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed gated sub impact"
+  },
+  {
+   "id": "pro_logo_sting/chirp_hum",
+   "category": "pro_logo_sting",
+   "member": "chirp_hum",
+   "type": "forge",
+   "dur_s": 0.985,
+   "peak_s": 0.0825,
+   "onset_s": 0.0002,
+   "end_s": 0.843,
+   "centroid_hz": 335.2,
+   "attack_ms": 7.0,
+   "lufs_m_max": -15.12,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "g_root",
+     "native_hz": 76.0,
+     "note": "Eb2 -40c",
+     "range_hz": [
+      50.0,
+      1800.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "designed launch gestures onto a tone"
+  },
+  {
+   "id": "pro_logo_sting/sweep_hit",
+   "category": "pro_logo_sting",
+   "member": "sweep_hit",
+   "type": "forge",
+   "dur_s": 1.07,
+   "peak_s": 0.3375,
+   "onset_s": 0.142,
+   "end_s": 0.953,
+   "centroid_hz": 407.6,
+   "attack_ms": 3.0,
+   "lufs_m_max": -13.51,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "g_root",
+     "native_hz": 330.0,
+     "note": "E4",
+     "range_hz": [
+      50.0,
+      1800.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "designed launch gestures onto a tone"
+  },
+  {
+   "id": "pro_logo_sting/swell_sting",
+   "category": "pro_logo_sting",
+   "member": "swell_sting",
+   "type": "forge",
+   "dur_s": 1.3,
+   "peak_s": 0.4655,
+   "onset_s": 0.1635,
+   "end_s": 1.22,
+   "centroid_hz": 504.3,
+   "attack_ms": 1.0,
+   "lufs_m_max": -11.32,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "g_root",
+     "native_hz": 293.66,
+     "note": "D4",
+     "range_hz": [
+      50.0,
+      1800.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "designed launch gestures onto a tone"
+  },
+  {
+   "id": "pro_logo_sting/taps_tone",
+   "category": "pro_logo_sting",
+   "member": "taps_tone",
+   "type": "forge",
+   "dur_s": 0.95,
+   "peak_s": 0.1565,
+   "onset_s": 0.0,
+   "end_s": 0.883,
+   "centroid_hz": 584.6,
+   "attack_ms": 5.0,
+   "lufs_m_max": -10.76,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "g_root",
+     "native_hz": 523.25,
+     "note": "C5",
+     "range_hz": [
+      50.0,
+      1800.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "designed launch gestures onto a tone"
+  },
+  {
+   "id": "pro_logo_sting/zap_bloom",
+   "category": "pro_logo_sting",
+   "member": "zap_bloom",
+   "type": "forge",
+   "dur_s": 0.96,
+   "peak_s": 0.0765,
+   "onset_s": 0.0,
+   "end_s": 0.894,
+   "centroid_hz": 577.1,
+   "attack_ms": 11.75,
+   "lufs_m_max": -11.64,
+   "kinds": [
+    "sting"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "g_root",
+     "native_hz": 261.6,
+     "note": "C4",
+     "range_hz": [
+      50.0,
+      1800.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "designed launch gestures onto a tone"
+  },
+  {
+   "id": "pro_notify/ding_1822",
+   "category": "pro_notify",
+   "member": "ding_1822",
+   "type": "forge",
+   "dur_s": 0.26,
+   "peak_s": 0.0055,
+   "onset_s": 0.0,
+   "end_s": 0.239,
+   "centroid_hz": 2012.5,
+   "attack_ms": 1.25,
+   "lufs_m_max": -11.6,
+   "kinds": [
+    "bell",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 1822.0,
+     "note": "Bb6 -40c",
+     "range_hz": [
+      600.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "short clean dings a semitone apart"
+  },
+  {
+   "id": "pro_notify/ding_1930",
+   "category": "pro_notify",
+   "member": "ding_1930",
+   "type": "forge",
+   "dur_s": 0.27,
+   "peak_s": 0.0125,
+   "onset_s": 0.0,
+   "end_s": 0.25,
+   "centroid_hz": 2098.8,
+   "attack_ms": 8.0,
+   "lufs_m_max": -11.18,
+   "kinds": [
+    "bell",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 1930.34,
+     "note": "B6 -40c",
+     "range_hz": [
+      600.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "short clean dings a semitone apart"
+  },
+  {
+   "id": "pro_notify/ding_2045",
+   "category": "pro_notify",
+   "member": "ding_2045",
+   "type": "forge",
+   "dur_s": 0.36,
+   "peak_s": 0.0055,
+   "onset_s": 0.0,
+   "end_s": 0.34,
+   "centroid_hz": 2247.8,
+   "attack_ms": 2.0,
+   "lufs_m_max": -11.12,
+   "kinds": [
+    "bell",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 2045.13,
+     "note": "C7 -40c",
+     "range_hz": [
+      600.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "short clean dings a semitone apart"
+  },
+  {
+   "id": "pro_notify/ding_2167",
+   "category": "pro_notify",
+   "member": "ding_2167",
+   "type": "forge",
+   "dur_s": 0.3,
+   "peak_s": 0.0135,
+   "onset_s": 0.0,
+   "end_s": 0.272,
+   "centroid_hz": 2489.5,
+   "attack_ms": 7.25,
+   "lufs_m_max": -11.32,
+   "kinds": [
+    "bell",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 2166.74,
+     "note": "C#7 -40c",
+     "range_hz": [
+      600.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "short clean dings a semitone apart"
+  },
+  {
+   "id": "pro_notify/ding_2296",
+   "category": "pro_notify",
+   "member": "ding_2296",
+   "type": "forge",
+   "dur_s": 0.26,
+   "peak_s": 0.0065,
+   "onset_s": 0.0,
+   "end_s": 0.247,
+   "centroid_hz": 2455.9,
+   "attack_ms": 3.0,
+   "lufs_m_max": -11.45,
+   "kinds": [
+    "bell",
+    "click.confirm"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 2295.58,
+     "note": "D7 -40c",
+     "range_hz": [
+      600.0,
+      3200.0
+     ]
+    },
+    "tonal": {
+     "decay": "ring",
+     "onset": "soft",
+     "bright": null,
+     "width": "width"
+    }
+   },
+   "notes": "short clean dings a semitone apart"
+  },
+  {
+   "id": "pro_pop/bloop",
+   "category": "pro_pop",
+   "member": "bloop",
+   "type": "forge",
+   "dur_s": 0.123,
+   "peak_s": 0.0065,
+   "onset_s": 0.0,
+   "end_s": 0.102,
+   "centroid_hz": 342.1,
+   "attack_ms": 2.5,
+   "lufs_m_max": -19.06,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 520.0,
+     "note": "C5 -11c",
+     "range_hz": [
+      280.0,
+      1400.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal pops for a word or badge appearing"
+  },
+  {
+   "id": "pro_pop/boop",
+   "category": "pro_pop",
+   "member": "boop",
+   "type": "forge",
+   "dur_s": 0.1141,
+   "peak_s": 0.0035,
+   "onset_s": 0.0,
+   "end_s": 0.101,
+   "centroid_hz": 679.9,
+   "attack_ms": 1.0,
+   "lufs_m_max": -19.45,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 520.0,
+     "note": "C5 -11c",
+     "range_hz": [
+      280.0,
+      1400.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal pops for a word or badge appearing"
+  },
+  {
+   "id": "pro_pop/chirp",
+   "category": "pro_pop",
+   "member": "chirp",
+   "type": "forge",
+   "dur_s": 0.162,
+   "peak_s": 0.0375,
+   "onset_s": 0.0,
+   "end_s": 0.146,
+   "centroid_hz": 2934.0,
+   "attack_ms": 8.5,
+   "lufs_m_max": -15.4,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 520.0,
+     "note": "C5 -11c",
+     "range_hz": [
+      280.0,
+      1400.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal pops for a word or badge appearing"
+  },
+  {
+   "id": "pro_pop/double",
+   "category": "pro_pop",
+   "member": "double",
+   "type": "forge",
+   "dur_s": 0.1572,
+   "peak_s": 0.0025,
+   "onset_s": 0.0,
+   "end_s": 0.131,
+   "centroid_hz": 1219.4,
+   "attack_ms": 0.75,
+   "lufs_m_max": -18.93,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 520.0,
+     "note": "C5 -11c",
+     "range_hz": [
+      280.0,
+      1400.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal pops for a word or badge appearing"
+  },
+  {
+   "id": "pro_pop/thup",
+   "category": "pro_pop",
+   "member": "thup",
+   "type": "forge",
+   "dur_s": 0.0991,
+   "peak_s": 0.0045,
+   "onset_s": 0.0,
+   "end_s": 0.077,
+   "centroid_hz": 333.4,
+   "attack_ms": 4.0,
+   "lufs_m_max": -19.86,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 520.0,
+     "note": "C5 -11c",
+     "range_hz": [
+      280.0,
+      1400.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal pops for a word or badge appearing"
+  },
+  {
+   "id": "pro_pop/tink",
+   "category": "pro_pop",
+   "member": "tink",
+   "type": "forge",
+   "dur_s": 0.093,
+   "peak_s": 0.0025,
+   "onset_s": 0.0,
+   "end_s": 0.081,
+   "centroid_hz": 2354.1,
+   "attack_ms": 0.5,
+   "lufs_m_max": -18.49,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 520.0,
+     "note": "C5 -11c",
+     "range_hz": [
+      280.0,
+      1400.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal pops for a word or badge appearing"
+  },
+  {
+   "id": "pro_pop_in/airy",
+   "category": "pro_pop_in",
+   "member": "airy",
+   "type": "forge",
+   "dur_s": 0.1701,
+   "peak_s": 0.0175,
+   "onset_s": 0.0015,
+   "end_s": 0.126,
+   "centroid_hz": 152.6,
+   "attack_ms": 5.25,
+   "lufs_m_max": -18.5,
+   "kinds": [
+    "pop",
+    "land",
+    "land.light",
+    "snap"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 107.13,
+     "note": "A2 -46c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "an icon or element popping in: a round low thump"
+  },
+  {
+   "id": "pro_pop_in/deep",
+   "category": "pro_pop_in",
+   "member": "deep",
+   "type": "forge",
+   "dur_s": 0.1759,
+   "peak_s": 0.0195,
+   "onset_s": 0.0012,
+   "end_s": 0.143,
+   "centroid_hz": 101.3,
+   "attack_ms": 2.25,
+   "lufs_m_max": -18.72,
+   "kinds": [
+    "pop",
+    "land",
+    "land.light",
+    "snap"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 75.39,
+     "note": "D2 +46c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "an icon or element popping in: a round low thump"
+  },
+  {
+   "id": "pro_pop_in/double",
+   "category": "pro_pop_in",
+   "member": "double",
+   "type": "forge",
+   "dur_s": 0.1652,
+   "peak_s": 0.0145,
+   "onset_s": 0.0012,
+   "end_s": 0.128,
+   "centroid_hz": 135.0,
+   "attack_ms": 5.5,
+   "lufs_m_max": -15.62,
+   "kinds": [
+    "pop",
+    "land",
+    "land.light",
+    "snap"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 113.58,
+     "note": "Bb2 -45c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "an icon or element popping in: a round low thump"
+  },
+  {
+   "id": "pro_pop_in/knock",
+   "category": "pro_pop_in",
+   "member": "knock",
+   "type": "forge",
+   "dur_s": 0.152,
+   "peak_s": 0.0115,
+   "onset_s": 0.0015,
+   "end_s": 0.063,
+   "centroid_hz": 174.3,
+   "attack_ms": 5.0,
+   "lufs_m_max": -19.68,
+   "kinds": [
+    "pop",
+    "land",
+    "land.light",
+    "snap"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 115.0,
+     "note": "Bb2 -23c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "an icon or element popping in: a round low thump"
+  },
+  {
+   "id": "pro_pop_in/round",
+   "category": "pro_pop_in",
+   "member": "round",
+   "type": "forge",
+   "dur_s": 0.1716,
+   "peak_s": 0.0195,
+   "onset_s": 0.0012,
+   "end_s": 0.166,
+   "centroid_hz": 122.5,
+   "attack_ms": 5.25,
+   "lufs_m_max": -19.08,
+   "kinds": [
+    "pop",
+    "land",
+    "land.light",
+    "snap"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 112.18,
+     "note": "A2 +34c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "an icon or element popping in: a round low thump"
+  },
+  {
+   "id": "pro_riser/air_gate",
+   "category": "pro_riser",
+   "member": "air_gate",
+   "type": "forge",
+   "dur_s": 1.2,
+   "peak_s": 1.1935,
+   "onset_s": 0.003,
+   "end_s": 1.2,
+   "centroid_hz": 4659.7,
+   "attack_ms": 31.75,
+   "lufs_m_max": -8.3,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 400.0,
+     "note": "G4 +35c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short stutter riser into a cut"
+  },
+  {
+   "id": "pro_riser/chop",
+   "category": "pro_riser",
+   "member": "chop",
+   "type": "forge",
+   "dur_s": 1.0,
+   "peak_s": 0.9945,
+   "onset_s": 0.0015,
+   "end_s": 1.0,
+   "centroid_hz": 6749.5,
+   "attack_ms": 7.5,
+   "lufs_m_max": -10.47,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 1700.0,
+     "note": "Ab6 +40c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short stutter riser into a cut"
+  },
+  {
+   "id": "pro_riser/nblips",
+   "category": "pro_riser",
+   "member": "nblips",
+   "type": "forge",
+   "dur_s": 1.0,
+   "peak_s": 0.9945,
+   "onset_s": 0.0012,
+   "end_s": 1.0,
+   "centroid_hz": 6067.8,
+   "attack_ms": 2.0,
+   "lufs_m_max": -9.1,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 1700.0,
+     "note": "Ab6 +40c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short stutter riser into a cut"
+  },
+  {
+   "id": "pro_riser/nblips_hi",
+   "category": "pro_riser",
+   "member": "nblips_hi",
+   "type": "forge",
+   "dur_s": 0.85,
+   "peak_s": 0.8445,
+   "onset_s": 0.0028,
+   "end_s": 0.85,
+   "centroid_hz": 7769.4,
+   "attack_ms": 32.5,
+   "lufs_m_max": -10.16,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 2600.0,
+     "note": "E7 -24c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short stutter riser into a cut"
+  },
+  {
+   "id": "pro_riser/roll",
+   "category": "pro_riser",
+   "member": "roll",
+   "type": "forge",
+   "dur_s": 1.3,
+   "peak_s": 1.2775,
+   "onset_s": 0.002,
+   "end_s": 1.3,
+   "centroid_hz": 3426.3,
+   "attack_ms": 3.5,
+   "lufs_m_max": -9.51,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 1700.0,
+     "note": "Ab6 +40c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short stutter riser into a cut"
+  },
+  {
+   "id": "pro_shimmer/m0",
+   "category": "pro_shimmer",
+   "member": "m0",
+   "type": "forge",
+   "dur_s": 1.95,
+   "peak_s": 0.8525,
+   "onset_s": 0.1172,
+   "end_s": 1.813,
+   "centroid_hz": 3005.8,
+   "attack_ms": 5.0,
+   "lufs_m_max": -12.55,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 2,
+     "note": "D"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "granular sparkle"
+  },
+  {
+   "id": "pro_shimmer/m1",
+   "category": "pro_shimmer",
+   "member": "m1",
+   "type": "forge",
+   "dur_s": 1.4,
+   "peak_s": 0.3625,
+   "onset_s": 0.0752,
+   "end_s": 1.151,
+   "centroid_hz": 4836.0,
+   "attack_ms": 0.75,
+   "lufs_m_max": -17.68,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 2,
+     "note": "D"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "granular sparkle"
+  },
+  {
+   "id": "pro_shimmer/m2",
+   "category": "pro_shimmer",
+   "member": "m2",
+   "type": "forge",
+   "dur_s": 1.65,
+   "peak_s": 1.0635,
+   "onset_s": 0.316,
+   "end_s": 1.643,
+   "centroid_hz": 4994.6,
+   "attack_ms": 293.25,
+   "lufs_m_max": -7.36,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 2,
+     "note": "D"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "granular sparkle"
+  },
+  {
+   "id": "pro_shimmer/m3",
+   "category": "pro_shimmer",
+   "member": "m3",
+   "type": "forge",
+   "dur_s": 1.15,
+   "peak_s": 0.1095,
+   "onset_s": 0.0,
+   "end_s": 1.14,
+   "centroid_hz": 3656.9,
+   "attack_ms": 94.75,
+   "lufs_m_max": -8.07,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 7,
+     "note": "G"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "granular sparkle"
+  },
+  {
+   "id": "pro_shimmer/m4",
+   "category": "pro_shimmer",
+   "member": "m4",
+   "type": "forge",
+   "dur_s": 2.4,
+   "peak_s": 1.1595,
+   "onset_s": 0.2547,
+   "end_s": 1.995,
+   "centroid_hz": 1845.0,
+   "attack_ms": 1.25,
+   "lufs_m_max": -13.89,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 5,
+     "note": "F"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "granular sparkle"
+  },
+  {
+   "id": "pro_sub_drop/bright",
+   "category": "pro_sub_drop",
+   "member": "bright",
+   "type": "forge",
+   "dur_s": 1.25,
+   "peak_s": 0.3345,
+   "onset_s": 0.0,
+   "end_s": 1.184,
+   "centroid_hz": 112.7,
+   "attack_ms": 10.25,
+   "lufs_m_max": -8.52,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 44.0,
+     "note": "F1 +14c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the designed low drop that blooms after the cut"
+  },
+  {
+   "id": "pro_sub_drop/low",
+   "category": "pro_sub_drop",
+   "member": "low",
+   "type": "forge",
+   "dur_s": 1.1389,
+   "peak_s": 0.4675,
+   "onset_s": 0.052,
+   "end_s": 1.108,
+   "centroid_hz": 54.5,
+   "attack_ms": 2.25,
+   "lufs_m_max": -8.95,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 37.0,
+     "note": "D1 +14c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the designed low drop that blooms after the cut"
+  },
+  {
+   "id": "pro_sub_drop/quick",
+   "category": "pro_sub_drop",
+   "member": "quick",
+   "type": "forge",
+   "dur_s": 1.0,
+   "peak_s": 0.2495,
+   "onset_s": 0.0,
+   "end_s": 0.953,
+   "centroid_hz": 102.3,
+   "attack_ms": 10.5,
+   "lufs_m_max": -8.02,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 46.0,
+     "note": "F#1 -9c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the designed low drop that blooms after the cut"
+  },
+  {
+   "id": "pro_sub_drop/ref",
+   "category": "pro_sub_drop",
+   "member": "ref",
+   "type": "forge",
+   "dur_s": 1.4452,
+   "peak_s": 0.4165,
+   "onset_s": 0.0,
+   "end_s": 1.367,
+   "centroid_hz": 78.2,
+   "attack_ms": 10.5,
+   "lufs_m_max": -8.97,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 44.0,
+     "note": "F1 +14c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the designed low drop that blooms after the cut"
+  },
+  {
+   "id": "pro_sub_drop/soft",
+   "category": "pro_sub_drop",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 1.4818,
+   "peak_s": 0.4935,
+   "onset_s": 0.0002,
+   "end_s": 1.432,
+   "centroid_hz": 53.2,
+   "attack_ms": 4.75,
+   "lufs_m_max": -6.46,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 44.0,
+     "note": "F1 +14c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the designed low drop that blooms after the cut"
+  },
+  {
+   "id": "pro_tap/double",
+   "category": "pro_tap",
+   "member": "double",
+   "type": "forge",
+   "dur_s": 0.1181,
+   "peak_s": 0.0095,
+   "onset_s": 0.0015,
+   "end_s": 0.1,
+   "centroid_hz": 162.4,
+   "attack_ms": 6.0,
+   "lufs_m_max": -19.01,
+   "kinds": [
+    "land.light",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 138.85,
+     "note": "C#3",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the soft low thump of a touch"
+  },
+  {
+   "id": "pro_tap/finger",
+   "category": "pro_tap",
+   "member": "finger",
+   "type": "forge",
+   "dur_s": 0.0895,
+   "peak_s": 0.0135,
+   "onset_s": 0.0015,
+   "end_s": 0.045,
+   "centroid_hz": 151.0,
+   "attack_ms": 4.75,
+   "lufs_m_max": -19.12,
+   "kinds": [
+    "land.light",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 141.12,
+     "note": "C#3 +31c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the soft low thump of a touch"
+  },
+  {
+   "id": "pro_tap/glass",
+   "category": "pro_tap",
+   "member": "glass",
+   "type": "forge",
+   "dur_s": 0.0981,
+   "peak_s": 0.0095,
+   "onset_s": 0.0012,
+   "end_s": 0.062,
+   "centroid_hz": 225.1,
+   "attack_ms": 7.0,
+   "lufs_m_max": -19.06,
+   "kinds": [
+    "land.light",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 148.6,
+     "note": "D3 +21c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the soft low thump of a touch"
+  },
+  {
+   "id": "pro_tap/knock",
+   "category": "pro_tap",
+   "member": "knock",
+   "type": "forge",
+   "dur_s": 0.086,
+   "peak_s": 0.0115,
+   "onset_s": 0.0012,
+   "end_s": 0.048,
+   "centroid_hz": 236.6,
+   "attack_ms": 8.25,
+   "lufs_m_max": -19.63,
+   "kinds": [
+    "land.light",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 150.57,
+     "note": "D3 +44c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the soft low thump of a touch"
+  },
+  {
+   "id": "pro_tap/soft",
+   "category": "pro_tap",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.0983,
+   "peak_s": 0.0185,
+   "onset_s": 0.0015,
+   "end_s": 0.058,
+   "centroid_hz": 136.1,
+   "attack_ms": 5.25,
+   "lufs_m_max": -17.44,
+   "kinds": [
+    "land.light",
+    "tock"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 122.42,
+     "note": "B2 -15c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the soft low thump of a touch"
+  },
+  {
+   "id": "pro_typing_key/blip",
+   "category": "pro_typing_key",
+   "member": "blip",
+   "type": "forge",
+   "dur_s": 0.0809,
+   "peak_s": 0.0075,
+   "onset_s": 0.001,
+   "end_s": 0.072,
+   "centroid_hz": 7962.8,
+   "attack_ms": 1.5,
+   "lufs_m_max": -23.27,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "designed key ticks are not tuned (takes give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "high-passed designed ticks for kinetic type"
+  },
+  {
+   "id": "pro_typing_key/crackle",
+   "category": "pro_typing_key",
+   "member": "crackle",
+   "type": "forge",
+   "dur_s": 0.0722,
+   "peak_s": 0.0075,
+   "onset_s": 0.0,
+   "end_s": 0.069,
+   "centroid_hz": 9603.6,
+   "attack_ms": 0.5,
+   "lufs_m_max": -27.5,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "designed key ticks are not tuned (takes give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "high-passed designed ticks for kinetic type"
+  },
+  {
+   "id": "pro_typing_key/double",
+   "category": "pro_typing_key",
+   "member": "double",
+   "type": "forge",
+   "dur_s": 0.0916,
+   "peak_s": 0.0085,
+   "onset_s": 0.0,
+   "end_s": 0.084,
+   "centroid_hz": 10078.7,
+   "attack_ms": 1.0,
+   "lufs_m_max": -24.77,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "designed key ticks are not tuned (takes give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "high-passed designed ticks for kinetic type"
+  },
+  {
+   "id": "pro_typing_key/glass",
+   "category": "pro_typing_key",
+   "member": "glass",
+   "type": "forge",
+   "dur_s": 0.0645,
+   "peak_s": 0.0075,
+   "onset_s": 0.0005,
+   "end_s": 0.06,
+   "centroid_hz": 8614.0,
+   "attack_ms": 1.75,
+   "lufs_m_max": -24.51,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "designed key ticks are not tuned (takes give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "high-passed designed ticks for kinetic type"
+  },
+  {
+   "id": "pro_typing_key/soft",
+   "category": "pro_typing_key",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.0716,
+   "peak_s": 0.0105,
+   "onset_s": 0.0062,
+   "end_s": 0.069,
+   "centroid_hz": 8924.9,
+   "attack_ms": 2.0,
+   "lufs_m_max": -23.95,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "designed key ticks are not tuned (takes give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "high-passed designed ticks for kinetic type"
+  },
+  {
+   "id": "pro_typing_key/tick",
+   "category": "pro_typing_key",
+   "member": "tick",
+   "type": "forge",
+   "dur_s": 0.0607,
+   "peak_s": 0.0075,
+   "onset_s": 0.0,
+   "end_s": 0.059,
+   "centroid_hz": 7076.4,
+   "attack_ms": 1.0,
+   "lufs_m_max": -27.67,
+   "kinds": [
+    "key"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "designed key ticks are not tuned (takes give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "high-passed designed ticks for kinetic type"
+  },
+  {
+   "id": "pro_typing_run/blip",
+   "category": "pro_typing_run",
+   "member": "blip",
+   "type": "forge",
+   "dur_s": 1.5066,
+   "peak_s": 1.0675,
+   "onset_s": 0.0025,
+   "end_s": 1.493,
+   "centroid_hz": 7215.5,
+   "attack_ms": 3.0,
+   "lufs_m_max": -18.39,
+   "kinds": [
+    "key.run"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a typed run is not tuned",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a whole typed run as one file"
+  },
+  {
+   "id": "pro_typing_run/double",
+   "category": "pro_typing_run",
+   "member": "double",
+   "type": "forge",
+   "dur_s": 1.5929,
+   "peak_s": 0.0085,
+   "onset_s": 0.0005,
+   "end_s": 1.584,
+   "centroid_hz": 8445.6,
+   "attack_ms": 6.5,
+   "lufs_m_max": -18.99,
+   "kinds": [
+    "key.run"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a typed run is not tuned",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a whole typed run as one file"
+  },
+  {
+   "id": "pro_typing_run/glass",
+   "category": "pro_typing_run",
+   "member": "glass",
+   "type": "forge",
+   "dur_s": 1.4736,
+   "peak_s": 0.6865,
+   "onset_s": 0.0018,
+   "end_s": 1.472,
+   "centroid_hz": 8374.0,
+   "attack_ms": 3.75,
+   "lufs_m_max": -18.13,
+   "kinds": [
+    "key.run"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a typed run is not tuned",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a whole typed run as one file"
+  },
+  {
+   "id": "pro_typing_run/soft",
+   "category": "pro_typing_run",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 1.7549,
+   "peak_s": 0.5285,
+   "onset_s": 0.0048,
+   "end_s": 1.749,
+   "centroid_hz": 8097.9,
+   "attack_ms": 2.25,
+   "lufs_m_max": -16.9,
+   "kinds": [
+    "key.run"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a typed run is not tuned",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a whole typed run as one file"
+  },
+  {
+   "id": "pro_typing_run/standard",
+   "category": "pro_typing_run",
+   "member": "standard",
+   "type": "forge",
+   "dur_s": 1.4442,
+   "peak_s": 0.9755,
+   "onset_s": 0.0032,
+   "end_s": 1.429,
+   "centroid_hz": 7918.1,
+   "attack_ms": 2.25,
+   "lufs_m_max": -19.76,
+   "kinds": [
+    "key.run"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a typed run is not tuned",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a whole typed run as one file"
+  },
+  {
+   "id": "pro_typing_run/tick",
+   "category": "pro_typing_run",
+   "member": "tick",
+   "type": "forge",
+   "dur_s": 1.2659,
+   "peak_s": 0.9495,
+   "onset_s": 0.0035,
+   "end_s": 1.243,
+   "centroid_hz": 7382.3,
+   "attack_ms": 2.0,
+   "lufs_m_max": -21.24,
+   "kinds": [
+    "key.run"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "a typed run is not tuned",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a whole typed run as one file"
+  },
+  {
+   "id": "pro_whoosh_big/gritty",
+   "category": "pro_whoosh_big",
+   "member": "gritty",
+   "type": "forge",
+   "dur_s": 0.9314,
+   "peak_s": 0.3225,
+   "onset_s": 0.0662,
+   "end_s": 0.721,
+   "centroid_hz": 60.8,
+   "attack_ms": 3.75,
+   "lufs_m_max": -15.52,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 46.09,
+     "note": "F#1 -6c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/long",
+   "category": "pro_whoosh_big",
+   "member": "long",
+   "type": "forge",
+   "dur_s": 1.1199,
+   "peak_s": 0.5195,
+   "onset_s": 0.0678,
+   "end_s": 0.994,
+   "centroid_hz": 48.9,
+   "attack_ms": 4.25,
+   "lufs_m_max": -12.67,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 43.45,
+     "note": "F1 -8c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/reverse",
+   "category": "pro_whoosh_big",
+   "member": "reverse",
+   "type": "forge",
+   "dur_s": 1.0551,
+   "peak_s": 0.7045,
+   "onset_s": 0.0345,
+   "end_s": 0.939,
+   "centroid_hz": 52.7,
+   "attack_ms": 3.0,
+   "lufs_m_max": -15.4,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 45.14,
+     "note": "F#1 -42c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/swell",
+   "category": "pro_whoosh_big",
+   "member": "swell",
+   "type": "forge",
+   "dur_s": 0.8053,
+   "peak_s": 0.3545,
+   "onset_s": 0.052,
+   "end_s": 0.746,
+   "centroid_hz": 61.7,
+   "attack_ms": 8.0,
+   "lufs_m_max": -13.81,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 47.96,
+     "note": "G1 -37c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/tonal",
+   "category": "pro_whoosh_big",
+   "member": "tonal",
+   "type": "forge",
+   "dur_s": 0.8059,
+   "peak_s": 0.3505,
+   "onset_s": 0.07,
+   "end_s": 0.722,
+   "centroid_hz": 72.3,
+   "attack_ms": 2.75,
+   "lufs_m_max": -14.86,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 70.02,
+     "note": "C#2 +18c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/windy",
+   "category": "pro_whoosh_big",
+   "member": "windy",
+   "type": "forge",
+   "dur_s": 0.7704,
+   "peak_s": 0.3395,
+   "onset_s": 0.0745,
+   "end_s": 0.636,
+   "centroid_hz": 116.0,
+   "attack_ms": 1.25,
+   "lufs_m_max": -15.49,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 46.86,
+     "note": "F#1 +23c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_zip/arc",
+   "category": "pro_zip",
+   "member": "arc",
+   "type": "forge",
+   "dur_s": 0.4594,
+   "peak_s": 0.0955,
+   "onset_s": 0.0025,
+   "end_s": 0.379,
+   "centroid_hz": 2586.1,
+   "attack_ms": 64.0,
+   "lufs_m_max": -3.03,
+   "kinds": [
+    "zip"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 999.97,
+     "note": "B5 +21c",
+     "range_hz": [
+      80.0,
+      12000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal sweeps across a cut (up / arc members rise in pitch)"
+  },
+  {
+   "id": "pro_zip/down",
+   "category": "pro_zip",
+   "member": "down",
+   "type": "forge",
+   "dur_s": 0.2874,
+   "peak_s": 0.0595,
+   "onset_s": 0.0008,
+   "end_s": 0.256,
+   "centroid_hz": 2197.4,
+   "attack_ms": 46.25,
+   "lufs_m_max": -7.54,
+   "kinds": [
+    "zip"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 477.63,
+     "note": "Bb4 +42c",
+     "range_hz": [
+      80.0,
+      12000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal sweeps across a cut (up / arc members rise in pitch)"
+  },
+  {
+   "id": "pro_zip/down_warm",
+   "category": "pro_zip",
+   "member": "down_warm",
+   "type": "forge",
+   "dur_s": 0.3716,
+   "peak_s": 0.0345,
+   "onset_s": 0.0008,
+   "end_s": 0.335,
+   "centroid_hz": 1017.3,
+   "attack_ms": 34.25,
+   "lufs_m_max": -6.53,
+   "kinds": [
+    "zip"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 149.36,
+     "note": "D3 +29c",
+     "range_hz": [
+      80.0,
+      12000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal sweeps across a cut (up / arc members rise in pitch)"
+  },
+  {
+   "id": "pro_zip/up",
+   "category": "pro_zip",
+   "member": "up",
+   "type": "forge",
+   "dur_s": 0.3503,
+   "peak_s": 0.1685,
+   "onset_s": 0.006,
+   "end_s": 0.285,
+   "centroid_hz": 970.8,
+   "attack_ms": 1.25,
+   "lufs_m_max": -6.04,
+   "kinds": [
+    "zip"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 1707.53,
+     "note": "Ab6 +48c",
+     "range_hz": [
+      80.0,
+      12000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal sweeps across a cut (up / arc members rise in pitch)"
+  },
+  {
+   "id": "pro_zip/up_hi",
+   "category": "pro_zip",
+   "member": "up_hi",
+   "type": "forge",
+   "dur_s": 0.3443,
+   "peak_s": 0.1355,
+   "onset_s": 0.0038,
+   "end_s": 0.3,
+   "centroid_hz": 2007.7,
+   "attack_ms": 11.25,
+   "lufs_m_max": -3.84,
+   "kinds": [
+    "zip"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 8868.99,
+     "note": "C#9",
+     "range_hz": [
+      80.0,
+      12000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "tonal sweeps across a cut (up / arc members rise in pitch)"
+  },
+  {
+   "id": "reverse_swell/breath",
+   "category": "reverse_swell",
+   "member": "breath",
+   "type": "forge",
+   "dur_s": 1.235,
+   "peak_s": 0.7325,
+   "onset_s": 0.0905,
+   "end_s": 1.167,
+   "centroid_hz": 1321.3,
+   "attack_ms": 9.5,
+   "lufs_m_max": -13.63,
+   "kinds": [
+    "swell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a mid-band reverse breath, half wide (1.3 kHz)"
+  },
+  {
+   "id": "reverse_swell/cymbal",
+   "category": "reverse_swell",
+   "member": "cymbal",
+   "type": "forge",
+   "dur_s": 0.895,
+   "peak_s": 0.5185,
+   "onset_s": 0.005,
+   "end_s": 0.856,
+   "centroid_hz": 3344.8,
+   "attack_ms": 18.75,
+   "lufs_m_max": -13.68,
+   "kinds": [
+    "swell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a bright wide reverse cymbal: a plateau after the peak, then a stop"
+  },
+  {
+   "id": "reverse_swell/dark",
+   "category": "reverse_swell",
+   "member": "dark",
+   "type": "forge",
+   "dur_s": 0.9189,
+   "peak_s": 0.5695,
+   "onset_s": 0.0032,
+   "end_s": 0.872,
+   "centroid_hz": 419.9,
+   "attack_ms": 7.75,
+   "lufs_m_max": -14.87,
+   "kinds": [
+    "swell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a darker, near-mono reverse swell with a low body"
+  },
+  {
+   "id": "reverse_swell/ring",
+   "category": "reverse_swell",
+   "member": "ring",
+   "type": "forge",
+   "dur_s": 1.68,
+   "peak_s": 0.6145,
+   "onset_s": 0.1715,
+   "end_s": 1.573,
+   "centroid_hz": 3429.7,
+   "attack_ms": 20.0,
+   "lufs_m_max": -15.29,
+   "kinds": [
+    "swell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a reverse cymbal that swells harder and rings out"
+  },
+  {
+   "id": "reverse_swell/short",
+   "category": "reverse_swell",
+   "member": "short",
+   "type": "forge",
+   "dur_s": 0.6507,
+   "peak_s": 0.3325,
+   "onset_s": 0.0102,
+   "end_s": 0.553,
+   "centroid_hz": 3714.2,
+   "attack_ms": 11.0,
+   "lufs_m_max": -19.28,
+   "kinds": [
+    "swell"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short bright reverse cymbal for a quick cut (0.33 s to the peak)"
+  },
+  {
+   "id": "riser/air",
+   "category": "riser",
+   "member": "air",
+   "type": "forge",
+   "dur_s": 2.4,
+   "peak_s": 2.3885,
+   "onset_s": 0.024,
+   "end_s": 2.4,
+   "centroid_hz": 4987.2,
+   "attack_ms": 300.75,
+   "lufs_m_max": -5.96,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 700.0,
+     "note": "F5",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a build into a reveal; it stops on its loudest sample"
+  },
+  {
+   "id": "riser/build",
+   "category": "riser",
+   "member": "build",
+   "type": "forge",
+   "dur_s": 1.7579,
+   "peak_s": 1.2015,
+   "onset_s": 0.5032,
+   "end_s": 1.664,
+   "centroid_hz": 930.5,
+   "attack_ms": 5.75,
+   "lufs_m_max": -15.22,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a sub-heavy build with crackle and a speeding gate (1.1 s)"
+  },
+  {
+   "id": "riser/dark",
+   "category": "riser",
+   "member": "dark",
+   "type": "forge",
+   "dur_s": 0.9511,
+   "peak_s": 0.6965,
+   "onset_s": 0.1345,
+   "end_s": 0.943,
+   "centroid_hz": 451.2,
+   "attack_ms": 6.0,
+   "lufs_m_max": -16.4,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short dark riser (noise, sub, a speeding stutter), no synth sweep"
+  },
+  {
+   "id": "riser/rush",
+   "category": "riser",
+   "member": "rush",
+   "type": "forge",
+   "dur_s": 1.756,
+   "peak_s": 1.7465,
+   "onset_s": 0.0765,
+   "end_s": 1.756,
+   "centroid_hz": 4884.0,
+   "attack_ms": 197.0,
+   "lufs_m_max": -8.66,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 397.2,
+     "note": "G4 +23c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a build into a reveal; it stops on its loudest sample"
+  },
+  {
+   "id": "riser/shepard",
+   "category": "riser",
+   "member": "shepard",
+   "type": "forge",
+   "dur_s": 3.708,
+   "peak_s": 3.6535,
+   "onset_s": 0.0048,
+   "end_s": 3.708,
+   "centroid_hz": 1265.5,
+   "attack_ms": 243.25,
+   "lufs_m_max": -5.48,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 260.0,
+     "note": "C4 -11c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a build into a reveal; it stops on its loudest sample"
+  },
+  {
+   "id": "riser/snatch",
+   "category": "riser",
+   "member": "snatch",
+   "type": "forge",
+   "dur_s": 0.6353,
+   "peak_s": 0.3855,
+   "onset_s": 0.0038,
+   "end_s": 0.63,
+   "centroid_hz": 463.0,
+   "attack_ms": 6.5,
+   "lufs_m_max": -11.85,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a half-second stutter snatch into a cut"
+  },
+  {
+   "id": "riser/swell",
+   "category": "riser",
+   "member": "swell",
+   "type": "forge",
+   "dur_s": 2.2,
+   "peak_s": 2.1925,
+   "onset_s": 1.3075,
+   "end_s": 2.2,
+   "centroid_hz": 6210.1,
+   "attack_ms": 250.5,
+   "lufs_m_max": -9.84,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 1500.0,
+     "note": "F#6 +23c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a build into a reveal; it stops on its loudest sample"
+  },
+  {
+   "id": "riser/tension",
+   "category": "riser",
+   "member": "tension",
+   "type": "forge",
+   "dur_s": 2.8,
+   "peak_s": 2.7705,
+   "onset_s": 0.005,
+   "end_s": 2.8,
+   "centroid_hz": 2979.4,
+   "attack_ms": 323.75,
+   "lufs_m_max": -4.74,
+   "kinds": [
+    "riser"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "tf0",
+     "native_hz": 600.0,
+     "note": "D5 +37c",
+     "range_hz": [
+      60.0,
+      4000.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a build into a reveal; it stops on its loudest sample"
+  },
+  {
+   "id": "shimmer/m0",
+   "category": "shimmer",
+   "member": "m0",
+   "type": "forge",
+   "dur_s": 4.2,
+   "peak_s": 0.7455,
+   "onset_s": 0.0,
+   "end_s": 3.625,
+   "centroid_hz": 4230.4,
+   "attack_ms": 34.75,
+   "lufs_m_max": -6.11,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 2,
+     "note": "D"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "chimes ringing out (end-card sparkle)"
+  },
+  {
+   "id": "shimmer/m1",
+   "category": "shimmer",
+   "member": "m1",
+   "type": "forge",
+   "dur_s": 4.0,
+   "peak_s": 0.7045,
+   "onset_s": 0.0,
+   "end_s": 3.39,
+   "centroid_hz": 4632.5,
+   "attack_ms": 490.25,
+   "lufs_m_max": -6.72,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 2,
+     "note": "D"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "chimes ringing out (end-card sparkle)"
+  },
+  {
+   "id": "shimmer/m2",
+   "category": "shimmer",
+   "member": "m2",
+   "type": "forge",
+   "dur_s": 4.2,
+   "peak_s": 0.0285,
+   "onset_s": 0.0,
+   "end_s": 3.584,
+   "centroid_hz": 4313.3,
+   "attack_ms": 27.75,
+   "lufs_m_max": -9.91,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 2,
+     "note": "D"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "chimes ringing out (end-card sparkle)"
+  },
+  {
+   "id": "shimmer/m3",
+   "category": "shimmer",
+   "member": "m3",
+   "type": "forge",
+   "dur_s": 3.6,
+   "peak_s": 0.5515,
+   "onset_s": 0.0,
+   "end_s": 3.013,
+   "centroid_hz": 2275.7,
+   "attack_ms": 300.25,
+   "lufs_m_max": -7.3,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 0,
+     "note": "C"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "chimes ringing out (end-card sparkle)"
+  },
+  {
+   "id": "shimmer/m4",
+   "category": "shimmer",
+   "member": "m4",
+   "type": "forge",
+   "dur_s": 4.2,
+   "peak_s": 0.7865,
+   "onset_s": 0.0955,
+   "end_s": 4.053,
+   "centroid_hz": 2955.5,
+   "attack_ms": 111.5,
+   "lufs_m_max": -8.88,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 2,
+     "note": "D"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "chimes ringing out (end-card sparkle)"
+  },
+  {
+   "id": "shimmer/m5",
+   "category": "shimmer",
+   "member": "m5",
+   "type": "forge",
+   "dur_s": 4.4,
+   "peak_s": 0.6825,
+   "onset_s": 0.0,
+   "end_s": 3.883,
+   "centroid_hz": 4080.7,
+   "attack_ms": 680.0,
+   "lufs_m_max": -6.48,
+   "kinds": [
+    "shimmer"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "key",
+     "mode": "pc",
+     "key": 9,
+     "note": "A"
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "chimes ringing out (end-card sparkle)"
+  },
+  {
+   "id": "shutter/dslr",
+   "category": "shutter",
+   "member": "dslr",
+   "type": "forge",
+   "dur_s": 0.2418,
+   "peak_s": 0.0415,
+   "onset_s": 0.0005,
+   "end_s": 0.19,
+   "centroid_hz": 1085.8,
+   "attack_ms": 2.0,
+   "lufs_m_max": -22.49,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": "b_decay",
+     "onset": null,
+     "bright": "b_hz",
+     "width": "width"
+    }
+   },
+   "notes": "a camera shutter: latch, 39 ms of curtain travel, the landing on a 1.4 kHz box"
+  },
+  {
+   "id": "shutter/film",
+   "category": "shutter",
+   "member": "film",
+   "type": "forge",
+   "dur_s": 0.2835,
+   "peak_s": 0.0995,
+   "onset_s": 0.0,
+   "end_s": 0.256,
+   "centroid_hz": 638.8,
+   "attack_ms": 1.75,
+   "lufs_m_max": -19.15,
+   "kinds": [
+    "snap"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": "b_decay",
+     "onset": null,
+     "bright": "b_hz",
+     "width": "width"
+    }
+   },
+   "notes": "a heavier film camera: a dark box after 95 ms of travel, the body's thump, a spring rattle"
+  },
+  {
+   "id": "shutter/mirror",
+   "category": "shutter",
+   "member": "mirror",
+   "type": "forge",
+   "dur_s": 0.3307,
+   "peak_s": 0.0675,
+   "onset_s": 0.0015,
+   "end_s": 0.285,
+   "centroid_hz": 1185.3,
+   "attack_ms": 2.25,
+   "lufs_m_max": -20.39,
+   "kinds": [
+    "snap"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": "b_decay",
+     "onset": null,
+     "bright": "b_hz",
+     "width": "width"
+    }
+   },
+   "notes": "a slower mirror-box shutter with an audible travel"
+  },
+  {
+   "id": "shutter/quick",
+   "category": "shutter",
+   "member": "quick",
+   "type": "forge",
+   "dur_s": 0.16,
+   "peak_s": 0.0235,
+   "onset_s": 0.0,
+   "end_s": 0.121,
+   "centroid_hz": 2169.1,
+   "attack_ms": 1.0,
+   "lufs_m_max": -23.2,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": "b_decay",
+     "onset": null,
+     "bright": "b_hz",
+     "width": "width"
+    }
+   },
+   "notes": "a quick double click: release and curtain 21 ms apart"
+  },
+  {
+   "id": "shutter/snap",
+   "category": "shutter",
+   "member": "snap",
+   "type": "forge",
+   "dur_s": 0.137,
+   "peak_s": 0.0615,
+   "onset_s": 0.0,
+   "end_s": 0.098,
+   "centroid_hz": 2839.6,
+   "attack_ms": 0.75,
+   "lufs_m_max": -23.37,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "its recipe has no pitch parameter",
+    "tonal": {
+     "decay": "b_decay",
+     "onset": null,
+     "bright": "b_hz",
+     "width": "width"
+    }
+   },
+   "notes": "a dry, bright 2 kHz snap-zoom shutter"
+  },
+  {
+   "id": "sub_drop/808",
+   "category": "sub_drop",
+   "member": "808",
+   "type": "forge",
+   "dur_s": 2.0539,
+   "peak_s": 0.0505,
+   "onset_s": 0.0,
+   "end_s": 1.76,
+   "centroid_hz": 60.6,
+   "attack_ms": 2.5,
+   "lufs_m_max": -9.44,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 40.0,
+     "note": "Eb1 +49c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "weight under a hit, a music drop"
+  },
+  {
+   "id": "sub_drop/gritty",
+   "category": "sub_drop",
+   "member": "gritty",
+   "type": "forge",
+   "dur_s": 2.15,
+   "peak_s": 0.1335,
+   "onset_s": 0.0002,
+   "end_s": 1.67,
+   "centroid_hz": 83.1,
+   "attack_ms": 2.25,
+   "lufs_m_max": -7.5,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 36.0,
+     "note": "D1 -34c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "weight under a hit, a music drop"
+  },
+  {
+   "id": "sub_drop/long",
+   "category": "sub_drop",
+   "member": "long",
+   "type": "forge",
+   "dur_s": 2.088,
+   "peak_s": 0.2735,
+   "onset_s": 0.0,
+   "end_s": 1.99,
+   "centroid_hz": 71.2,
+   "attack_ms": 3.25,
+   "lufs_m_max": -4.47,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 30.0,
+     "note": "B0 -49c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "weight under a hit, a music drop"
+  },
+  {
+   "id": "sub_drop/pro",
+   "category": "sub_drop",
+   "member": "pro",
+   "type": "forge",
+   "dur_s": 2.0967,
+   "peak_s": 0.4175,
+   "onset_s": 0.0,
+   "end_s": 1.618,
+   "centroid_hz": 59.4,
+   "attack_ms": 3.75,
+   "lufs_m_max": -6.7,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 44.0,
+     "note": "F1 +14c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "weight under a hit, a music drop"
+  },
+  {
+   "id": "sub_drop/punch",
+   "category": "sub_drop",
+   "member": "punch",
+   "type": "forge",
+   "dur_s": 1.004,
+   "peak_s": 0.0065,
+   "onset_s": 0.0,
+   "end_s": 0.698,
+   "centroid_hz": 103.7,
+   "attack_ms": 4.0,
+   "lufs_m_max": -13.58,
+   "kinds": [
+    "drop"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "f1",
+     "native_hz": 50.0,
+     "note": "G1 +35c",
+     "range_hz": [
+      28.0,
+      62.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "weight under a hit, a music drop"
+  },
+  {
+   "id": "swipe/cloth",
+   "category": "swipe",
+   "member": "cloth",
+   "type": "forge",
+   "dur_s": 0.6757,
+   "peak_s": 0.1765,
+   "onset_s": 0.023,
+   "end_s": 0.529,
+   "centroid_hz": 561.3,
+   "attack_ms": 3.75,
+   "lufs_m_max": -15.21,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/flick",
+   "category": "swipe",
+   "member": "flick",
+   "type": "forge",
+   "dur_s": 0.5681,
+   "peak_s": 0.1305,
+   "onset_s": 0.0107,
+   "end_s": 0.382,
+   "centroid_hz": 615.1,
+   "attack_ms": 3.5,
+   "lufs_m_max": -18.8,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/glide",
+   "category": "swipe",
+   "member": "glide",
+   "type": "forge",
+   "dur_s": 0.7355,
+   "peak_s": 0.2575,
+   "onset_s": 0.0278,
+   "end_s": 0.567,
+   "centroid_hz": 525.2,
+   "attack_ms": 6.5,
+   "lufs_m_max": -15.35,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/paper",
+   "category": "swipe",
+   "member": "paper",
+   "type": "forge",
+   "dur_s": 0.7697,
+   "peak_s": 0.1295,
+   "onset_s": 0.0462,
+   "end_s": 0.515,
+   "centroid_hz": 700.9,
+   "attack_ms": 3.0,
+   "lufs_m_max": -17.71,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/velvet",
+   "category": "swipe",
+   "member": "velvet",
+   "type": "forge",
+   "dur_s": 1.1496,
+   "peak_s": 0.2645,
+   "onset_s": 0.048,
+   "end_s": 0.895,
+   "centroid_hz": 227.0,
+   "attack_ms": 5.75,
+   "lufs_m_max": -16.21,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swish/blade",
+   "category": "swish",
+   "member": "blade",
+   "type": "forge",
+   "dur_s": 0.3685,
+   "peak_s": 0.0595,
+   "onset_s": 0.0078,
+   "end_s": 0.287,
+   "centroid_hz": 901.8,
+   "attack_ms": 12.25,
+   "lufs_m_max": -15.89,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/bright",
+   "category": "swish",
+   "member": "bright",
+   "type": "forge",
+   "dur_s": 0.345,
+   "peak_s": 0.1555,
+   "onset_s": 0.0068,
+   "end_s": 0.299,
+   "centroid_hz": 2420.0,
+   "attack_ms": 38.5,
+   "lufs_m_max": -12.41,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a bright (~2.4 kHz) quick swish"
+  },
+  {
+   "id": "swish/cane",
+   "category": "swish",
+   "member": "cane",
+   "type": "forge",
+   "dur_s": 0.7001,
+   "peak_s": 0.0725,
+   "onset_s": 0.0258,
+   "end_s": 0.602,
+   "centroid_hz": 461.3,
+   "attack_ms": 5.5,
+   "lufs_m_max": -17.26,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/flick",
+   "category": "swish",
+   "member": "flick",
+   "type": "forge",
+   "dur_s": 0.32,
+   "peak_s": 0.1105,
+   "onset_s": 0.0015,
+   "end_s": 0.255,
+   "centroid_hz": 4265.8,
+   "attack_ms": 6.5,
+   "lufs_m_max": -19.11,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a high flick that rises and stops dead, wide"
+  },
+  {
+   "id": "swish/soft",
+   "category": "swish",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.8826,
+   "peak_s": 0.1095,
+   "onset_s": 0.0205,
+   "end_s": 0.653,
+   "centroid_hz": 679.5,
+   "attack_ms": 7.5,
+   "lufs_m_max": -20.73,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/stick",
+   "category": "swish",
+   "member": "stick",
+   "type": "forge",
+   "dur_s": 0.5269,
+   "peak_s": 0.0975,
+   "onset_s": 0.024,
+   "end_s": 0.458,
+   "centroid_hz": 392.0,
+   "attack_ms": 0.75,
+   "lufs_m_max": -17.81,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/zing",
+   "category": "swish",
+   "member": "zing",
+   "type": "forge",
+   "dur_s": 0.5353,
+   "peak_s": 0.0645,
+   "onset_s": 0.0152,
+   "end_s": 0.437,
+   "centroid_hz": 597.9,
+   "attack_ms": 10.5,
+   "lufs_m_max": -17.9,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "tap/finger",
+   "category": "tap",
+   "member": "finger",
+   "type": "forge",
+   "dur_s": 0.1205,
+   "peak_s": 0.0065,
+   "onset_s": 0.0012,
+   "end_s": 0.117,
+   "centroid_hz": 220.2,
+   "attack_ms": 2.75,
+   "lufs_m_max": -21.7,
+   "kinds": [
+    "tock",
+    "land.light",
+    "click",
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 116.02,
+     "note": "Bb2 -8c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "screen taps and light touches on a surface"
+  },
+  {
+   "id": "tap/glass",
+   "category": "tap",
+   "member": "glass",
+   "type": "forge",
+   "dur_s": 0.1525,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.094,
+   "centroid_hz": 465.7,
+   "attack_ms": 1.5,
+   "lufs_m_max": -23.78,
+   "kinds": [
+    "tock",
+    "land.light",
+    "click",
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 142.0,
+     "note": "C#3 +42c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "screen taps and light touches on a surface"
+  },
+  {
+   "id": "tap/knuckle",
+   "category": "tap",
+   "member": "knuckle",
+   "type": "forge",
+   "dur_s": 0.152,
+   "peak_s": 0.0055,
+   "onset_s": 0.0012,
+   "end_s": 0.13,
+   "centroid_hz": 278.6,
+   "attack_ms": 4.25,
+   "lufs_m_max": -21.09,
+   "kinds": [
+    "tock",
+    "land.light",
+    "click",
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 150.0,
+     "note": "D3 +37c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "screen taps and light touches on a surface"
+  },
+  {
+   "id": "tap/soft",
+   "category": "tap",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.1304,
+   "peak_s": 0.0055,
+   "onset_s": 0.0012,
+   "end_s": 0.096,
+   "centroid_hz": 163.4,
+   "attack_ms": 1.25,
+   "lufs_m_max": -21.3,
+   "kinds": [
+    "tock",
+    "land.light",
+    "click",
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 91.05,
+     "note": "F#2 -27c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "screen taps and light touches on a surface"
+  },
+  {
+   "id": "tap/table",
+   "category": "tap",
+   "member": "table",
+   "type": "forge",
+   "dur_s": 0.1349,
+   "peak_s": 0.0055,
+   "onset_s": 0.0012,
+   "end_s": 0.103,
+   "centroid_hz": 227.1,
+   "attack_ms": 1.25,
+   "lufs_m_max": -22.21,
+   "kinds": [
+    "tock",
+    "land.light",
+    "click",
+    "tick"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "body_f",
+     "native_hz": 100.06,
+     "note": "G2 +36c",
+     "range_hz": [
+      70.0,
+      220.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "screen taps and light touches on a surface"
+  },
+  {
+   "id": "toggle/latch",
+   "category": "toggle",
+   "member": "latch",
+   "type": "forge",
+   "dur_s": 0.217,
+   "peak_s": 0.1385,
+   "onset_s": 0.0012,
+   "end_s": 0.177,
+   "centroid_hz": 3847.9,
+   "attack_ms": 0.5,
+   "lufs_m_max": -22.79,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 2380.06,
+     "native_hz": 3369.76,
+     "note": "Ab7 +24c",
+     "range_hz": [
+      2265.3,
+      11326.6
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "switches, settings toggles, lock-ins (press + latch)"
+  },
+  {
+   "id": "toggle/micro",
+   "category": "toggle",
+   "member": "micro",
+   "type": "forge",
+   "dur_s": 0.1234,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.066,
+   "centroid_hz": 6675.5,
+   "attack_ms": 0.5,
+   "lufs_m_max": -25.6,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "no clear tonal partial near its tink (3733 Hz): it has no note to tune",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "switches, settings toggles, lock-ins (press + latch)"
+  },
+  {
+   "id": "toggle/off",
+   "category": "toggle",
+   "member": "off",
+   "type": "forge",
+   "dur_s": 0.1365,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.121,
+   "centroid_hz": 3862.1,
+   "attack_ms": 0.5,
+   "lufs_m_max": -21.13,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 3281.88,
+     "native_hz": 2382.64,
+     "note": "D7 +24c",
+     "range_hz": [
+      1161.6,
+      5808.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "switches, settings toggles, lock-ins (press + latch)"
+  },
+  {
+   "id": "toggle/on",
+   "category": "toggle",
+   "member": "on",
+   "type": "forge",
+   "dur_s": 0.1666,
+   "peak_s": 0.0045,
+   "onset_s": 0.0012,
+   "end_s": 0.103,
+   "centroid_hz": 3757.7,
+   "attack_ms": 0.5,
+   "lufs_m_max": -18.26,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 2952.93,
+     "native_hz": 3935.05,
+     "note": "B7 -7c",
+     "range_hz": [
+      2132.1,
+      10660.7
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "switches, settings toggles, lock-ins (press + latch)"
+  },
+  {
+   "id": "toggle/rocker",
+   "category": "toggle",
+   "member": "rocker",
+   "type": "forge",
+   "dur_s": 0.2348,
+   "peak_s": 0.0825,
+   "onset_s": 0.0012,
+   "end_s": 0.16,
+   "centroid_hz": 2515.7,
+   "attack_ms": 0.75,
+   "lufs_m_max": -19.17,
+   "kinds": [
+    "snap",
+    "click"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "pitch",
+     "mode": "partial",
+     "param_hz": 2801.38,
+     "native_hz": 2181.14,
+     "note": "C#7 -29c",
+     "range_hz": [
+      1245.8,
+      6228.8
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "switches, settings toggles, lock-ins (press + latch)"
+  },
+  {
+   "id": "typing_key/clicky",
+   "category": "typing_key",
+   "member": "clicky",
+   "type": "forge",
+   "dur_s": 0.1937,
+   "peak_s": 0.0225,
+   "onset_s": 0.0105,
+   "end_s": 0.181,
+   "centroid_hz": 4234.7,
+   "attack_ms": 0.75,
+   "lufs_m_max": -24.34,
+   "kinds": [
+    "key",
+    "key.space",
+    "key.return"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "keys are not tuned (takes and seeds give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "realistic mechanical keys, one take per character"
+  },
+  {
+   "id": "typing_key/crisp",
+   "category": "typing_key",
+   "member": "crisp",
+   "type": "forge",
+   "dur_s": 0.2231,
+   "peak_s": 0.0115,
+   "onset_s": 0.0088,
+   "end_s": 0.202,
+   "centroid_hz": 3590.8,
+   "attack_ms": 1.0,
+   "lufs_m_max": -25.95,
+   "kinds": [
+    "key",
+    "key.space",
+    "key.return"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "keys are not tuned (takes and seeds give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "realistic mechanical keys, one take per character"
+  },
+  {
+   "id": "typing_key/deep",
+   "category": "typing_key",
+   "member": "deep",
+   "type": "forge",
+   "dur_s": 0.3187,
+   "peak_s": 0.0135,
+   "onset_s": 0.01,
+   "end_s": 0.283,
+   "centroid_hz": 982.2,
+   "attack_ms": 0.5,
+   "lufs_m_max": -24.42,
+   "kinds": [
+    "key",
+    "key.space",
+    "key.return"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "keys are not tuned (takes and seeds give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "realistic mechanical keys, one take per character"
+  },
+  {
+   "id": "typing_key/laptop",
+   "category": "typing_key",
+   "member": "laptop",
+   "type": "forge",
+   "dur_s": 0.1916,
+   "peak_s": 0.0135,
+   "onset_s": 0.0088,
+   "end_s": 0.178,
+   "centroid_hz": 1631.9,
+   "attack_ms": 0.75,
+   "lufs_m_max": -26.31,
+   "kinds": [
+    "key",
+    "key.space",
+    "key.return"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "keys are not tuned (takes and seeds give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "realistic mechanical keys, one take per character"
+  },
+  {
+   "id": "typing_key/light",
+   "category": "typing_key",
+   "member": "light",
+   "type": "forge",
+   "dur_s": 0.1578,
+   "peak_s": 0.0125,
+   "onset_s": 0.009,
+   "end_s": 0.144,
+   "centroid_hz": 2867.0,
+   "attack_ms": 0.5,
+   "lufs_m_max": -26.09,
+   "kinds": [
+    "key",
+    "key.space",
+    "key.return"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "keys are not tuned (takes and seeds give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "realistic mechanical keys, one take per character"
+  },
+  {
+   "id": "typing_key/thock",
+   "category": "typing_key",
+   "member": "thock",
+   "type": "forge",
+   "dur_s": 0.3365,
+   "peak_s": 0.0135,
+   "onset_s": 0.0088,
+   "end_s": 0.292,
+   "centroid_hz": 3425.2,
+   "attack_ms": 0.75,
+   "lufs_m_max": -24.34,
+   "kinds": [
+    "key",
+    "key.space",
+    "key.return"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": null,
+    "why": "keys are not tuned (takes and seeds give each press its own sound)",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "realistic mechanical keys, one take per character"
+  },
+  {
+   "id": "ui_pop/blip",
+   "category": "ui_pop",
+   "member": "blip",
+   "type": "forge",
+   "dur_s": 0.1177,
+   "peak_s": 0.0165,
+   "onset_s": 0.0055,
+   "end_s": 0.047,
+   "centroid_hz": 1029.6,
+   "attack_ms": 6.75,
+   "lufs_m_max": -17.6,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 889.1,
+     "note": "A5 +18c",
+     "range_hz": [
+      250.0,
+      1200.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a bright 890 Hz blip, fully decorrelated (L / R correlation ~0.1)"
+  },
+  {
+   "id": "ui_pop/boop",
+   "category": "ui_pop",
+   "member": "boop",
+   "type": "forge",
+   "dur_s": 0.1949,
+   "peak_s": 0.0275,
+   "onset_s": 0.0002,
+   "end_s": 0.168,
+   "centroid_hz": 739.9,
+   "attack_ms": 9.25,
+   "lufs_m_max": -18.62,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 357.1,
+     "note": "F4 +39c",
+     "range_hz": [
+      250.0,
+      1200.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a rounder boop falling 9 st"
+  },
+  {
+   "id": "ui_pop/fall",
+   "category": "ui_pop",
+   "member": "fall",
+   "type": "forge",
+   "dur_s": 0.2043,
+   "peak_s": 0.0215,
+   "onset_s": 0.0042,
+   "end_s": 0.164,
+   "centroid_hz": 921.4,
+   "attack_ms": 8.5,
+   "lufs_m_max": -18.33,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 345.76,
+     "note": "F4 -17c",
+     "range_hz": [
+      250.0,
+      1200.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "an eased 7 st fall with a faint second pop"
+  },
+  {
+   "id": "ui_pop/soft",
+   "category": "ui_pop",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.1805,
+   "peak_s": 0.0415,
+   "onset_s": 0.0025,
+   "end_s": 0.157,
+   "centroid_hz": 546.7,
+   "attack_ms": 6.5,
+   "lufs_m_max": -15.37,
+   "kinds": [
+    "pop",
+    "land.light"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 370.0,
+     "note": "F#4",
+     "range_hz": [
+      250.0,
+      1200.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a soft rounded mid pop: 550 Hz, 22 ms onset, t20 75 ms"
+  },
+  {
+   "id": "ui_pop/step",
+   "category": "ui_pop",
+   "member": "step",
+   "type": "forge",
+   "dur_s": 0.1871,
+   "peak_s": 0.0445,
+   "onset_s": 0.0025,
+   "end_s": 0.163,
+   "centroid_hz": 699.0,
+   "attack_ms": 20.75,
+   "lufs_m_max": -15.94,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 466.16,
+     "note": "Bb4",
+     "range_hz": [
+      250.0,
+      1200.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "the soft pop a step higher, falling 3 st"
+  },
+  {
+   "id": "ui_pop/wide",
+   "category": "ui_pop",
+   "member": "wide",
+   "type": "forge",
+   "dur_s": 0.1904,
+   "peak_s": 0.0445,
+   "onset_s": 0.0,
+   "end_s": 0.143,
+   "centroid_hz": 930.1,
+   "attack_ms": 7.0,
+   "lufs_m_max": -15.95,
+   "kinds": [
+    "pop"
+   ],
+   "knobs": {
+    "dur": "trim",
+    "apex": false,
+    "pitch": {
+     "param": "f0",
+     "native_hz": 622.5,
+     "note": "Eb5",
+     "range_hz": [
+      250.0,
+      1200.0
+     ]
+    },
+    "tonal": {
+     "decay": "tau",
+     "onset": "onset",
+     "bright": "h2",
+     "width": "width"
+    }
+   },
+   "notes": "a wide 620 Hz pop with a lip click (correlation ~0.5)"
+  },
+  {
+   "id": "whoosh_big/cape",
+   "category": "whoosh_big",
+   "member": "cape",
+   "type": "forge",
+   "dur_s": 1.3268,
+   "peak_s": 0.4585,
+   "onset_s": 0.039,
+   "end_s": 1.045,
+   "centroid_hz": 311.9,
+   "attack_ms": 2.5,
+   "lufs_m_max": -15.3,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/deep",
+   "category": "whoosh_big",
+   "member": "deep",
+   "type": "forge",
+   "dur_s": 2.0383,
+   "peak_s": 0.7485,
+   "onset_s": 0.2532,
+   "end_s": 1.675,
+   "centroid_hz": 110.5,
+   "attack_ms": 7.5,
+   "lufs_m_max": -14.42,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/gust",
+   "category": "whoosh_big",
+   "member": "gust",
+   "type": "forge",
+   "dur_s": 1.886,
+   "peak_s": 0.6025,
+   "onset_s": 0.2018,
+   "end_s": 1.604,
+   "centroid_hz": 861.9,
+   "attack_ms": 10.25,
+   "lufs_m_max": -13.67,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/jet",
+   "category": "whoosh_big",
+   "member": "jet",
+   "type": "forge",
+   "dur_s": 1.6488,
+   "peak_s": 0.5445,
+   "onset_s": 0.0772,
+   "end_s": 1.363,
+   "centroid_hz": 626.0,
+   "attack_ms": 11.5,
+   "lufs_m_max": -11.91,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/reverse",
+   "category": "whoosh_big",
+   "member": "reverse",
+   "type": "forge",
+   "dur_s": 1.5053,
+   "peak_s": 0.8525,
+   "onset_s": 0.1048,
+   "end_s": 1.31,
+   "centroid_hz": 238.7,
+   "attack_ms": 2.5,
+   "lufs_m_max": -12.74,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/swell",
+   "category": "whoosh_big",
+   "member": "swell",
+   "type": "forge",
+   "dur_s": 1.3547,
+   "peak_s": 0.4365,
+   "onset_s": 0.0592,
+   "end_s": 1.141,
+   "centroid_hz": 399.0,
+   "attack_ms": 17.75,
+   "lufs_m_max": -14.41,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/thump",
+   "category": "whoosh_big",
+   "member": "thump",
+   "type": "forge",
+   "dur_s": 1.03,
+   "peak_s": 0.1375,
+   "onset_s": 0.0462,
+   "end_s": 0.88,
+   "centroid_hz": 267.5,
+   "attack_ms": 1.0,
+   "lufs_m_max": -14.32,
+   "kinds": [
+    "whoosh.long"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a big low whoosh that lands with a thump (~80 ms in, rings ~0.35 s)"
+  },
+  {
+   "id": "whoosh_big/thump_airy",
+   "category": "whoosh_big",
+   "member": "thump_airy",
+   "type": "forge",
+   "dur_s": 0.915,
+   "peak_s": 0.1535,
+   "onset_s": 0.0168,
+   "end_s": 0.798,
+   "centroid_hz": 219.9,
+   "attack_ms": 5.25,
+   "lufs_m_max": -12.3,
+   "kinds": [
+    "whoosh.long"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the thump-whoosh, airier"
+  },
+  {
+   "id": "whoosh_big/thump_deep",
+   "category": "whoosh_big",
+   "member": "thump_deep",
+   "type": "forge",
+   "dur_s": 1.36,
+   "peak_s": 0.1645,
+   "onset_s": 0.0658,
+   "end_s": 1.255,
+   "centroid_hz": 335.8,
+   "attack_ms": 1.25,
+   "lufs_m_max": -10.74,
+   "kinds": [
+    "whoosh.long"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the thump-whoosh, deeper and longer"
+  },
+  {
+   "id": "whoosh_fast/crisp",
+   "category": "whoosh_fast",
+   "member": "crisp",
+   "type": "forge",
+   "dur_s": 1.0561,
+   "peak_s": 0.1305,
+   "onset_s": 0.0195,
+   "end_s": 0.681,
+   "centroid_hz": 498.1,
+   "attack_ms": 0.75,
+   "lufs_m_max": -15.05,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/heavy",
+   "category": "whoosh_fast",
+   "member": "heavy",
+   "type": "forge",
+   "dur_s": 0.765,
+   "peak_s": 0.1345,
+   "onset_s": 0.0285,
+   "end_s": 0.572,
+   "centroid_hz": 381.3,
+   "attack_ms": 1.5,
+   "lufs_m_max": -16.6,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/reverse",
+   "category": "whoosh_fast",
+   "member": "reverse",
+   "type": "forge",
+   "dur_s": 0.7681,
+   "peak_s": 0.2945,
+   "onset_s": 0.0295,
+   "end_s": 0.61,
+   "centroid_hz": 460.9,
+   "attack_ms": 11.75,
+   "lufs_m_max": -16.67,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/sleeve",
+   "category": "whoosh_fast",
+   "member": "sleeve",
+   "type": "forge",
+   "dur_s": 1.0901,
+   "peak_s": 0.1565,
+   "onset_s": 0.0142,
+   "end_s": 0.717,
+   "centroid_hz": 615.6,
+   "attack_ms": 4.0,
+   "lufs_m_max": -18.67,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/tight",
+   "category": "whoosh_fast",
+   "member": "tight",
+   "type": "forge",
+   "dur_s": 0.5364,
+   "peak_s": 0.1615,
+   "onset_s": 0.0485,
+   "end_s": 0.365,
+   "centroid_hz": 749.0,
+   "attack_ms": 7.5,
+   "lufs_m_max": -16.68,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/whip",
+   "category": "whoosh_fast",
+   "member": "whip",
+   "type": "forge",
+   "dur_s": 0.91,
+   "peak_s": 0.1155,
+   "onset_s": 0.0048,
+   "end_s": 0.862,
+   "centroid_hz": 2558.3,
+   "attack_ms": 17.5,
+   "lufs_m_max": -14.07,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed bright whip: a wide ring that falls"
+  },
+  {
+   "id": "whoosh_fast/whistle",
+   "category": "whoosh_fast",
+   "member": "whistle",
+   "type": "forge",
+   "dur_s": 0.9968,
+   "peak_s": 0.1925,
+   "onset_s": 0.0175,
+   "end_s": 0.712,
+   "centroid_hz": 573.2,
+   "attack_ms": 8.25,
+   "lufs_m_max": -15.45,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+# KRAFTCAST Standalone + Earshot K06 v1.0.0 (CPU Audio Coding)
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+soxr>=0.3
+numba>=0.58
+librosa>=0.10
+mcp>=1.0

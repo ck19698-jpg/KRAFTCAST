@@ -29,10 +29,10 @@
     "apiKey": ""
   },
   "audio": {
-    "provider": "user-imported",
-    "runtime": "ffmpeg-mix",
-    "endpoint": "",
-    "model": "User Voice-over (WAV/MP3/M4A)",
+    "provider": "earshot-k06",
+    "runtime": "earshot-cli",
+    "endpoint": "engines/earshot-k06/bin/earshot",
+    "model": "earshot-1.0.0-cpu",
     "apiKey": ""
   },
   "render": {

@@ -1,0 +1,1095 @@
+{
+ "summary": "35 sounds in the bank forge_v2r6+forge04r1+fit1+pluck1 (kind whoosh)",
+ "version": "forge_v2r6+forge04r1+fit1+pluck1",
+ "sounds": [
+  {
+   "id": "fit/whoosh.short/bamboo_swish",
+   "category": "fit",
+   "member": "whoosh.short/bamboo_swish",
+   "type": "fit",
+   "dur_s": 0.477,
+   "peak_s": 0.1295,
+   "onset_s": 0.087,
+   "end_s": 0.39,
+   "centroid_hz": 535.0,
+   "attack_ms": 26.0,
+   "lufs_m_max": -14.18,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "param",
+    "apex": false,
+    "pitch": {
+     "param": "transpose",
+     "native_hz": 231.94,
+     "note": "Bb3 -9c",
+     "range_hz": [
+      116.0,
+      463.9
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a short whoosh, fitted from \"Short Whoosh, 13x\" by Kinoton (CC0 1.0): sines model, CLAP 0.94 to the recording, takes pass the take check at vary 0.3",
+   "source": {
+    "id": "fs-427979",
+    "title": "Short Whoosh, 13x",
+    "author": "Kinoton",
+    "license": "CC0 1.0",
+    "url": "https://freesound.org/people/Kinoton/sounds/427979/"
+   }
+  },
+  {
+   "id": "pro_whoosh_big/gritty",
+   "category": "pro_whoosh_big",
+   "member": "gritty",
+   "type": "forge",
+   "dur_s": 0.9314,
+   "peak_s": 0.3225,
+   "onset_s": 0.0662,
+   "end_s": 0.721,
+   "centroid_hz": 60.8,
+   "attack_ms": 3.75,
+   "lufs_m_max": -15.52,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 46.09,
+     "note": "F#1 -6c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/long",
+   "category": "pro_whoosh_big",
+   "member": "long",
+   "type": "forge",
+   "dur_s": 1.1199,
+   "peak_s": 0.5195,
+   "onset_s": 0.0678,
+   "end_s": 0.994,
+   "centroid_hz": 48.9,
+   "attack_ms": 4.25,
+   "lufs_m_max": -12.67,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 43.45,
+     "note": "F1 -8c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/reverse",
+   "category": "pro_whoosh_big",
+   "member": "reverse",
+   "type": "forge",
+   "dur_s": 1.0551,
+   "peak_s": 0.7045,
+   "onset_s": 0.0345,
+   "end_s": 0.939,
+   "centroid_hz": 52.7,
+   "attack_ms": 3.0,
+   "lufs_m_max": -15.4,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 45.14,
+     "note": "F#1 -42c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/swell",
+   "category": "pro_whoosh_big",
+   "member": "swell",
+   "type": "forge",
+   "dur_s": 0.8053,
+   "peak_s": 0.3545,
+   "onset_s": 0.052,
+   "end_s": 0.746,
+   "centroid_hz": 61.7,
+   "attack_ms": 8.0,
+   "lufs_m_max": -13.81,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 47.96,
+     "note": "G1 -37c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/tonal",
+   "category": "pro_whoosh_big",
+   "member": "tonal",
+   "type": "forge",
+   "dur_s": 0.8059,
+   "peak_s": 0.3505,
+   "onset_s": 0.07,
+   "end_s": 0.722,
+   "centroid_hz": 72.3,
+   "attack_ms": 2.75,
+   "lufs_m_max": -14.86,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 70.02,
+     "note": "C#2 +18c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "pro_whoosh_big/windy",
+   "category": "pro_whoosh_big",
+   "member": "windy",
+   "type": "forge",
+   "dur_s": 0.7704,
+   "peak_s": 0.3395,
+   "onset_s": 0.0745,
+   "end_s": 0.636,
+   "centroid_hz": 116.0,
+   "attack_ms": 1.25,
+   "lufs_m_max": -15.49,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": {
+     "param": "sub_f",
+     "native_hz": 46.86,
+     "note": "F#1 +23c",
+     "range_hz": [
+      25.0,
+      120.0
+     ]
+    },
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed low sub swell into a cut"
+  },
+  {
+   "id": "swipe/cloth",
+   "category": "swipe",
+   "member": "cloth",
+   "type": "forge",
+   "dur_s": 0.6757,
+   "peak_s": 0.1765,
+   "onset_s": 0.023,
+   "end_s": 0.529,
+   "centroid_hz": 561.3,
+   "attack_ms": 3.75,
+   "lufs_m_max": -15.21,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/flick",
+   "category": "swipe",
+   "member": "flick",
+   "type": "forge",
+   "dur_s": 0.5681,
+   "peak_s": 0.1305,
+   "onset_s": 0.0107,
+   "end_s": 0.382,
+   "centroid_hz": 615.1,
+   "attack_ms": 3.5,
+   "lufs_m_max": -18.8,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/glide",
+   "category": "swipe",
+   "member": "glide",
+   "type": "forge",
+   "dur_s": 0.7355,
+   "peak_s": 0.2575,
+   "onset_s": 0.0278,
+   "end_s": 0.567,
+   "centroid_hz": 525.2,
+   "attack_ms": 6.5,
+   "lufs_m_max": -15.35,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/paper",
+   "category": "swipe",
+   "member": "paper",
+   "type": "forge",
+   "dur_s": 0.7697,
+   "peak_s": 0.1295,
+   "onset_s": 0.0462,
+   "end_s": 0.515,
+   "centroid_hz": 700.9,
+   "attack_ms": 3.0,
+   "lufs_m_max": -17.71,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swipe/velvet",
+   "category": "swipe",
+   "member": "velvet",
+   "type": "forge",
+   "dur_s": 1.1496,
+   "peak_s": 0.2645,
+   "onset_s": 0.048,
+   "end_s": 0.895,
+   "centroid_hz": 227.0,
+   "attack_ms": 5.75,
+   "lufs_m_max": -16.21,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a friction noise: it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "card and panel swipes, page turns (cloth, paper)"
+  },
+  {
+   "id": "swish/blade",
+   "category": "swish",
+   "member": "blade",
+   "type": "forge",
+   "dur_s": 0.3685,
+   "peak_s": 0.0595,
+   "onset_s": 0.0078,
+   "end_s": 0.287,
+   "centroid_hz": 901.8,
+   "attack_ms": 12.25,
+   "lufs_m_max": -15.89,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/bright",
+   "category": "swish",
+   "member": "bright",
+   "type": "forge",
+   "dur_s": 0.345,
+   "peak_s": 0.1555,
+   "onset_s": 0.0068,
+   "end_s": 0.299,
+   "centroid_hz": 2420.0,
+   "attack_ms": 38.5,
+   "lufs_m_max": -12.41,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a bright (~2.4 kHz) quick swish"
+  },
+  {
+   "id": "swish/cane",
+   "category": "swish",
+   "member": "cane",
+   "type": "forge",
+   "dur_s": 0.7001,
+   "peak_s": 0.0725,
+   "onset_s": 0.0258,
+   "end_s": 0.602,
+   "centroid_hz": 461.3,
+   "attack_ms": 5.5,
+   "lufs_m_max": -17.26,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/flick",
+   "category": "swish",
+   "member": "flick",
+   "type": "forge",
+   "dur_s": 0.32,
+   "peak_s": 0.1105,
+   "onset_s": 0.0015,
+   "end_s": 0.255,
+   "centroid_hz": 4265.8,
+   "attack_ms": 6.5,
+   "lufs_m_max": -19.11,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a high flick that rises and stops dead, wide"
+  },
+  {
+   "id": "swish/soft",
+   "category": "swish",
+   "member": "soft",
+   "type": "forge",
+   "dur_s": 0.8826,
+   "peak_s": 0.1095,
+   "onset_s": 0.0205,
+   "end_s": 0.653,
+   "centroid_hz": 679.5,
+   "attack_ms": 7.5,
+   "lufs_m_max": -20.73,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/stick",
+   "category": "swish",
+   "member": "stick",
+   "type": "forge",
+   "dur_s": 0.5269,
+   "peak_s": 0.0975,
+   "onset_s": 0.024,
+   "end_s": 0.458,
+   "centroid_hz": 392.0,
+   "attack_ms": 0.75,
+   "lufs_m_max": -17.81,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "swish/zing",
+   "category": "swish",
+   "member": "zing",
+   "type": "forge",
+   "dur_s": 0.5353,
+   "peak_s": 0.0645,
+   "onset_s": 0.0152,
+   "end_s": 0.437,
+   "centroid_hz": 597.9,
+   "attack_ms": 10.5,
+   "lufs_m_max": -17.9,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise flick: its whistle follows the speed, not a note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "thin quick flicks, text slides, small UI moves"
+  },
+  {
+   "id": "whoosh_big/cape",
+   "category": "whoosh_big",
+   "member": "cape",
+   "type": "forge",
+   "dur_s": 1.3268,
+   "peak_s": 0.4585,
+   "onset_s": 0.039,
+   "end_s": 1.045,
+   "centroid_hz": 311.9,
+   "attack_ms": 2.5,
+   "lufs_m_max": -15.3,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/deep",
+   "category": "whoosh_big",
+   "member": "deep",
+   "type": "forge",
+   "dur_s": 2.0383,
+   "peak_s": 0.7485,
+   "onset_s": 0.2532,
+   "end_s": 1.675,
+   "centroid_hz": 110.5,
+   "attack_ms": 7.5,
+   "lufs_m_max": -14.42,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/gust",
+   "category": "whoosh_big",
+   "member": "gust",
+   "type": "forge",
+   "dur_s": 1.886,
+   "peak_s": 0.6025,
+   "onset_s": 0.2018,
+   "end_s": 1.604,
+   "centroid_hz": 861.9,
+   "attack_ms": 10.25,
+   "lufs_m_max": -13.67,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/jet",
+   "category": "whoosh_big",
+   "member": "jet",
+   "type": "forge",
+   "dur_s": 1.6488,
+   "peak_s": 0.5445,
+   "onset_s": 0.0772,
+   "end_s": 1.363,
+   "centroid_hz": 626.0,
+   "attack_ms": 11.5,
+   "lufs_m_max": -11.91,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/reverse",
+   "category": "whoosh_big",
+   "member": "reverse",
+   "type": "forge",
+   "dur_s": 1.5053,
+   "peak_s": 0.8525,
+   "onset_s": 0.1048,
+   "end_s": 1.31,
+   "centroid_hz": 238.7,
+   "attack_ms": 2.5,
+   "lufs_m_max": -12.74,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/swell",
+   "category": "whoosh_big",
+   "member": "swell",
+   "type": "forge",
+   "dur_s": 1.3547,
+   "peak_s": 0.4365,
+   "onset_s": 0.0592,
+   "end_s": 1.141,
+   "centroid_hz": 399.0,
+   "attack_ms": 17.75,
+   "lufs_m_max": -14.41,
+   "kinds": [
+    "whoosh.long",
+    "swell"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "big scene transitions, large objects passing"
+  },
+  {
+   "id": "whoosh_big/thump",
+   "category": "whoosh_big",
+   "member": "thump",
+   "type": "forge",
+   "dur_s": 1.03,
+   "peak_s": 0.1375,
+   "onset_s": 0.0462,
+   "end_s": 0.88,
+   "centroid_hz": 267.5,
+   "attack_ms": 1.0,
+   "lufs_m_max": -14.32,
+   "kinds": [
+    "whoosh.long"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a big low whoosh that lands with a thump (~80 ms in, rings ~0.35 s)"
+  },
+  {
+   "id": "whoosh_big/thump_airy",
+   "category": "whoosh_big",
+   "member": "thump_airy",
+   "type": "forge",
+   "dur_s": 0.915,
+   "peak_s": 0.1535,
+   "onset_s": 0.0168,
+   "end_s": 0.798,
+   "centroid_hz": 219.9,
+   "attack_ms": 5.25,
+   "lufs_m_max": -12.3,
+   "kinds": [
+    "whoosh.long"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the thump-whoosh, airier"
+  },
+  {
+   "id": "whoosh_big/thump_deep",
+   "category": "whoosh_big",
+   "member": "thump_deep",
+   "type": "forge",
+   "dur_s": 1.36,
+   "peak_s": 0.1645,
+   "onset_s": 0.0658,
+   "end_s": 1.255,
+   "centroid_hz": 335.8,
+   "attack_ms": 1.25,
+   "lufs_m_max": -10.74,
+   "kinds": [
+    "whoosh.long"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "the thump-whoosh, deeper and longer"
+  },
+  {
+   "id": "whoosh_fast/crisp",
+   "category": "whoosh_fast",
+   "member": "crisp",
+   "type": "forge",
+   "dur_s": 1.0561,
+   "peak_s": 0.1305,
+   "onset_s": 0.0195,
+   "end_s": 0.681,
+   "centroid_hz": 498.1,
+   "attack_ms": 0.75,
+   "lufs_m_max": -15.05,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/heavy",
+   "category": "whoosh_fast",
+   "member": "heavy",
+   "type": "forge",
+   "dur_s": 0.765,
+   "peak_s": 0.1345,
+   "onset_s": 0.0285,
+   "end_s": 0.572,
+   "centroid_hz": 381.3,
+   "attack_ms": 1.5,
+   "lufs_m_max": -16.6,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/reverse",
+   "category": "whoosh_fast",
+   "member": "reverse",
+   "type": "forge",
+   "dur_s": 0.7681,
+   "peak_s": 0.2945,
+   "onset_s": 0.0295,
+   "end_s": 0.61,
+   "centroid_hz": 460.9,
+   "attack_ms": 11.75,
+   "lufs_m_max": -16.67,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/sleeve",
+   "category": "whoosh_fast",
+   "member": "sleeve",
+   "type": "forge",
+   "dur_s": 1.0901,
+   "peak_s": 0.1565,
+   "onset_s": 0.0142,
+   "end_s": 0.717,
+   "centroid_hz": 615.6,
+   "attack_ms": 4.0,
+   "lufs_m_max": -18.67,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/tight",
+   "category": "whoosh_fast",
+   "member": "tight",
+   "type": "forge",
+   "dur_s": 0.5364,
+   "peak_s": 0.1615,
+   "onset_s": 0.0485,
+   "end_s": 0.365,
+   "centroid_hz": 749.0,
+   "attack_ms": 7.5,
+   "lufs_m_max": -16.68,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  },
+  {
+   "id": "whoosh_fast/whip",
+   "category": "whoosh_fast",
+   "member": "whip",
+   "type": "forge",
+   "dur_s": 0.91,
+   "peak_s": 0.1155,
+   "onset_s": 0.0048,
+   "end_s": 0.862,
+   "centroid_hz": 2558.3,
+   "attack_ms": 17.5,
+   "lufs_m_max": -14.07,
+   "kinds": [
+    "whoosh.short"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "a designed bright whip: a wide ring that falls"
+  },
+  {
+   "id": "whoosh_fast/whistle",
+   "category": "whoosh_fast",
+   "member": "whistle",
+   "type": "forge",
+   "dur_s": 0.9968,
+   "peak_s": 0.1925,
+   "onset_s": 0.0175,
+   "end_s": 0.712,
+   "centroid_hz": 573.2,
+   "attack_ms": 8.25,
+   "lufs_m_max": -15.45,
+   "kinds": [
+    "whoosh.short",
+    "suck"
+   ],
+   "knobs": {
+    "dur": "shape",
+    "apex": true,
+    "pitch": null,
+    "why": "a noise pass-by: its band moves with the motion, it has no note",
+    "tonal": {
+     "decay": null,
+     "onset": null,
+     "bright": null,
+     "width": null
+    }
+   },
+   "notes": "whip pans, fast fly-ins, element moves"
+  }
+ ]
+}

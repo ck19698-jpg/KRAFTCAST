@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# KRAFTCAST Bundled Earshot K06 v1.0.0 Runtime Wrapper (CPU-only, relative paths)
+set -euo pipefail
+ENG_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd -- "$ENG_DIR/../.." && pwd)"
+
+PY_BIN="${KRAFTCAST_PYTHON:-}"
+if [ -z "$PY_BIN" ]; then
+  if [ -x "$REPO_ROOT/.venv/bin/python" ]; then
+    PY_BIN="$REPO_ROOT/.venv/bin/python"
+  else
+    PY_BIN="$(command -v python3)"
+  fi
+fi
+
+export PYTHONPATH="$ENG_DIR${PYTHONPATH:+:$PYTHONPATH}"
+export EARSHOT_THREADS="${EARSHOT_THREADS:-4}"
+exec "$PY_BIN" -m earshot "$@"

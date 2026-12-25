@@ -16,14 +16,14 @@ mimetypes.add_type('image/webp', '.webp')
 ROOT = Path(__file__).resolve().parent
 JOBS = ROOT / 'jobs'
 BASE = ROOT.parent
-TOOLS = BASE.parent / 'Remotion-Team/.cache/video-reverse/bin'
-FFMPEG_BIN = os.environ.get('KRAFTCAST_FFMPEG') or (str(TOOLS / 'ffmpeg') if (TOOLS / 'ffmpeg').is_file() else (shutil.which('ffmpeg') or 'ffmpeg'))
-FFPROBE_BIN = os.environ.get('KRAFTCAST_FFPROBE') or (str(TOOLS / 'ffprobe') if (TOOLS / 'ffprobe').is_file() else (shutil.which('ffprobe') or 'ffprobe'))
-ZEL4RT_CUT_DIR = Path(os.environ.get('ZEL4RT_CUT_DIR', '/home/lastcore/Documents/Project-Workspace/CoRElabREA/Zel4RT/preview/cut-release-20261224/site'))
+FFMPEG_BIN = os.environ.get('KRAFTCAST_FFMPEG') or shutil.which('ffmpeg') or 'ffmpeg'
+FFPROBE_BIN = os.environ.get('KRAFTCAST_FFPROBE') or shutil.which('ffprobe') or 'ffprobe'
+ZEL4RT_CUT_DIR = Path(os.environ['ZEL4RT_CUT_DIR']) if os.environ.get('ZEL4RT_CUT_DIR') else None
 SETTINGS_FILE = ROOT / 'engine-settings.json'
 SKILLS_DIR = ROOT / 'skills'
 AGENT_SKILLS_DIR = ROOT / '.agents/skills'
-STANDALONE = os.environ.get('KRAFTCAST_STANDALONE', '1' if not (BASE / 'PRODUCTION-SYSTEMS.md').is_file() else '0') == '1'
+EARSHOT_DIR = ROOT / 'engines/earshot-k06'
+STANDALONE = os.environ.get('KRAFTCAST_STANDALONE', '1') == '1'
 
 def _parse_skills_index():
     idx_file = SKILLS_DIR / 'INDEX.md'
@@ -84,9 +84,11 @@ def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
     l3_candidates = []
     if any(k in q for k in ['motion', 'title', 'hyperframe', 'remotion', 'โมชั่น', 'กราฟิก', 'ผลิต', 'auto']):
         l3_candidates.extend(['hyperframes', 'remotion-best-practices'])
-    if any(k in q for k in ['transition', 'fade', 'crop', 'audio', 'ffmpeg', 'voice', 'เสียง', 'ตัด']):
+    if any(k in q for k in ['whoosh', 'sfx', 'foley', 'bgm', 'ambience', 'earshot', 'audio', 'sound', 'สร้างเสียง', 'เสียง']):
+        l3_candidates.extend(['earshot', 'real-sound'])
+    if any(k in q for k in ['transition', 'fade', 'crop', 'ffmpeg', 'ตัด']):
         l3_candidates.append('ffmpeg')
-    for l3 in l3_candidates[:1]:
+    for l3 in l3_candidates[:2]:
         sp = AGENT_SKILLS_DIR / l3 / 'SKILL.md'
         if sp.is_file():
             loaded_names.append(f".agents/skills/{l3}")
@@ -105,9 +107,9 @@ def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
     )
     return local_map + ("\n\n" + "\n\n".join(snippets) if snippets else ""), loaded_names
 
-HOST = os.environ.get('PREVIEW_HOST', 'https://core-server.taila7a707.ts.net:13466')
-OWNER = os.environ.get('PREVIEW_OWNER', 'ck19698@gmail.com')
 PREVIEW_PORT = int(os.environ.get('PREVIEW_PORT', '18466'))
+HOST = os.environ.get('PREVIEW_HOST', f'http://127.0.0.1:{PREVIEW_PORT}')
+OWNER = os.environ.get('PREVIEW_OWNER', 'owner@localhost')
 LOCK = threading.RLock()
 JOBS.mkdir(exist_ok=True)
 
@@ -137,11 +139,11 @@ DEFAULT_ENGINES = {
     'video': {
         'label': 'Video Generation',
         'capability': 'video',
-        'provider': 'freevideo-local',
-        'runtime': 'freevideo',
+        'provider': 'custom',
+        'runtime': 'http-video',
         'agent': '',
-        'endpoint': 'cli:///home/lastcore/Documents/Project-Workspace/LastCoRE-Services/_thirdparty-FreeVideo/freevideo',
-        'model': 'minimax-h3',
+        'endpoint': '',
+        'model': '',
         'apiKey': '',
     },
     'motion': {
@@ -150,18 +152,18 @@ DEFAULT_ENGINES = {
         'provider': 'same-as-text',
         'runtime': 'remotion-hyperframes',
         'agent': 'direct-llm',
-        'endpoint': 'local://LastCoRE-Services/Remotion-Team',
-        'model': 'The CoRE Ai \U0001f4a0',
+        'endpoint': 'local://renderer',
+        'model': '',
         'apiKey': '',
     },
     'audio': {
-        'label': 'Audio & Voice-over',
+        'label': 'Audio & Voice-over (Earshot K06)',
         'capability': 'audio',
-        'provider': 'user-imported',
-        'runtime': 'ffmpeg-mix',
+        'provider': 'earshot-k06',
+        'runtime': 'earshot-cli',
         'agent': '',
-        'endpoint': '',
-        'model': 'User Voice-over (WAV/MP3/M4A)',
+        'endpoint': 'engines/earshot-k06/bin/earshot',
+        'model': 'earshot-1.0.0-cpu',
         'apiKey': '',
     },
     'render': {
@@ -170,7 +172,7 @@ DEFAULT_ENGINES = {
         'provider': 'local-render',
         'runtime': 'ffmpeg-remotion',
         'agent': '',
-        'endpoint': 'local://studio-p0-preview/renderer',
+        'endpoint': 'local://renderer',
         'model': 'FFmpeg + Remotion 4.0',
         'apiKey': '',
     },
@@ -206,24 +208,25 @@ ENGINE_CATALOG = {
     },
     'video': {
         'providers': [
-            {'id': 'freevideo-local', 'label': 'FreeVideo-Local (Assembly Workshop)', 'scope': 'local', 'runtime': 'freevideo', 'url': 'cli:///home/lastcore/Documents/Project-Workspace/LastCoRE-Services/_thirdparty-FreeVideo/freevideo', 'needsKey': False, 'models': ['minimax-h3', 'stage-dmd-step-250']},
-            {'id': 'tela-local', 'label': 'Tela-Local (Assembly Workshop)', 'scope': 'local', 'runtime': 'tela', 'url': 'cli:///home/lastcore/Documents/Project-Workspace/LastCoRE-Services/_thirdparty-Tela', 'needsKey': False, 'models': ['motif-video-2b', 'wan-i2v']},
+            {'id': 'freevideo-local', 'label': 'FreeVideo-Local (Optional CLI)', 'scope': 'local', 'runtime': 'freevideo', 'url': os.environ.get('KRAFTCAST_FREEVIDEO_CLI', ''), 'needsKey': False, 'models': ['minimax-h3', 'stage-dmd-step-250']},
+            {'id': 'tela-local', 'label': 'Tela-Local (Optional Runtime)', 'scope': 'local', 'runtime': 'tela', 'url': os.environ.get('KRAFTCAST_TELA_DIR', ''), 'needsKey': False, 'models': ['motif-video-2b', 'wan-i2v']},
             {'id': 'kling-api', 'label': 'Kling AI (Cloud I2V)', 'scope': 'cloud', 'runtime': 'kling-rest', 'url': 'https://api.klingai.com/v1/videos/image2video', 'needsKey': True, 'models': ['kling-v2-master', 'kling-v1-6']},
             {'id': 'runway-api', 'label': 'Runway Gen-3/4 (Cloud I2V)', 'scope': 'cloud', 'runtime': 'runway-rest', 'url': 'https://api.dev.runwayml.com/v1/image_to_video', 'needsKey': True, 'models': ['gen4_turbo', 'gen3a_turbo']},
             {'id': 'atlas-cloud', 'label': 'Atlas Cloud (Video API)', 'scope': 'cloud', 'runtime': 'atlas-rest', 'url': 'https://api.atlascloud.ai/v1/videos', 'needsKey': True, 'models': ['seedance-2.0', 'veo-3.1']},
             {'id': 'custom', 'label': 'Custom Video Endpoint', 'scope': 'custom', 'runtime': 'http-video', 'url': '', 'needsKey': False, 'models': []},
         ],
         'runtimes': [
-            {'id': 'freevideo', 'label': 'FreeVideo CLI (RTX 4060 Ti)', 'models': ['minimax-h3', 'stage-dmd-step-250']},
-            {'id': 'tela', 'label': 'Tela Comfy/Local Runtime', 'models': ['motif-video-2b', 'wan-i2v']},
+            {'id': 'http-video', 'label': 'HTTP Video Endpoint'},
+            {'id': 'freevideo', 'label': 'FreeVideo CLI', 'models': ['minimax-h3', 'stage-dmd-step-250']},
+            {'id': 'tela', 'label': 'Tela Runtime', 'models': ['motif-video-2b', 'wan-i2v']},
             {'id': 'kling-rest', 'label': 'Kling Cloud REST'},
             {'id': 'runway-rest', 'label': 'Runway Cloud REST'},
         ],
     },
     'motion': {
         'providers': [
-            {'id': 'same-as-text', 'label': 'ใช้ Text Engine ที่เลือกไว้ (Shared Coding LLM)', 'scope': 'local', 'url': 'local://LastCoRE-Services/Remotion-Team', 'needsKey': False, 'models': []},
-            {'id': 'api-local', 'label': 'API-Local (LastCoRE Model Gateway :8080)', 'scope': 'local', 'url': 'http://127.0.0.1:8080/v1/chat/completions', 'needsKey': False, 'service': 'gateway', 'models': ['The CoRE Ai \U0001f4a0']},
+            {'id': 'same-as-text', 'label': 'ใช้ Text Engine ที่เลือกไว้ (Shared Coding LLM)', 'scope': 'local', 'url': 'local://renderer', 'needsKey': False, 'models': []},
+            {'id': 'api-local', 'label': 'API-Local (http://127.0.0.1:8080)', 'scope': 'local', 'url': 'http://127.0.0.1:8080/v1/chat/completions', 'needsKey': False, 'models': []},
             {'id': 'openrouter', 'label': 'OpenRouter (Coding Model)', 'scope': 'cloud', 'url': 'https://openrouter.ai/api/v1/chat/completions', 'needsKey': True, 'models': []},
             {'id': 'opencode', 'label': 'OpenCode Zen (Coding Model)', 'scope': 'cloud', 'url': 'https://opencode.ai/zen/v1/chat/completions', 'needsKey': True, 'models': []},
             {'id': 'nvidia', 'label': 'NVIDIA NIM (Coding Model)', 'scope': 'cloud', 'url': 'https://integrate.api.nvidia.com/v1/chat/completions', 'needsKey': True, 'models': []},
@@ -232,17 +235,18 @@ ENGINE_CATALOG = {
         ],
         'agents': [
             {'id': 'direct-llm', 'label': 'Direct Coding LLM (TSX / HyperFrames)'},
-            {'id': 'codex', 'label': 'Codex CLI Agent (/home/lastcore/.local/bin/codex)'},
+            {'id': 'codex', 'label': 'Codex CLI Agent (PATH)'},
             {'id': 'template-preset', 'label': 'Built-in Motion Presets (No LLM)'},
         ],
         'runtimes': [
-            {'id': 'remotion-hyperframes', 'label': 'Remotion + HyperFrames (Assembly Workshop)'},
+            {'id': 'remotion-hyperframes', 'label': 'Remotion + HyperFrames'},
             {'id': 'remotion', 'label': 'Remotion CLI Only'},
             {'id': 'hyperframes', 'label': 'HyperFrames Only'},
         ],
     },
     'audio': {
         'providers': [
+            {'id': 'earshot-k06', 'label': 'Earshot K06 v1.0.0 (Bundled CPU Audio Coding)', 'scope': 'local', 'runtime': 'earshot-cli', 'url': 'engines/earshot-k06/bin/earshot', 'needsKey': False, 'models': ['earshot-1.0.0-cpu']},
             {'id': 'user-imported', 'label': 'User Voice-over (WAV/MP3/M4A + FFmpeg)', 'scope': 'local', 'runtime': 'ffmpeg-mix', 'url': '', 'needsKey': False, 'models': ['User Voice-over (WAV/MP3/M4A)']},
             {'id': 'elevenlabs', 'label': 'ElevenLabs (Cloud TTS)', 'scope': 'cloud', 'runtime': 'elevenlabs-rest', 'url': 'https://api.elevenlabs.io/v1/text-to-speech', 'needsKey': True, 'models': ['eleven_multilingual_v2', 'eleven_turbo_v2_5']},
             {'id': 'openai-tts', 'label': 'OpenAI TTS (Cloud)', 'scope': 'cloud', 'runtime': 'openai-audio', 'url': 'https://api.openai.com/v1/audio/speech', 'needsKey': True, 'models': ['gpt-4o-mini-tts', 'tts-1-hd', 'tts-1']},
@@ -251,6 +255,7 @@ ENGINE_CATALOG = {
             {'id': 'unconfigured', 'label': 'Unconfigured', 'scope': 'local', 'runtime': 'none', 'url': '', 'needsKey': False, 'models': []},
         ],
         'runtimes': [
+            {'id': 'earshot-cli', 'label': 'Earshot K06 CPU Runtime (BGM Loop / SFX / Foley / Ambience)'},
             {'id': 'ffmpeg-mix', 'label': 'FFmpeg Local Audio Mix (A1-A4)'},
             {'id': 'elevenlabs-rest', 'label': 'ElevenLabs TTS API'},
             {'id': 'openai-audio', 'label': 'OpenAI Speech API'},
@@ -258,7 +263,7 @@ ENGINE_CATALOG = {
     },
     'render': {
         'providers': [
-            {'id': 'local-render', 'label': 'Local Assembly Render & Export', 'scope': 'local', 'url': 'local://studio-p0-preview/renderer', 'needsKey': False, 'models': ['FFmpeg + Remotion 4.0', 'FFmpeg Direct Timeline']},
+            {'id': 'local-render', 'label': 'Local Render & Export', 'scope': 'local', 'url': 'local://renderer', 'needsKey': False, 'models': ['FFmpeg + Remotion 4.0', 'FFmpeg Direct Timeline']},
         ],
         'runtimes': [
             {'id': 'ffmpeg-remotion', 'label': 'FFmpeg + Remotion CLI (Full Pipeline)'},
@@ -512,8 +517,8 @@ def _probe_cmd(cmd, timeout=5, cwd=None):
     try:
         env = dict(os.environ)
         extra_bins = [
-            '/home/lastcore/.nvm/versions/node/v22.23.2/bin',
-            '/home/lastcore/.local/bin',
+            str(ROOT / '.venv/bin'),
+            str(Path.home() / '.local/bin'),
         ]
         env['PATH'] = ':'.join([p for p in extra_bins if Path(p).is_dir()] + [env.get('PATH', '')])
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd)
@@ -575,6 +580,18 @@ def test_engine(group, cfg):
             'ready': ok,
             'status': 'READY' if ok else 'RUNTIME_ERROR',
             'detail': f"FFmpeg: {'OK' if ff_ok else ff_ver} · Remotion: {rem_ver if rem_ok else 'NOT_INSTALLED'}",
+            'ms': int((time.time() - t0) * 1000),
+        }
+
+    if group == 'audio' and provider == 'earshot-k06':
+        ep_path = Path(endpoint) if Path(endpoint).is_absolute() else (ROOT / (endpoint or 'engines/earshot-k06/bin/earshot'))
+        if not ep_path.is_file():
+            return {'ready': False, 'status': 'MISSING_RUNTIME', 'detail': f'Missing Earshot wrapper at {ep_path}', 'ms': int((time.time() - t0) * 1000)}
+        ok, out = _probe_cmd([str(ep_path), 'doctor', '--json'], timeout=30)
+        return {
+            'ready': ok,
+            'status': 'READY' if ok else 'RUNTIME_ERROR',
+            'detail': 'Earshot K06 v1.0.0 CPU (BGM Loop / SFX / Foley / Ambience)' if ok else f'Earshot probe failed: {out}',
             'ms': int((time.time() - t0) * 1000),
         }
 
@@ -920,6 +937,86 @@ def generate_image_for_job(j, b):
     item['errorMsg'] = None
     save(j)
     return j
+
+def generate_audio_for_job(j, b):
+    engines = load_engines()
+    aud_cfg = engines.get('audio') or {}
+    prov = aud_cfg.get('provider', 'earshot-k06')
+    if prov not in ('earshot-k06', 'user-imported'):
+        raise RuntimeError(f'Audio engine provider {prov} is not local Earshot K06')
+    ep = aud_cfg.get('endpoint') or 'engines/earshot-k06/bin/earshot'
+    earshot_bin = Path(ep) if Path(ep).is_absolute() else (ROOT / ep)
+    if not earshot_bin.is_file():
+        earshot_bin = EARSHOT_DIR / 'bin/earshot'
+    if not earshot_bin.is_file():
+        raise RuntimeError(f'Earshot K06 wrapper missing at {earshot_bin}')
+
+    cat = str(b.get('category') or 'sfx').strip().lower()
+    raw_prompt = clean(b.get('prompt') or 'a crisp whoosh for a motion transition', 400)
+    dur_req = float(b.get('durationSec') or 0)
+
+    # Ensure English prompt hints for Earshot K06 categories (BGM Loop, SFX, Foley, Ambience)
+    prompt = raw_prompt
+    if cat == 'bgm_loop' and 'loop' not in prompt.lower() and 'music' not in prompt.lower():
+        prompt = f"a warm background music loop: {prompt}"
+    elif cat == 'foley' and 'foley' not in prompt.lower():
+        prompt = f"realistic foley sound: {prompt}"
+    elif cat == 'ambience' and 'ambience' not in prompt.lower() and 'loop' not in prompt.lower():
+        prompt = f"seamless ambient soundscape loop: {prompt}"
+
+    job_id = j['id']
+    d = JOBS / job_id
+    d.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r'[^a-zA-Z0-9_-]', '_', raw_prompt.lower())[:24].strip('_') or cat
+    fname = f"earshot-{int(time.time() * 1000)}-{slug}.wav"
+    out_wav = d / fname
+    out_json = d / f"{fname}.json"
+
+    cmd = [str(earshot_bin), 'make', prompt, '-o', str(out_wav), '--json', '--out', str(out_json)]
+    if dur_req > 0.2:
+        cmd.extend(['--dur', str(round(min(60.0, dur_req), 2))])
+
+    env = dict(os.environ)
+    extra_bins = [str(ROOT / '.venv/bin'), str(Path.home() / '.local/bin')]
+    env['PATH'] = ':'.join([p for p in extra_bins if Path(p).is_dir()] + [env.get('PATH', '')])
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=env)
+    if r.returncode != 0 or not out_wav.is_file():
+        raise RuntimeError(f"Earshot K06 synthesis failed: {(r.stderr or r.stdout or '')[:240]}")
+
+    dur = max(0.2, dur_req or 1.0)
+    if out_json.is_file():
+        try:
+            meta = json.loads(out_json.read_text())
+            dur = max(0.2, round(float(meta.get('duration_sec') or meta.get('duration') or dur), 3))
+        except Exception:
+            pass
+    try:
+        pr = json.loads(subprocess.check_output(
+            [FFPROBE_BIN, '-v', 'error', '-show_entries', 'format=duration', '-of', 'json', str(out_wav)],
+            text=True, timeout=10,
+        ))
+        dur = max(0.2, round(float(pr.get('format', {}).get('duration', dur) or dur), 3))
+    except Exception:
+        pass
+
+    media_url = f"/media/{job_id}/{fname}"
+    item = {
+        'id': f"aud-{uuid.uuid4().hex[:10]}",
+        'title': f"[{cat.upper()}] {raw_prompt[:34]}",
+        'file': fname,
+        'mediaUrl': media_url,
+        'thumbUrl': '',
+        'kind': 'audio',
+        'category': cat,
+        'engine': 'earshot-k06 v1.0.0',
+        'durationSec': dur,
+        'importedAt': time.time(),
+    }
+    with LOCK:
+        j_fresh = load(job_id)
+        j_fresh.setdefault('imported_media', []).append(item)
+        save(j_fresh)
+        return item, j_fresh
 
 def run_video_job(job_id, shot_idx, prompt_text, duration_sec):
     with LOCK:
@@ -1737,9 +1834,9 @@ class H(BaseHTTPRequestHandler):
                 return self.file(ROOT / 'public/index.html')
             if path in ('/app.js', '/app.css'):
                 return self.file(ROOT / 'public' / path[1:])
-            if path == '/audio-worklet.js':
+            if path == '/audio-worklet.js' and ZEL4RT_CUT_DIR:
                 return self.file(ZEL4RT_CUT_DIR / 'audio-worklet.js')
-            if path == '/zel4rt-cut' or path.startswith('/zel4rt-cut/'):
+            if ZEL4RT_CUT_DIR and (path == '/zel4rt-cut' or path.startswith('/zel4rt-cut/')):
                 rel = path[len('/zel4rt-cut'):].lstrip('/') or 'index.html'
                 target = (ZEL4RT_CUT_DIR / rel).resolve()
                 if not str(target).startswith(str(ZEL4RT_CUT_DIR.resolve())) or not target.is_file():
@@ -1805,7 +1902,7 @@ class H(BaseHTTPRequestHandler):
                 out = {'peaks': peaks}
                 cache_p.write_text(json.dumps(out))
                 return self.respond(200, out)
-            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+\.(?:svg|png|jpg)|shot-\d+(?:-proxy)?\.mp4|draft\.mp4|imp-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
+            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+\.(?:svg|png|jpg)|shot-\d+(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
             if m:
                 j = load(m[1])
                 if m[2] == 'draft.mp4' and j['state'] not in ('VERIFIED', 'APPROVED'):
@@ -1942,10 +2039,19 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     return self.respond(201, newjob(b))
 
-            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|generate-image|generate-video|vfx|stage|chat|timeline)', path)
+            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|generate-image|generate-video|generate-audio|vfx|stage|chat|timeline)', path)
             if not m:
                 return self.respond(404, {'error': 'Not found'})
             job_id, action = m[1], m[2]
+
+            if action == 'generate-audio':
+                with LOCK:
+                    j = load(job_id)
+                try:
+                    item, j_updated = generate_audio_for_job(j, b)
+                    return self.respond(200, {'item': item, 'job': j_updated})
+                except Exception as e:
+                    return self.respond(400, {'error': str(e)})
 
             if action == 'breakdown':
                 with LOCK:
@@ -2053,19 +2159,49 @@ class H(BaseHTTPRequestHandler):
                         '- {"op":"add_transition","type":"cross_fade|dissolve|dip_black|dip_white","fromIndex":0,"toIndex":1,"duration":0.5,"align":0.5}\n'
                         '- {"op":"add_clip_fade","clipIndex":0,"side":"in|out","type":"fade_in|fade_out|fade_white_in|fade_white_out","duration":0.5}\n'
                         '- {"op":"place_imported_media","file":"<filename from Imported Media Bin>","track":"A2|A3|V2|V3","startSec":0,"volume":1.0}\n'
+                        '- {"op":"generate_audio","prompt":"<English sound prompt e.g. a crisp whoosh for a motion transition>","category":"sfx|bgm_loop|foley|ambience","track":"A2","startSec":0,"durationSec":0,"volume":1.0}\n'
                         '- {"op":"add_motion_layer","track":"V2|V3|V4","title":"<text>","preset":"title-card|lower-third|cyan-grid|brand-reveal","startSec":0,"durationSec":4,"remotionCode":"<optional TSX>"}'
                         '\n- {"op":"undo"} / {"op":"redo"}\n'
                         "For creative advice without edits, return {\"reply\":\"...\",\"ops\":[]}."
                     )
-                    raw_reply, model_name = call_text_engine([
-                        {'role': 'system', 'content': sys_prompt},
-                        {'role': 'user', 'content': f"{ctx}\n\n{tl_ctx}\n\nUser: {msg}"},
-                    ], temperature=0.25, max_tokens=1400)
-                    parsed = extract_json_object(raw_reply)
-                    reply = (parsed or {}).get('reply') or raw_reply
+                    parsed = None
+                    try:
+                        raw_reply, model_name = call_text_engine([
+                            {'role': 'system', 'content': sys_prompt},
+                            {'role': 'user', 'content': f"{ctx}\n\n{tl_ctx}\n\nUser: {msg}"},
+                        ], temperature=0.25, max_tokens=1400)
+                        parsed = extract_json_object(raw_reply)
+                        reply = (parsed or {}).get('reply') or raw_reply
+                    except Exception as llm_err:
+                        # Local Standalone Fallback for Earshot K06 Audio Coding when external/local LLM is offline
+                        ql = msg.lower()
+                        if any(k in ql for k in ('whoosh', 'sfx', 'foley', 'bgm', 'ambience', 'เสียง', 'earshot', 'sound')):
+                            cat = 'bgm_loop' if any(k in ql for k in ('bgm', 'music', 'เพลง', 'loop')) else ('foley' if 'foley' in ql or 'ฝีเท้า' in ql else ('ambience' if 'ambience' in ql or 'บรรยากาศ' in ql or 'ฝน' in ql else 'sfx'))
+                            snd_prompt = 'a crisp whoosh for a motion transition' if 'whoosh' in ql else (msg if re.search(r'[a-zA-Z]{3,}', msg) else f'{cat} sound effect')
+                            parsed = {
+                                'reply': f'สร้างเสียง ({cat}) ด้วย Earshot K06 v1.0.0 และวางลงบน Audio Track A2 เรียบร้อยแล้วครับ',
+                                'ops': [{'op': 'generate_audio', 'prompt': snd_prompt, 'category': cat, 'track': 'A2', 'startSec': 0, 'durationSec': 8 if cat == 'bgm_loop' else 0, 'volume': 1.0}],
+                            }
+                            reply = parsed['reply']
+                        else:
+                            raise llm_err
+
                     if loaded_skills:
                         reply = f"{reply}\n\n[Skills: {', '.join(loaded_skills)}]"
-                    timeline_ops = [o for o in ((parsed or {}).get('ops') or []) if isinstance(o, dict)]
+                    raw_ops = [o for o in ((parsed or {}).get('ops') or []) if isinstance(o, dict)]
+                    timeline_ops = []
+                    for o in raw_ops:
+                        if o.get('op') == 'generate_audio':
+                            item, j = generate_audio_for_job(j, o)
+                            timeline_ops.append({
+                                'op': 'place_imported_media',
+                                'file': item['file'],
+                                'track': o.get('track') or 'A2',
+                                'startSec': float(o.get('startSec') or 0),
+                                'volume': float(o.get('volume') if o.get('volume') is not None else 1.0),
+                            })
+                        else:
+                            timeline_ops.append(o)
                 elif timeline is not None:
                     v1_clips = sorted((timeline.get('video') or [{}])[0].get('items') or [], key=lambda x: x.get('start', 0))
                     a1_clips = sorted((timeline.get('audio') or [{}])[0].get('items') or [], key=lambda x: x.get('start', 0))

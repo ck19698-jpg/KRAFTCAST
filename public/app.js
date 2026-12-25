@@ -1531,7 +1531,74 @@ function renderPostProductionStage(ws) {
   const impBtn = btn('+ Import Media', () => impInput.click(), 'btn-primary');
   impBtn.style.cssText = 'width:100%;padding:6px 8px;font-size:12px';
   impBtn.title = 'นำเข้าไฟล์ภาพ, วิดีโอ และเสียง WAV / MP3 / M4A';
-  bin.append(impInput, impBtn);
+
+  const earshotBtn = btn('🎵 Earshot K06 (Audio)', () => {
+    const body = clear($('#shotModalBody'));
+    const head = el('div', undefined, 'modal-head');
+    head.append(el('h2', '🎵 Earshot K06 v1.0.0 · CPU Audio Coding'), btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; }));
+    body.append(head);
+
+    const catSel = el('select');
+    [['sfx', 'SFX (Sound Effect)'], ['bgm_loop', 'BGM Loop (เพลงประกอบ)'], ['foley', 'Foley (เสียงวัตถุ/การเคลื่อนไหว)'], ['ambience', 'Ambience (เสียงบรรยากาศ)']].forEach(([v, l]) => {
+      const o = el('option', l); o.value = v; catSel.append(o);
+    });
+    const promptInp = el('input');
+    promptInp.value = 'a crisp whoosh for a motion transition';
+    promptInp.placeholder = 'อธิบายเสียงที่ต้องการ (English prompt)...';
+    const durInp = el('input');
+    durInp.type = 'number'; durInp.min = '0.5'; durInp.max = '60'; durInp.step = '0.5'; durInp.value = '2';
+    const trSel = el('select');
+    ['A2', 'A3', 'A4', 'A1'].forEach(t => { const o = el('option', t); o.value = t; trSel.append(o); });
+
+    const grid = el('div', undefined, 'form-grid');
+    [['ประเภทเสียง (Category)', catSel], ['คำสั่งเสียง (Prompt)', promptInp], ['ความยาว (วินาที สำหรับ Loop/BGM)', durInp], ['Audio Track', trSel]].forEach(([lbl, inp]) => {
+      const f = el('div', undefined, 'field'); f.append(el('label', lbl), inp); grid.append(f);
+    });
+    body.append(grid);
+    const acts = el('div', undefined, 'stage-actions'); acts.style.marginTop = '14px';
+    const genBtn = btn('⚡ สร้างเสียงด้วย Earshot K06 & วางบน Timeline', async () => {
+      setBtnLoading(genBtn, 'กำลังสังเคราะห์เสียง...');
+      try {
+        const res = await api(`/api/jobs/${active.id}/generate-audio`, {
+          prompt: promptInp.value.trim(),
+          category: catSel.value,
+          durationSec: Number(durInp.value || 0),
+          track: trSel.value,
+          startSec: Number(lwPlayhead.toFixed(2)),
+        });
+        if (res.job) {
+          active = res.job;
+          const ji = jobs.findIndex(x => x.id === active.id);
+          if (ji >= 0) jobs[ji] = active;
+        }
+        if (res.item) {
+          const prev = cloneTl(tl);
+          const dur = Math.max(0.2, Number(res.item.durationSec || 1));
+          const tr = trSel.value || 'A2';
+          const cid = `clip-${tr.toLowerCase()}-${Date.now().toString(36)}`;
+          tl.tracks[tr] = tl.tracks[tr] || [];
+          tl.tracks[tr].push({
+            id: cid, kind: 'audio', title: res.item.title, file: res.item.file, mediaUrl: res.item.mediaUrl,
+            startSec: Number(lwPlayhead.toFixed(2)), endSec: Number((lwPlayhead + dur).toFixed(2)),
+            sourceIn: 0, sourceOut: dur, maxDur: dur, volume: 1.0, muted: false, enabled: true,
+          });
+          lwSelectedId = cid;
+          lwSelectedIds = new Set([cid]);
+          await commitLightweightTimeline(tl, true, prev);
+        }
+        $('#shotModal').style.display = 'none';
+        toast(`สร้างเสียง ${res.item?.title || 'Earshot'} สำเร็จ!`);
+        renderWorkspace();
+      } catch (e) { toast(e.message, true); }
+      finally { genBtn.disabled = false; genBtn.textContent = '⚡ สร้างเสียงด้วย Earshot K06 & วางบน Timeline'; }
+    }, 'btn-primary');
+    acts.append(genBtn);
+    body.append(acts);
+    $('#shotModal').style.display = 'flex';
+  }, 'btn-outline');
+  earshotBtn.style.cssText = 'width:100%;padding:5px 8px;font-size:11.5px';
+  earshotBtn.title = 'สร้างเสียง BGM Loop, SFX, Foley, Ambience ด้วย Earshot K06 (CPU)';
+  bin.append(impInput, impBtn, earshotBtn);
 
   // Render Imported Media Items (draggable onto V1-V4 / A1-A4)
   (active.imported_media || []).forEach(im => {
@@ -3314,20 +3381,7 @@ function renderMasterStage(ws) {
   ws.append(wrap);
 }
 
-/* ===== ENGINE SETTINGS MODAL (5 GROUPS) ===== */
-const ENGINE_PROVIDER_PRESETS = [
-  { id: 'api-local', label: 'API-Local (http://127.0.0.1:8080)', url: 'http://127.0.0.1:8080/v1/chat/completions', needsKey: false },
-  { id: 'openrouter', label: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', needsKey: true },
-  { id: 'nvidia', label: 'NVIDIA NIM', url: 'https://integrate.api.nvidia.com/v1/chat/completions', needsKey: true },
-  { id: 'opencode', label: 'OpenCode Zen', url: 'https://opencode.ai/zen/v1/chat/completions', needsKey: true },
-  { id: 'typhoon', label: 'Typhoon (SCB 10X)', url: 'https://api.opentyphoon.ai/v1/chat/completions', needsKey: true },
-  { id: 'groq', label: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', needsKey: true },
-  { id: 'moss-local', label: 'MOSS-Local (18470)', url: 'http://127.0.0.1:18470/generate', needsKey: false },
-  { id: 'freevideo-local', label: 'FreeVideo-Local', url: 'cli:///home/lastcore/Documents/Project-Workspace/LastCoRE-Services/_thirdparty-FreeVideo/freevideo', needsKey: false },
-  { id: 'remotion-hyperframes', label: 'Remotion + HyperFrames', url: 'local://LastCoRE-Services/Remotion-Team', needsKey: false },
-  { id: 'custom', label: 'Custom (กำหนด URL เอง)', url: '', needsKey: false },
-  { id: 'unconfigured', label: 'Unconfigured', url: '', needsKey: false },
-];
+/* ===== ENGINE SETTINGS MODAL (CAPABILITY-SEPARATED) ===== */
 
 async function openEngineSettings() {
   engineState = await api('/api/engines');
@@ -3335,7 +3389,7 @@ async function openEngineSettings() {
   const body = clear($('#settingsModalBody'));
   const head = el('div', undefined, 'modal-head');
   head.append(
-    el('h2', '⚙ Engine & Runtime Settings (Assembly Workshop)'),
+    el('h2', '⚙ Engine & Runtime Settings (Standalone)'),
     btn('✕ ปิด', () => { $('#settingsModal').style.display = 'none'; })
   );
   body.append(head);

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "earshot": {
+      "command": "./.venv/bin/python",
+      "args": ["-m", "earshot", "mcp"],
+      "env": {
+        "PYTHONPATH": "./engines/earshot-k06",
+        "EARSHOT_THREADS": "4"
+      }
+    }
+  }
+}
