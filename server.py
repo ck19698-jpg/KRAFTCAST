@@ -547,9 +547,11 @@ def fetch_provider_models(endpoint, api_key='', group=''):
 def _probe_cmd(cmd, timeout=5, cwd=None):
     try:
         env = dict(os.environ)
+        nvm_bins = [str(p) for p in sorted((Path.home() / '.nvm/versions/node').glob('*/bin'), reverse=True)] if (Path.home() / '.nvm/versions/node').is_dir() else []
         extra_bins = [
             str(ROOT / '.venv/bin'),
             str(Path.home() / '.local/bin'),
+            *nvm_bins,
         ]
         env['PATH'] = ':'.join([p for p in extra_bins if Path(p).is_dir()] + [env.get('PATH', '')])
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd)

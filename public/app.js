@@ -3551,7 +3551,7 @@ async function openEngineSettings() {
       drafts[g].provider = pSel.value;
       const preset = provList.find(p => p.id === pSel.value);
       if (preset) {
-        if (preset.url !== undefined) {
+        if (preset.url) {
           drafts[g].endpoint = preset.url;
           eInp.value = preset.url;
         }
