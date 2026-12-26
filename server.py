@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
-import base64, json, os, re, shutil, time, uuid, threading, subprocess, html, mimetypes, hashlib
+import base64, io, json, os, re, shutil, time, uuid, threading, subprocess, html, mimetypes, hashlib, zipfile
 
 mimetypes.add_type('application/wasm', '.wasm')
 mimetypes.add_type('application/javascript', '.js')
@@ -1011,6 +1011,28 @@ def get_nested(obj, path_str):
             return None
     return cur
 
+def _ensure_thumb(src_path):
+    if not src_path.is_file() or src_path.suffix.lower() not in ('.png', '.jpg', '.jpeg', '.webp'):
+        return src_path
+    th = src_path.with_name(f"{src_path.stem}-thumb.jpg")
+    if th.is_file() and th.stat().st_mtime >= src_path.stat().st_mtime:
+        return th
+    try:
+        from PIL import Image
+        with Image.open(src_path) as im:
+            im = im.convert('RGB')
+            im.thumbnail((480, 480))
+            im.save(th, 'JPEG', quality=82, optimize=True)
+        return th
+    except Exception:
+        try:
+            subprocess.run([FFMPEG_BIN, '-y', '-i', str(src_path), '-vf', 'scale=480:-2', '-q:v', '4', str(th)], check=True, capture_output=True, timeout=15)
+            if th.is_file():
+                return th
+        except Exception:
+            pass
+    return src_path
+
 def generate_image_for_job(j, b):
     engines = load_engines()
     img_cfg = engines['image']
@@ -1100,7 +1122,9 @@ def generate_image_for_job(j, b):
         b64_str = val.split(',', 1)[1] if val.startswith('data:image/') and ',' in val else val
         img_bytes = base64.b64decode(b64_str)
 
-    (JOBS / j['id'] / fname).write_bytes(img_bytes)
+    out_img_p = JOBS / j['id'] / fname
+    out_img_p.write_bytes(img_bytes)
+    _ensure_thumb(out_img_p)
     new_url = f"/media/{j['id']}/{fname}"
     item['imageUrl'] = new_url
     item['status'] = 'done'
@@ -1965,7 +1989,7 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
-    def file(self, p):
+    def file(self, p, download_name=None):
         if not p.is_file():
             return self.respond(404, {'error': 'Not found'})
         size = p.stat().st_size
@@ -1987,6 +2011,8 @@ class H(BaseHTTPRequestHandler):
         self.headers_common()
         self.send_header('Content-Type', mimetypes.guess_type(p.name)[0] or 'application/octet-stream')
         self.send_header('Accept-Ranges', 'bytes')
+        if download_name:
+            self.send_header('Content-Disposition', f'attachment; filename="{download_name}"')
         self.send_header('Content-Length', str(end - start + 1))
         if status == 206:
             self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
@@ -2083,6 +2109,31 @@ class H(BaseHTTPRequestHandler):
                 out = {'peaks': peaks}
                 cache_p.write_text(json.dumps(out))
                 return self.respond(200, out)
+            m_zip = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/download-images\.zip', path)
+            if m_zip:
+                j = load(m_zip[1])
+                shots = (j.get('ai_storyboard') or {}).get('shots') or []
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+                    for idx, s in enumerate(shots):
+                        u = str(s.get('imageUrl') or '').split('?')[0]
+                        if not u:
+                            continue
+                        fp = JOBS / m_zip[1] / Path(u).name
+                        if fp.is_file():
+                            sid = re.sub(r'[^a-zA-Z0-9_-]', '_', str(s.get('shotId') or f'SHOT_{idx+1:02d}'))
+                            zf.write(fp, f"{idx + 1:02d}-{sid}{fp.suffix}")
+                data = buf.getvalue()
+                safe_title = re.sub(r'[^a-zA-Z0-9_-]', '_', str(j.get('title') or 'kraftcast'))[:40]
+                self.send_response(200)
+                self.headers_common()
+                self.send_header('Content-Type', 'application/zip')
+                self.send_header('Content-Disposition', f'attachment; filename="{safe_title}-images.zip"')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
             m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg)|shot-\d+(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
             if m:
                 j = load(m[1])
@@ -2093,7 +2144,11 @@ class H(BaseHTTPRequestHandler):
                     orig = JOBS / m[1] / m[2].replace('-proxy.mp4', '.mp4')
                     if orig.is_file():
                         target = orig
-                return self.file(target)
+                qs = urlsplit(self.path).query
+                if 'thumb=1' in qs and target.is_file():
+                    target = _ensure_thumb(target)
+                dl_name = target.name if 'download=1' in qs else None
+                return self.file(target, download_name=dl_name)
             return self.respond(404, {'error': 'Not found'})
         except (FileNotFoundError, ValueError):
             return self.respond(404, {'error': 'Not found'})

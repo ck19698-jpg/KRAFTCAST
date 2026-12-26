@@ -368,6 +368,11 @@ function renderCreativeDraftStage(ws) {
 }
 
 /* ===== 03 DIRECTOR (VISUAL-FIRST) ===== */
+function thumbUrlFor(u, cb = '') {
+  if (!u) return '';
+  const sep = u.includes('?') ? '&' : '?';
+  return `${u}${sep}thumb=1${cb ? '&t=' + cb : ''}`;
+}
 function shotDisplayLabel(s, idx) {
   const bNum = `#${idx + 1}`;
   const sid = (s?.shotId || '').trim();
@@ -400,11 +405,11 @@ function refreshDirectorCardsOnly() {
         if (!im) {
           media.innerHTML = '';
           im = el('img'); im.alt = shotDisplayLabel(s, idx);
-          im.src = s.imageUrl + '?t=' + Date.now();
+          im.loading = 'lazy'; im.src = thumbUrlFor(s.imageUrl, Date.now());
           media.append(im);
         } else {
           const baseSrc = (im.getAttribute('src') || '').split('?')[0];
-          if (baseSrc !== s.imageUrl) im.src = s.imageUrl + '?t=' + Date.now();
+          if (baseSrc !== s.imageUrl) im.src = thumbUrlFor(s.imageUrl, Date.now());
         }
       } else {
         const strongEl = media.querySelector('.empty-frame strong');
@@ -480,6 +485,12 @@ function renderDirectorStage(ws) {
     engBadge('image', 'Image'),
     btn('+ Add Shot', addNewShot, 'btn-outline'),
     btn('🎨 Generate All (MOSS)', generateAllShots, 'btn-outline'),
+    btn('📦 ดาวน์โหลดภาพทั้งหมด (.zip)', () => {
+      const a = document.createElement('a');
+      a.href = `/api/jobs/${active.id}/download-images.zip`;
+      a.download = `${active.title || 'storyboard'}-images.zip`;
+      document.body.appendChild(a); a.click(); a.remove();
+    }, 'btn-outline'),
     btn('✓ อนุมัติ & ส่งต่อ Production →', async () => {
       active = await api(`/api/jobs/${active.id}/stage`, { stage: 'PRODUCTION', approve: true });
       viewStage = 'PRODUCTION';
@@ -512,7 +523,7 @@ function renderDirectorStage(ws) {
       card.onclick = () => { if (!isGen) openCharModal(idx, chars); };
       const thumb = el('div', undefined, 'char-thumb');
       if (c.imageUrl && !isVo) {
-        const img = el('img'); img.src = c.imageUrl + '?t=' + Date.now(); img.alt = c.name;
+        const img = el('img'); img.loading = 'lazy'; img.src = thumbUrlFor(c.imageUrl, Date.now()); img.alt = c.name;
         thumb.append(img);
       } else {
         const emp = el('div', undefined, 'empty-frame');
@@ -556,7 +567,7 @@ function renderDirectorStage(ws) {
     card.onclick = () => { if (!isGen) openShotModal(idx, shots); };
     const media = el('div', undefined, 'shot-media' + (active.portrait ? ' portrait' : ''));
     if (s.imageUrl) {
-      const img = el('img'); img.src = s.imageUrl + '?t=' + Date.now(); img.alt = shotDisplayLabel(s, idx);
+      const img = el('img'); img.loading = 'lazy'; img.src = thumbUrlFor(s.imageUrl, Date.now()); img.alt = shotDisplayLabel(s, idx);
       media.append(img);
     } else {
       const emp = el('div', undefined, 'empty-frame');
@@ -585,6 +596,18 @@ function renderDirectorStage(ws) {
       meta.append(el('span', vers.length > 1 ? `v${s.activeVersion || vers.length} (${vers.length})` : `v${s.activeVersion || 1}`, 'badge ver-badge'));
     }
     meta.append(el('span', stLabel, 'badge ' + stCls));
+    if (s.imageUrl) {
+      const dlB = btn('⬇', e => {
+        e.stopPropagation();
+        const a = document.createElement('a');
+        a.href = `${s.imageUrl}?download=1`;
+        a.download = `${shotDisplayLabel(s, idx)}.png`;
+        document.body.appendChild(a); a.click(); a.remove();
+      }, 'btn-outline');
+      dlB.style.cssText = 'padding:1px 6px;font-size:11px;margin-left:auto';
+      dlB.title = 'ดาวน์โหลดรูปขนาดจริง (Full-Res)';
+      meta.append(dlB);
+    }
     card.append(media, meta);
     grid.append(card);
   });
@@ -840,7 +863,7 @@ function openShotModal(idx, shots) {
     vers.forEach(v => {
       const isAct = (s.activeVersion === v.version) || (s.imageUrl === v.imageUrl);
       const vCard = el('div', undefined, 'ver-item' + (isAct ? ' active' : ''));
-      const vim = el('img'); vim.src = v.imageUrl + '?t=' + (v.createdAt || '');
+      const vim = el('img'); vim.loading = 'lazy'; vim.src = thumbUrlFor(v.imageUrl, v.createdAt || '');
       const vLbl = el('div', `v${v.version}${isAct ? ' · ACTIVE' : ''}`, 'ver-lbl');
       vCard.title = `v${v.version} | Model: ${v.model || '-'} | Seed: ${v.seed || '-'}\nPrompt: ${(v.prompt || '').slice(0, 140)}`;
       vCard.append(vim, vLbl);
@@ -921,6 +944,12 @@ function openShotModal(idx, shots) {
       toast('บันทึก Shot ลง Job Storage แล้ว');
       renderWorkspace();
     }, 'btn-primary'),
+    ...(s.imageUrl ? [btn('⬇ โหลดรูปขนาดจริง', () => {
+      const a = document.createElement('a');
+      a.href = `${s.imageUrl}?download=1`;
+      a.download = `${shotDisplayLabel(s, idx)}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+    }, 'btn-outline')] : []),
     btn('🎨 สร้างภาพจริงด้วย MOSS', async () => {
       Object.assign(s, { imagePrompt: fPrompt.value.trim(), mossLayoutJson: fLayout.value.trim(), negativePrompt: fNeg.value.trim() });
       const sb = active.ai_storyboard || { projectTitle: active.title, characters: [], shots };
