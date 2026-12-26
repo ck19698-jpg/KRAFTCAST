@@ -96,11 +96,11 @@ def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
 
     # Load 1 matching Layer 3 (.agents/skills/<name>/SKILL.md) if relevant
     l3_candidates = []
-    if any(k in q for k in ['motion', 'title', 'hyperframe', 'remotion', 'โมชั่น', 'กราฟิก', 'ผลิต', 'auto']):
+    if any(k in ql for k in ['motion', 'title', 'hyperframe', 'remotion', 'โมชั่น', 'กราฟิก', 'ผลิต', 'auto']):
         l3_candidates.extend(['hyperframes', 'remotion-best-practices'])
-    if any(k in q for k in ['whoosh', 'sfx', 'foley', 'bgm', 'ambience', 'earshot', 'audio', 'sound', 'สร้างเสียง', 'เสียง']):
+    if any(k in ql for k in ['whoosh', 'sfx', 'foley', 'bgm', 'ambience', 'earshot', 'audio', 'sound', 'สร้างเสียง', 'เสียง']):
         l3_candidates.extend(['earshot', 'real-sound'])
-    if any(k in q for k in ['transition', 'fade', 'crop', 'ffmpeg', 'ตัด']):
+    if any(k in ql for k in ['transition', 'fade', 'crop', 'ffmpeg', 'ตัด']):
         l3_candidates.append('ffmpeg')
     for l3 in l3_candidates[:2]:
         sp = AGENT_SKILLS_DIR / l3 / 'SKILL.md'
@@ -406,7 +406,7 @@ def alljobs():
     for p in JOBS.glob('*/job.json'):
         j = json.loads(p.read_text())
         j['stage'] = infer_stage(j)
-        out.append(j)
+        out.append(_ensure_shot_versions(j))
     return sorted(out, key=lambda x: x['created'], reverse=True)
 
 def clean(x, n):
