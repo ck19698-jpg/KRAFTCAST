@@ -338,3 +338,11 @@ button{cursor:pointer}
   .director-chat.collapsed{width:100%;height:44px}
   .compare-grid,.engine-grid{grid-template-columns:1fr}
 }
+
+.ver-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin-bottom:6px}
+.ver-item{width:112px;flex-shrink:0;border:1px solid var(--line2);border-radius:7px;overflow:hidden;cursor:pointer;background:var(--bg2);transition:.15s}
+.ver-item:hover,.ver-item.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.ver-item img{width:100%;height:64px;object-fit:cover;display:block}
+.ver-lbl{font-size:10.5px;padding:3px 6px;text-align:center;font-weight:600;color:var(--text)}
+.proposal-box{margin-top:8px;padding:8px;border-radius:7px;background:rgba(242,169,59,.08);border:1px solid rgba(242,169,59,.35)}
+.char-pick{display:flex;flex-wrap:wrap;gap:6px}

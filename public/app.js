@@ -368,6 +368,103 @@ function renderCreativeDraftStage(ws) {
 }
 
 /* ===== 03 DIRECTOR (VISUAL-FIRST) ===== */
+function shotDisplayLabel(s, idx) {
+  const bNum = `#${idx + 1}`;
+  const sid = (s?.shotId || '').trim();
+  const defId = `SHOT ${String(idx + 1).padStart(2, '0')}`;
+  return sid && sid !== defId ? `${bNum} · ${sid}` : (sid || defId);
+}
+
+function refreshDirectorCardsOnly() {
+  if (viewStage !== 'DIRECTOR' || !active?.ai_storyboard) { renderWorkspace(); return; }
+  const shots = active.ai_storyboard.shots || [];
+  const chars = active.ai_storyboard.characters || [];
+  shots.forEach((s, idx) => {
+    const key = `shot:${idx}`;
+    const card = document.querySelector(`.shot-card[data-gen-key="${key}"]`);
+    if (!card) return;
+    const isGen = genActive.has(key);
+    const qPos = genQueue.findIndex(q => q.jobId === active.id && q.key === key);
+    const isQueued = qPos >= 0;
+    card.classList.toggle('generating', isGen);
+    const media = card.querySelector('.shot-media');
+    if (media) {
+      let ov = media.querySelector('.gen-overlay');
+      if (isGen) {
+        if (!ov) media.append(makeGenOverlay(key, `GENERATING ${shotDisplayLabel(s, idx)}...`));
+      } else if (ov) {
+        ov.remove();
+      }
+      if (s.imageUrl) {
+        let im = media.querySelector('img');
+        if (!im) {
+          media.innerHTML = '';
+          im = el('img'); im.alt = shotDisplayLabel(s, idx);
+          im.src = s.imageUrl + '?t=' + Date.now();
+          media.append(im);
+        } else {
+          const baseSrc = (im.getAttribute('src') || '').split('?')[0];
+          if (baseSrc !== s.imageUrl) im.src = s.imageUrl + '?t=' + Date.now();
+        }
+      } else {
+        const strongEl = media.querySelector('.empty-frame strong');
+        const subEl = media.querySelector('.empty-frame .stage-sub');
+        const gBtn = media.querySelector('.empty-frame button');
+        if (strongEl) strongEl.textContent = isQueued ? `QUEUED #${qPos + 1}` : 'EMPTY FRAME';
+        if (subEl) subEl.textContent = isQueued ? 'อยู่ในคิวรอสร้างภาพอัตโนมัติ' : 'คลิกการ์ดเพื่อแก้ Prompt หรือกดสร้างภาพ';
+        if (gBtn) {
+          gBtn.textContent = isQueued ? `⏳ รอคิว (#${qPos + 1})` : '🎨 สร้างภาพ MOSS';
+          gBtn.className = isQueued ? 'btn-outline' : 'btn-primary';
+          gBtn.disabled = isQueued;
+        }
+      }
+    }
+    const meta = card.querySelector('.shot-meta');
+    if (meta) {
+      const badges = meta.querySelectorAll('.badge');
+      const stB = badges[badges.length - 1];
+      if (stB) {
+        stB.textContent = isGen ? 'GENERATING' : (isQueued ? `QUEUED #${qPos + 1}` : (s.status || 'idle').toUpperCase());
+        stB.className = 'badge ' + ((isGen || isQueued) ? 'gold' : (s.status === 'done' ? 'ok' : s.status === 'error' ? 'err' : ''));
+      }
+      const vers = s.imageVersions || [];
+      let vB = meta.querySelector('.ver-badge');
+      if (vers.length) {
+        if (!vB) {
+          vB = el('span', '', 'badge ver-badge');
+          meta.insertBefore(vB, stB);
+        }
+        vB.textContent = vers.length > 1 ? `v${s.activeVersion || vers.length} (${vers.length})` : `v${s.activeVersion || 1}`;
+      }
+    }
+  });
+  chars.forEach((c, idx) => {
+    const key = `character:${idx}`;
+    const card = document.querySelector(`.char-card[data-gen-key="${key}"]`);
+    if (!card) return;
+    const isGen = genActive.has(key);
+    const qPos = genQueue.findIndex(q => q.jobId === active.id && q.key === key);
+    const isQueued = qPos >= 0;
+    card.classList.toggle('generating', isGen);
+    const thumb = card.querySelector('.char-thumb');
+    if (thumb) {
+      let ov = thumb.querySelector('.gen-overlay');
+      if (isGen) { if (!ov) thumb.append(makeGenOverlay(key, 'GENERATING REF...')); }
+      else if (ov) ov.remove();
+      if (c.imageUrl) {
+        let im = thumb.querySelector('img');
+        if (!im) { thumb.innerHTML = ''; im = el('img'); im.src = c.imageUrl + '?t=' + Date.now(); thumb.append(im); }
+        else if ((im.getAttribute('src') || '').split('?')[0] !== c.imageUrl) im.src = c.imageUrl + '?t=' + Date.now();
+      }
+    }
+    const gBtn = card.querySelector('.char-info button');
+    if (gBtn) {
+      gBtn.disabled = isGen || isQueued;
+      gBtn.textContent = isGen ? 'Gen...' : (isQueued ? `รอคิว #${qPos + 1}` : 'Gen Ref');
+    }
+  });
+}
+
 function renderDirectorStage(ws) {
   const layout = el('div', undefined, 'director-layout');
   const main = el('div', undefined, 'director-main');
@@ -409,26 +506,32 @@ function renderDirectorStage(ws) {
       const isGen = genActive.has(genKey);
       const qPos = genQueue.findIndex(q => q.jobId === active.id && q.key === genKey);
       const isQueued = qPos >= 0;
+      const isVo = c.roleType === 'voice_only';
       const card = el('div', undefined, 'char-card' + (isGen ? ' generating' : ''));
+      card.dataset.genKey = genKey;
       card.onclick = () => { if (!isGen) openCharModal(idx, chars); };
       const thumb = el('div', undefined, 'char-thumb');
-      if (c.imageUrl) {
+      if (c.imageUrl && !isVo) {
         const img = el('img'); img.src = c.imageUrl + '?t=' + Date.now(); img.alt = c.name;
         thumb.append(img);
       } else {
         const emp = el('div', undefined, 'empty-frame');
-        emp.append(el('strong', 'NO REF IMAGE'));
+        emp.append(el('strong', isVo ? 'VOICE OVER' : 'NO REF IMAGE'));
         thumb.append(emp);
       }
       if (isGen) thumb.append(makeGenOverlay(genKey, 'GENERATING REF...'));
       const info = el('div', undefined, 'char-info');
-      const gBtn = btn(isGen ? 'Generating...' : (isQueued ? `รอคิว #${qPos + 1}` : 'Gen Ref'), async e => {
-        e.stopPropagation();
-        await triggerImageGen('character', idx);
-      }, 'btn-outline');
-      if (isGen) setBtnLoading(gBtn, 'Gen...');
-      else if (isQueued) gBtn.disabled = true;
-      info.append(el('div', c.name, 'char-name'), gBtn);
+      if (isVo) {
+        info.append(el('div', c.name, 'char-name'), el('span', 'Voice Only', 'badge'));
+      } else {
+        const gBtn = btn(isGen ? 'Generating...' : (isQueued ? `รอคิว #${qPos + 1}` : 'Gen Ref'), async e => {
+          e.stopPropagation();
+          await triggerImageGen('character', idx);
+        }, 'btn-outline');
+        if (isGen) setBtnLoading(gBtn, 'Gen...');
+        else if (isQueued) gBtn.disabled = true;
+        info.append(el('div', c.name, 'char-name'), gBtn);
+      }
       card.append(thumb, info);
       strip.append(card);
     });
@@ -449,10 +552,12 @@ function renderDirectorStage(ws) {
     const qPos = genQueue.findIndex(q => q.jobId === active.id && q.key === genKey);
     const isQueued = qPos >= 0;
     const card = el('div', undefined, 'shot-card' + (isGen ? ' generating' : ''));
-    card.onclick = () => openShotModal(idx, shots);
-    const media = el('div', undefined, 'shot-media');
+    card.dataset.genKey = genKey;
+    card.onclick = () => { if (!isGen) openShotModal(idx, shots); };
+    const media = el('div', undefined, 'shot-media' + (active.portrait ? ' portrait' : ''));
     if (s.imageUrl) {
-      const im = el('img'); im.src = s.imageUrl + '?t=' + Date.now(); media.append(im);
+      const img = el('img'); img.src = s.imageUrl + '?t=' + Date.now(); img.alt = shotDisplayLabel(s, idx);
+      media.append(img);
     } else {
       const emp = el('div', undefined, 'empty-frame');
       emp.append(
@@ -467,15 +572,19 @@ function renderDirectorStage(ws) {
       emp.append(gBtn);
       media.append(emp);
     }
-    if (isGen) media.append(makeGenOverlay(genKey, `GENERATING SHOT ${String(idx + 1).padStart(2, '0')}...`));
+    if (isGen) media.append(makeGenOverlay(genKey, `GENERATING ${shotDisplayLabel(s, idx)}...`));
     const stLabel = isGen ? 'GENERATING' : (isQueued ? `QUEUED #${qPos + 1}` : (s.status || 'idle').toUpperCase());
     const stCls = (isGen || isQueued) ? 'gold' : (s.status === 'done' ? 'ok' : s.status === 'error' ? 'err' : '');
     const meta = el('div', undefined, 'shot-meta');
+    const vers = s.imageVersions || [];
     meta.append(
-      el('span', `SHOT ${String(idx + 1).padStart(2, '0')}`, 'shot-num'),
-      el('span', `${s.durationSec || 2}s`, 'shot-dur'),
-      el('span', stLabel, 'badge ' + stCls)
+      el('span', shotDisplayLabel(s, idx), 'shot-num'),
+      el('span', `${s.durationSec || 2}s`, 'shot-dur')
     );
+    if (vers.length) {
+      meta.append(el('span', vers.length > 1 ? `v${s.activeVersion || vers.length} (${vers.length})` : `v${s.activeVersion || 1}`, 'badge ver-badge'));
+    }
+    meta.append(el('span', stLabel, 'badge ' + stCls));
     card.append(media, meta);
     grid.append(card);
   });
@@ -492,9 +601,44 @@ function renderDirectorStage(ws) {
   const chBody = el('div', undefined, 'chat-body');
   const msgs = active.chat || [];
   if (!msgs.length) {
-    chBody.append(el('div', 'ถามหรือสั่งปรับทิศทางภาพ มุมกล้อง หรือบทกับ AI Director ได้เลย', 'chat-msg director'));
+    chBody.append(el('div', 'ถามหรือสั่งปรับทิศทางภาพ มุมกล้อง หรือบทกับ AI Director ได้เลย เช่น "Shot 11–12 แก้ให้เป็นห้องส่วนตัวทำงานคนเดียว"', 'chat-msg director'));
   } else {
-    msgs.forEach(m => chBody.append(el('div', m.text, 'chat-msg ' + (m.role === 'user' ? 'user' : 'director'))));
+    msgs.forEach((m, mIdx) => {
+      const box = el('div', undefined, 'chat-msg ' + (m.role === 'user' ? 'user' : 'director'));
+      box.append(el('div', m.text));
+      if (m.proposal && m.proposal.ops?.length) {
+        const pBox = el('div', undefined, 'proposal-box');
+        const shotTags = m.proposal.ops.map(o => `#${Number(o.shotIndex) + 1}${o.shotId ? ' (' + o.shotId + ')' : ''}`).join(', ');
+        pBox.append(el('div', `ข้อเสนอแก้ไข: ${shotTags}`, 'badge gold'));
+        if (m.proposal.status === 'pending') {
+          const pActs = el('div', undefined, 'stage-actions');
+          pActs.style.marginTop = '6px';
+          const appBtn = btn('✓ อนุมัติ & เจนใหม่', async () => {
+            setBtnLoading(appBtn, 'กำลังอนุมัติ...');
+            try {
+              const res = await api(`/api/jobs/${active.id}/apply-proposal`, { chatIndex: mIdx });
+              active = res;
+              toast(`อนุมัติแก้ไข ${shotTags} แล้ว กำลังเข้าคิวเจนใหม่...`);
+              renderWorkspace();
+              for (const sIdx of (res.regenerate_indices || [])) {
+                triggerImageGen('shot', sIdx);
+              }
+            } catch (e) { toast(e.message, true); appBtn.disabled = false; appBtn.textContent = '✓ อนุมัติ & เจนใหม่'; }
+          }, 'btn-green');
+          const canBtn = btn('✕ ยกเลิก', async () => {
+            active = await api(`/api/jobs/${active.id}/cancel-proposal`, { chatIndex: mIdx });
+            toast('ยกเลิกข้อเสนอแล้ว');
+            renderWorkspace();
+          }, 'btn-outline');
+          pActs.append(appBtn, canBtn);
+          pBox.append(pActs);
+        } else {
+          pBox.append(el('span', m.proposal.status === 'approved' ? '✓ อนุมัติ & ส่งเจนแล้ว' : '✕ ยกเลิกแล้ว', 'badge ' + (m.proposal.status === 'approved' ? 'ok' : 'err')));
+        }
+        box.append(pBox);
+      }
+      chBody.append(box);
+    });
   }
   const chFoot = el('div', undefined, 'chat-foot');
   const chInp = el('input'); chInp.placeholder = 'สั่ง AI Director...';
@@ -528,7 +672,7 @@ async function processImageGenQueue() {
       const { jobId, targetType, index, key } = item;
       genActive.set(key, Date.now());
       startGenTicker();
-      renderWorkspace();
+      refreshDirectorCardsOnly();
       toast(`กำลังสร้างภาพ (${targetType} #${index + 1}) ด้วย MOSS-Image 5B...`);
       try {
         const payload = targetType === 'shot' ? { targetType: 'shot', shotIndex: index } : { targetType: 'character', charIndex: index };
@@ -539,7 +683,7 @@ async function processImageGenQueue() {
         toast(e.message, true);
       } finally {
         genActive.delete(key);
-        renderWorkspace();
+        refreshDirectorCardsOnly();
       }
     }
   } finally {
@@ -557,7 +701,7 @@ async function triggerImageGen(targetType, index) {
   genQueue.push({ jobId, targetType, index, key });
   if (genQueueRunning || genActive.size > 0) {
     toast(`เพิ่ม ${targetType} #${index + 1} เข้าคิวแล้ว (ลำดับที่ ${genQueue.length})`);
-    renderWorkspace();
+    refreshDirectorCardsOnly();
   }
   processImageGenQueue();
 }
@@ -607,15 +751,21 @@ function openCharModal(idx, chars) {
   }
 
   const fName = el('input'); fName.value = c.name || '';
-  const fDesc = el('textarea'); fDesc.value = c.visualDescription || ''; fDesc.placeholder = 'English visual description for MOSS character consistency...';
+  const fRole = el('select');
+  [['visual', 'Visual Character (มีตัวตนในภาพ)'], ['voice_only', 'Voice Over Only (ไม่มีภาพตัวตน)']].forEach(([v, l]) => {
+    const o = el('option', l); o.value = v; if ((c.roleType || 'visual') === v) o.selected = true; fRole.append(o);
+  });
+  const fDesc = el('textarea'); fDesc.value = c.visualDescription || ''; fDesc.placeholder = 'English visual description for MOSS character prompt composition...';
   const f1 = el('div', undefined, 'field'); f1.append(el('label', 'Character Name'), fName);
-  const f2 = el('div', undefined, 'field'); f2.style.marginTop = '10px'; f2.append(el('label', 'Visual Description (English)'), fDesc);
-  body.append(f1, f2);
+  const fR = el('div', undefined, 'field'); fR.style.marginTop = '10px'; fR.append(el('label', 'Role Type'), fRole);
+  const f2 = el('div', undefined, 'field'); f2.style.marginTop = '10px'; f2.append(el('label', 'Visual / Text Reference'), fDesc);
+  body.append(f1, fR, f2);
 
   const acts = el('div', undefined, 'stage-actions'); acts.style.marginTop = '16px';
   acts.append(
     btn('💾 บันทึกตัวละคร', async () => {
       c.name = fName.value.trim() || `Character ${idx + 1}`;
+      c.roleType = fRole.value;
       c.visualDescription = fDesc.value.trim();
       const sb = active.ai_storyboard || { projectTitle: active.title, characters: chars, shots: [] };
       sb.characters = chars;
@@ -623,17 +773,30 @@ function openCharModal(idx, chars) {
       $('#shotModal').style.display = 'none';
       toast('บันทึก Character Bible ลง Job Storage แล้ว');
       renderWorkspace();
-    }, 'btn-primary'),
-    btn('🎨 สร้างภาพ Reference (MOSS)', async () => {
+    }, 'btn-primary')
+  );
+  if ((c.roleType || 'visual') !== 'voice_only') {
+    acts.append(btn('🎨 สร้างภาพ Reference (MOSS)', async () => {
       c.name = fName.value.trim() || `Character ${idx + 1}`;
+      c.roleType = fRole.value;
       c.visualDescription = fDesc.value.trim();
+      if (c.roleType === 'voice_only') return toast('บทบาท Voice Over ไม่ต้องสร้างภาพ Reference', true);
       const sb = active.ai_storyboard || { projectTitle: active.title, characters: chars, shots: [] };
       sb.characters = chars;
       active = await api(`/api/jobs/${active.id}/shots`, { characters: sb.characters, shots: sb.shots || [] });
       $('#shotModal').style.display = 'none';
       await triggerImageGen('character', idx);
-    }, 'btn-green')
-  );
+    }, 'btn-green'));
+  }
+  acts.append(btn('🗑 ลบตัวละคร', async () => {
+    chars.splice(idx, 1);
+    const sb = active.ai_storyboard || { projectTitle: active.title, characters: chars, shots: [] };
+    sb.characters = chars;
+    active = await api(`/api/jobs/${active.id}/shots`, { characters: sb.characters, shots: sb.shots || [] });
+    $('#shotModal').style.display = 'none';
+    toast('ลบตัวละครแล้ว');
+    renderWorkspace();
+  }, 'btn-outline'));
   body.append(acts);
   $('#shotModal').style.display = 'flex';
 }
@@ -656,7 +819,7 @@ function openShotModal(idx, shots) {
   const s = shots[idx];
   const body = clear($('#shotModalBody'));
   const head = el('div', undefined, 'modal-head');
-  head.append(el('h2', `Shot Editor · SHOT ${String(idx + 1).padStart(2, '0')}`), btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; }));
+  head.append(el('h2', `Shot Editor · ${shotDisplayLabel(s, idx)}`), btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; }));
   body.append(head);
 
   if (s.imageUrl) {
@@ -666,6 +829,30 @@ function openShotModal(idx, shots) {
     const emp = el('div', undefined, 'panel');
     emp.append(el('div', 'EMPTY STATE · ยังไม่มีภาพจาก Image Engine', 'badge err'));
     body.append(emp);
+  }
+
+  // Image Version History Strip (click any version to set as Active Image immediately)
+  const vers = s.imageVersions || [];
+  if (vers.length) {
+    const vHead = el('div', `IMAGE VERSION HISTORY (${vers.length}) · คลิกเพื่อสลับ Active Image`, 'badge gold');
+    vHead.style.marginTop = '10px';
+    const vStrip = el('div', undefined, 'ver-strip');
+    vers.forEach(v => {
+      const isAct = (s.activeVersion === v.version) || (s.imageUrl === v.imageUrl);
+      const vCard = el('div', undefined, 'ver-item' + (isAct ? ' active' : ''));
+      const vim = el('img'); vim.src = v.imageUrl + '?t=' + (v.createdAt || '');
+      const vLbl = el('div', `v${v.version}${isAct ? ' · ACTIVE' : ''}`, 'ver-lbl');
+      vCard.title = `v${v.version} | Model: ${v.model || '-'} | Seed: ${v.seed || '-'}\nPrompt: ${(v.prompt || '').slice(0, 140)}`;
+      vCard.append(vim, vLbl);
+      vCard.onclick = async () => {
+        active = await api(`/api/jobs/${active.id}/select-version`, { shotIndex: idx, version: v.version });
+        toast(`เปลี่ยน Active Image เป็น v${v.version} แล้ว`);
+        refreshDirectorCardsOnly();
+        openShotModal(idx, active.ai_storyboard.shots);
+      };
+      vStrip.append(vCard);
+    });
+    body.append(vHead, vStrip);
   }
 
   const fTitle = el('input'); fTitle.value = s.sceneTitle || '';
@@ -689,6 +876,23 @@ function openShotModal(idx, shots) {
   });
   body.append(g);
 
+  const visChars = (active.ai_storyboard?.characters || []).filter(c => c.roleType !== 'voice_only');
+  const selCharIds = new Set(s.characterIds || []);
+  if (visChars.length) {
+    const cField = el('div', undefined, 'field'); cField.style.marginTop = '10px';
+    cField.append(el('label', 'Characters in this Shot (ประกอบเข้า Image Prompt อัตโนมัติ)'));
+    const cWrap = el('div', undefined, 'char-pick');
+    visChars.forEach(c => {
+      const lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:12px';
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = selCharIds.has(c.id);
+      cb.onchange = () => { if (cb.checked) selCharIds.add(c.id); else selCharIds.delete(c.id); };
+      lb.append(cb, el('span', c.name));
+      cWrap.append(lb);
+    });
+    cField.append(cWrap);
+    body.append(cField);
+  }
+
   [
     ['Dialogue / Action', fDlg],
     ['Image Prompt (MOSS-Image 5B)', fPrompt],
@@ -708,7 +912,7 @@ function openShotModal(idx, shots) {
         cameraAngle: fAngle.value.trim(), cameraMovement: fMove.value.trim(),
         dialogueOrAction: fDlg.value.trim(), imagePrompt: fPrompt.value.trim(),
         mossLayoutJson: fLayout.value.trim(), negativePrompt: fNeg.value.trim(),
-        i2vMotionPrompt: fI2V.value.trim(), referenceNote: fRef.value.trim(),
+        i2vMotionPrompt: fI2V.value.trim(), referenceNote: fRef.value.trim(), characterIds: [...selCharIds],
       });
       const sb = active.ai_storyboard || { projectTitle: active.title, characters: [], shots };
       sb.shots = shots;
@@ -770,7 +974,7 @@ function buildProdShotCard(s, idx) {
   const vCls = isVGen ? 'gold' : (s.videoStatus === 'done' ? 'ok' : s.videoStatus === 'error' ? 'err' : '');
   const meta = el('div', undefined, 'shot-meta');
   meta.append(
-    el('span', `SHOT ${String(idx + 1).padStart(2, '0')}`, 'shot-num'),
+    el('span', shotDisplayLabel(s, idx), 'shot-num'),
     el('span', `${s.durationSec || 3}s`, 'shot-dur'),
     el('span', vSt, 'badge ' + vCls)
   );
@@ -3722,7 +3926,7 @@ async function sendAssistantMessage(txt) {
   const tl = active?.stage === 'POST_PRODUCTION' || viewStage === 'POST_PRODUCTION'
     ? getOrInitTimeline(active)
     : null;
-  const res = await api(`/api/jobs/${active.id}/chat`, { message: txt, timeline: tl });
+  const res = await api(`/api/jobs/${active.id}/chat`, { message: txt, timeline: tl, activeView: viewStage });
   active = res;
   if (tl && res.timeline_ops?.length) {
     const out = applyTimelineOps(getOrInitTimeline(active), res.timeline_ops);

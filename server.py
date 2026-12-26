@@ -45,29 +45,43 @@ def _parse_skills_index():
 
 def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
     entries = _parse_skills_index()
-    q = f"{user_msg} {stage}".lower()
-    kw_groups = [
-        (['motion', 'title', 'lower', 'remotion', 'hyperframe', 'vfx', 'กราฟิก', 'หัวข้อ', 'โมชั่น', 'ตกแต่ง', 'สารคดี', 'ผลิต', 'auto'], ['core/hyperframes.md', 'core/remotion.md', 'creative/typography.md']),
-        (['transition', 'fade', 'dissolve', 'cut', 'split', 'gap', 'trim', 'ตัด', 'ต่อ', 'ช่องว่าง', 'จังหวะ', 'เรียง', 'สารคดี', 'ผลิต', 'auto'], ['creative/video-editing.md', 'creative/video-stitching.md']),
-        (['audio', 'sound', 'voice', 'wav', 'mp3', 'm4a', 'volume', 'duck', 'เสียง', 'พากย์', 'บรรยาย', 'เพลง', 'ดัง', 'เบา', 'สารคดี', 'ผลิต'], ['creative/sound-design.md']),
-        (['color', 'grade', 'lut', 'crop', 'scale', 'export', 'render', 'ffmpeg', 'สี', 'ครอป'], ['core/ffmpeg.md', 'core/color-grading.md']),
-        (['script', 'story', 'hook', 'narrative', 'บท', 'สารคดี', 'สคริปต์'], ['creative/storytelling.md']),
-    ]
+    ql = user_msg.lower()
+    st_u = str(stage or 'DIRECTOR').upper()
     picked_files = []
+
+    if st_u in ('SCRIPT', 'CREATIVE_DRAFT', 'DIRECTOR'):
+        kw_groups = [
+            (['prompt', 'moss', 'image', 'ภาพ', 'ฉาก', 'ห้อง', 'แสง', 'มุมกล้อง', 'ตัวละคร', 'แก้'], ['creative/image-gen-usage.md', 'creative/storytelling.md']),
+            (['camera', 'motion', 'i2v', 'เคลื่อนไหว'], ['creative/video-gen-prompting.md']),
+            (['script', 'story', 'hook', 'narrative', 'บท', 'สารคดี', 'สคริปต์'], ['creative/storytelling.md']),
+            (['transcri', 'subtitle', 'caption', 'whisper', 'คำบรรยาย', 'ซับ'], ['core/whisperx.md', 'core/subtitle-sync.md']),
+        ]
+        default_files = ['creative/storytelling.md', 'creative/image-gen-usage.md']
+    else:
+        kw_groups = [
+            (['motion', 'title', 'lower', 'remotion', 'hyperframe', 'vfx', 'กราฟิก', 'หัวข้อ', 'โมชั่น', 'ตกแต่ง', 'auto'], ['core/hyperframes.md', 'core/remotion.md', 'creative/typography.md']),
+            (['transition', 'fade', 'dissolve', 'cut', 'split', 'gap', 'trim', 'ตัด', 'ต่อ', 'ช่องว่าง', 'จังหวะ', 'เรียง', 'auto'], ['creative/video-editing.md', 'creative/video-stitching.md']),
+            (['whoosh', 'sfx', 'foley', 'bgm', 'ambience', 'earshot', 'audio', 'sound', 'voice', 'wav', 'mp3', 'm4a', 'volume', 'duck', 'เสียง', 'พากย์', 'บรรยาย', 'เพลง'], ['creative/sound-design.md']),
+            (['color', 'grade', 'lut', 'crop', 'scale', 'export', 'render', 'ffmpeg', 'สี', 'ครอป'], ['core/ffmpeg.md', 'core/color-grading.md']),
+            (['seedance'], ['creative/prompting/seedance-prompting.md']),
+        ]
+        default_files = ['creative/video-editing.md', 'creative/sound-design.md', 'core/hyperframes.md']
+
     for kws, files in kw_groups:
-        if any(k in q for k in kws):
+        if any(k in ql for k in kws):
             for f in files:
                 if f not in picked_files:
                     picked_files.append(f)
     if not picked_files:
-        picked_files = ['creative/video-editing.md', 'creative/sound-design.md', 'core/hyperframes.md']
+        picked_files = list(default_files)
 
-    # Also match directly against INDEX.md entries
+    # Word-boundary match against INDEX.md only for explicit technical keywords in user_msg (not generic 'shot'/'script')
+    msg_words = [w for w in re.findall(r'\b[a-z]{4,}\b', ql) if w not in ('shot', 'shots', 'script', 'scene', 'edit', 'make', 'with', 'from', 'that', 'this')]
     for ent in entries:
-        if len(picked_files) >= 5:
+        if len(picked_files) >= 4:
             break
         blob = f"{ent['name']} {ent['trigger']}".lower()
-        if any(w for w in re.findall(r'[a-z]{4,}', q) if w in blob) and ent['file'] not in picked_files:
+        if any(re.search(rf'\b{re.escape(w)}\b', blob) for w in msg_words) and ent['file'] not in picked_files:
             picked_files.append(ent['file'])
 
     picked_files = picked_files[:3]
@@ -343,12 +357,43 @@ def infer_stage(j):
         return 'MASTER'
     return 'DIRECTOR'
 
+def _ensure_shot_versions(j):
+    sb = j.get('ai_storyboard')
+    if not isinstance(sb, dict):
+        return j
+    model_def = sb.get('gatewayModel') or 'OpenMOSS-Team/MOSS-Image-SFT'
+    gen_at = sb.get('generatedAt') or j.get('created') or time.time()
+    for c in (sb.get('characters') or []):
+        if 'roleType' not in c:
+            nm = str(c.get('name') or '').lower()
+            c['roleType'] = 'voice_only' if any(k in nm for k in ('narrator', 'voice', 'v.o', 'ผู้บรรยาย')) else 'visual'
+    for idx, s in enumerate(sb.get('shots') or []):
+        if not s.get('shotId'):
+            s['shotId'] = f'SHOT {idx + 1:02d}'
+        vers = s.get('imageVersions')
+        if not isinstance(vers, list):
+            vers = []
+            if s.get('imageUrl'):
+                vers.append({
+                    'version': 1,
+                    'imageUrl': s['imageUrl'],
+                    'prompt': s.get('imagePrompt', ''),
+                    'model': 'OpenMOSS-Team/MOSS-Image-SFT',
+                    'seed': s.get('seed'),
+                    'createdAt': s.get('generatedAt') or gen_at,
+                })
+                s['activeVersion'] = 1
+            s['imageVersions'] = vers
+        elif s.get('imageUrl') and not s.get('activeVersion'):
+            s['activeVersion'] = len(vers)
+    return j
+
 def load(i):
     if not re.fullmatch(r'[0-9a-f]{16}', i):
         raise ValueError('Invalid job')
     j = json.loads((JOBS / i / 'job.json').read_text())
     j['stage'] = infer_stage(j)
-    return j
+    return _ensure_shot_versions(j)
 
 def save(j):
     p = JOBS / j['id'] / 'job.json'
@@ -796,6 +841,8 @@ def ai_breakdown_job(j, b):
     w, h = (720, 1280) if portrait else (1280, 720)
     half_w, half_h = w // 2, h // 2
     aspect_label = '9:16' if portrait else '16:9'
+    vdna_m = re.search(r'(?:Visual DNA|VISUAL DNA)\s*[:\-]?\s*(.+)', script_text)
+    visual_dna = clean(vdna_m.group(1), 500) if vdna_m else ''
 
     layout_inst = (
         f'\n4. MOSS-IMAGE NATIVE LAYOUT JSON ("mossLayoutJson"): Generate a valid compact JSON string formatted for MOSS-Image 5B Native Layout Control. '
@@ -895,9 +942,12 @@ def ai_breakdown_job(j, b):
 
     chars = []
     for idx, c in enumerate(parsed_chars):
+        nm = str(c.get('name', f'Character {idx+1}')).strip()
+        is_vo = any(k in nm.lower() for k in ('narrator', 'voice', 'v.o', 'ผู้บรรยาย'))
         chars.append({
             'id': f'char-{int(time.time())}-{idx}',
-            'name': str(c.get('name', f'Character {idx+1}')).strip(),
+            'name': nm,
+            'roleType': 'voice_only' if is_vo else 'visual',
             'visualDescription': str(c.get('visualDescription', '')).strip(),
             'imageUrl': None,
             'status': 'idle',
@@ -930,6 +980,7 @@ def ai_breakdown_job(j, b):
     total_dur = sum(s['durationSec'] for s in shots)
     j['ai_storyboard'] = {
         'projectTitle': project_title,
+        'visualDna': visual_dna,
         'styleId': style_id,
         'i2vTarget': i2v_target,
         'mossPromptMode': moss_mode,
@@ -974,24 +1025,47 @@ def generate_image_for_job(j, b):
         raise ValueError('Run AI Script Breakdown first')
 
     w, h = (720, 1280) if j.get('portrait') else (1280, 720)
+    seed_val = int(b.get('seed') or (int(time.time() * 1000) % 2147483647))
     if target_type == 'character':
         chars = sb.get('characters') or []
         if not (0 <= idx < len(chars)):
             raise ValueError('Invalid charIndex')
         item = chars[idx]
+        if item.get('roleType') == 'voice_only':
+            raise ValueError('ตัวละคร Voice Over ไม่มีภาพตัวตนในซีน ไม่ต้องสร้างภาพ Reference')
         final_prompt = f"Character reference sheet, studio portrait, clean neutral background, {item.get('visualDescription', '')}"
         neg_prompt = 'blurry, deformed hands, distorted anatomy, text, watermark'
         w, h = 768, 768
         fname = f'char-{idx + 1}.png'
+        next_ver = 1
     else:
         shots = sb.get('shots') or []
         if not (0 <= idx < len(shots)):
             raise ValueError('Invalid shotIndex')
         item = shots[idx]
         moss_mode = sb.get('mossPromptMode', 'caption')
-        final_prompt = (item.get('mossLayoutJson') or '').strip() if moss_mode == 'layout_json' and item.get('mossLayoutJson') else item.get('imagePrompt', '')
+        base_prompt = (item.get('mossLayoutJson') or '').strip() if moss_mode == 'layout_json' and item.get('mossLayoutJson') else item.get('imagePrompt', '')
+        # Compose Visual DNA + selected Character Descriptions (text-only conditioning)
+        char_map = {c.get('id'): c for c in (sb.get('characters') or [])}
+        char_bits = [
+            f"{char_map[cid].get('name')}: {char_map[cid].get('visualDescription')}"
+            for cid in (item.get('characterIds') or [])
+            if cid in char_map and char_map[cid].get('roleType') != 'voice_only' and char_map[cid].get('visualDescription')
+        ]
+        vdna = (sb.get('visualDna') or '').strip()
+        if moss_mode != 'layout_json':
+            parts = [base_prompt]
+            if char_bits:
+                parts.append('Characters: ' + '; '.join(char_bits))
+            if vdna and vdna.lower() not in base_prompt.lower():
+                parts.append(f'Visual DNA: {vdna}')
+            final_prompt = '. '.join([p for p in parts if p])
+        else:
+            final_prompt = base_prompt
         neg_prompt = item.get('negativePrompt', 'motion blur, blurry, low quality')
-        fname = f'shot-{idx + 1}.png'
+        vers = item.get('imageVersions') or []
+        next_ver = len(vers) + 1
+        fname = f'shot-{idx + 1}.png' if next_ver == 1 and not (JOBS / j['id'] / f'shot-{idx + 1}.png').is_file() else f'shot-{idx + 1}-v{next_ver}.png'
 
     if not final_prompt.strip():
         raise ValueError('Prompt is empty')
@@ -1003,6 +1077,7 @@ def generate_image_for_job(j, b):
         'width': w,
         'height': h,
         'size': f'{w}x{h}',
+        'seed': seed_val,
         'num_inference_steps': int(b.get('steps', 20)),
         'guidance_scale': float(b.get('guidance_scale', 3.0)),
     }
@@ -1026,9 +1101,21 @@ def generate_image_for_job(j, b):
         img_bytes = base64.b64decode(b64_str)
 
     (JOBS / j['id'] / fname).write_bytes(img_bytes)
-    item['imageUrl'] = f"/media/{j['id']}/{fname}"
+    new_url = f"/media/{j['id']}/{fname}"
+    item['imageUrl'] = new_url
     item['status'] = 'done'
     item['errorMsg'] = None
+    if target_type == 'shot':
+        vers = item.setdefault('imageVersions', [])
+        vers.append({
+            'version': next_ver,
+            'imageUrl': new_url,
+            'prompt': final_prompt,
+            'model': body['model'],
+            'seed': seed_val,
+            'createdAt': time.time(),
+        })
+        item['activeVersion'] = next_ver
     save(j)
     return j
 
@@ -1996,7 +2083,7 @@ class H(BaseHTTPRequestHandler):
                 out = {'peaks': peaks}
                 cache_p.write_text(json.dumps(out))
                 return self.respond(200, out)
-            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+\.(?:svg|png|jpg)|shot-\d+(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
+            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg)|shot-\d+(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
             if m:
                 j = load(m[1])
                 if m[2] == 'draft.mp4' and j['state'] not in ('VERIFIED', 'APPROVED'):
@@ -2133,7 +2220,7 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     return self.respond(201, newjob(b))
 
-            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|generate-image|generate-video|generate-audio|vfx|stage|chat|timeline)', path)
+            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|select-version|apply-proposal|cancel-proposal|generate-image|generate-video|generate-audio|vfx|stage|chat|timeline)', path)
             if not m:
                 return self.respond(404, {'error': 'Not found'})
             job_id, action = m[1], m[2]
@@ -2179,7 +2266,11 @@ class H(BaseHTTPRequestHandler):
                     if not (0 <= shot_idx < len(sb['shots'])):
                         raise ValueError('Invalid shotIndex')
                     shot = sb['shots'][shot_idx]
-                    img_file = JOBS / job_id / f'shot-{shot_idx + 1}.png'
+                    active_img_url = str(shot.get('imageUrl') or '').split('?')[0]
+                    img_name = Path(active_img_url).name if active_img_url else f'shot-{shot_idx + 1}.png'
+                    img_file = JOBS / job_id / img_name
+                    if not img_file.is_file():
+                        img_file = JOBS / job_id / f'shot-{shot_idx + 1}.png'
                     if not img_file.is_file():
                         raise ValueError(f'Generate Shot {shot_idx + 1} image first before I2V video generation')
                     if any(s.get('videoStatus') == 'generating' for s in sb['shots']):
@@ -2209,10 +2300,37 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     j = load(job_id)
                 sb = j.get('ai_storyboard') or {}
-                ctx = f"Project: {j['title']}\nStage: {j['stage']}\nBrief: {j['brief'][:600]}\nShots: {len(sb.get('shots', []))}"
+                active_view = str(b.get('activeView') or j.get('stage') or 'DIRECTOR').upper()
+                chars_txt = "\n".join(
+                    f"- {c.get('name')} ({c.get('roleType', 'visual')}): {c.get('visualDescription', '')[:160]}"
+                    for c in (sb.get('characters') or [])
+                ) or "(none)"
+                mentioned_nums = {int(x) for x in re.findall(r'\d+', msg)}
+                shots_list = sb.get('shots') or []
+                shots_lines = []
+                for idx, s in enumerate(shots_list):
+                    bnum = idx + 1
+                    sid = s.get('shotId') or f'SHOT {bnum:02d}'
+                    is_tgt = (bnum in mentioned_nums) or any(x in sid for x in re.findall(r'\d+[A-Z]?', msg.upper()))
+                    if is_tgt:
+                        shots_lines.append(
+                            f"[TARGET Board #{bnum} | shotIndex={idx} | Script ID: {sid}] Title: {s.get('sceneTitle')} | Dur: {s.get('durationSec')}s | "
+                            f"VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
+                            f"ImagePrompt: {s.get('imagePrompt')} | I2V: {s.get('i2vMotionPrompt')}"
+                        )
+                    else:
+                        shots_lines.append(f"[Board #{bnum} | shotIndex={idx} | {sid}] {s.get('sceneTitle')} ({s.get('durationSec')}s) — {(s.get('dialogueOrAction') or '')[:90]}")
+                ctx = (
+                    f"Project: {j['title']}\nActiveView: {active_view} (ApprovalStage: {j['stage']})\n"
+                    f"Visual DNA: {sb.get('visualDna', '')}\n"
+                    f"Character Bible:\n{chars_txt}\n\n"
+                    f"Storyboard Shots ({len(shots_list)} total):\n" + ("\n".join(shots_lines) or "(none)") + "\n\n"
+                    f"Master Script (excerpt up to 4000 chars):\n{j.get('brief', '')[:4000]}"
+                )[:14000]
 
                 filmcraft_commands = []
                 timeline_ops = []
+                proposal = None
                 if timeline is not None and 'tracks' in timeline:
                     tracks = timeline.get('tracks') or {}
                     v1 = sorted(tracks.get('V1') or [], key=lambda x: float(x.get('startSec', 0)))
@@ -2355,23 +2473,104 @@ class H(BaseHTTPRequestHandler):
                         elif op == 'raw' and act.get('cmd'):
                             filmcraft_commands.append({'cmd': act['cmd'], 'params': act.get('params') or {}, 'summary': act['cmd']})
                 else:
-                    skill_ctx, loaded_skills = load_openmontage_skill_context(msg, j.get('stage', 'DIRECTOR'))
-                    reply, model_name = call_text_engine([
-                        {'role': 'system', 'content': f'You are the AI Film Director for L4ST-KRAFTERZ Production House, powered by OpenMontage Skills.\n{skill_ctx}\nGive concise, actionable creative direction in Thai/English based on the project context.'},
+                    skill_ctx, loaded_skills = load_openmontage_skill_context(msg, active_view)
+                    dir_sys = (
+                        "You are the AI Film Director for KRAFTCAST Production Studio.\n"
+                        f"{skill_ctx}\n\n"
+                        "CRITICAL RULES:\n"
+                        "1. Read the ACTUAL Board Shots (#1..N and Script ID), Master Script, Character Bible, and Visual DNA provided in context.\n"
+                        "2. When the user refers to 'Shot 11-12', match [Board #11 | shotIndex=10] and [Board #12 | shotIndex=11] (unless they explicitly cite a Script ID like 'SHOT 06A').\n"
+                        "3. Preserve original sceneTitle, durationSec, and Voice-over/dialogueOrAction unless the user explicitly asks to change them.\n"
+                        "4. If the user asks to modify shot(s), respond ONLY with valid JSON:\n"
+                        '{"reply":"คำอธิบายภาษาไทยสั้นๆ ว่าจะปรับช็อตใด อย่างไร","proposal":{"summary":"สรุปสั้นๆ","ops":[{"op":"update_shot","shotIndex":10,"shotId":"SHOT 09","sceneTitle":"<keep original>","dialogueOrAction":"<keep original>","imagePrompt":"<updated detailed English prompt>","i2vMotionPrompt":"<updated or original I2V motion prompt>","regenerate":true}]}}\n'
+                        "5. If the user is only asking a question without requesting edits, set 'proposal': null."
+                    )
+                    raw_reply, model_name = call_text_engine([
+                        {'role': 'system', 'content': dir_sys},
                         {'role': 'user', 'content': f"{ctx}\n\nUser: {msg}"},
-                    ], temperature=0.4, max_tokens=1000)
+                    ], temperature=0.25, max_tokens=2000)
+                    parsed_dir = extract_json_object(raw_reply)
+                    reply = (parsed_dir or {}).get('reply') or raw_reply
+                    proposal = (parsed_dir or {}).get('proposal')
+                    if isinstance(proposal, dict) and isinstance(proposal.get('ops'), list) and proposal['ops']:
+                        proposal['status'] = 'pending'
+                    else:
+                        proposal = None
                     if loaded_skills:
                         reply = f"{reply}\n\n[Skills: {', '.join(loaded_skills)}]"
 
                 with LOCK:
                     j = load(job_id)
+                    dir_msg = {'role': 'director', 'text': reply, 'model': model_name, 'ts': time.time()}
+                    if timeline is None and proposal:
+                        dir_msg['proposal'] = proposal
                     j.setdefault('chat', []).extend([
                         {'role': 'user', 'text': msg, 'ts': time.time()},
-                        {'role': 'director', 'text': reply, 'model': model_name, 'ts': time.time()},
+                        dir_msg,
                     ])
                     save(j)
                 j['filmcraft_commands'] = filmcraft_commands
                 j['timeline_ops'] = timeline_ops
+                return self.respond(200, j)
+
+            if action == 'select-version':
+                with LOCK:
+                    j = load(job_id)
+                    sb = j.get('ai_storyboard') or {}
+                    shots = sb.get('shots') or []
+                    sidx = int(b.get('shotIndex', 0))
+                    ver = int(b.get('version', 1))
+                    if not (0 <= sidx < len(shots)):
+                        raise ValueError('Invalid shotIndex')
+                    s = shots[sidx]
+                    hit = next((v for v in (s.get('imageVersions') or []) if int(v.get('version', 0)) == ver), None)
+                    if not hit:
+                        raise ValueError(f'Version {ver} not found')
+                    s['imageUrl'] = hit['imageUrl']
+                    s['activeVersion'] = ver
+                    s['imagePrompt'] = hit.get('prompt') or s.get('imagePrompt', '')
+                    save(j)
+                return self.respond(200, j)
+
+            if action == 'apply-proposal':
+                regen_indices = []
+                with LOCK:
+                    j = load(job_id)
+                    cidx = int(b.get('chatIndex', -1))
+                    chat_list = j.get('chat') or []
+                    if not (0 <= cidx < len(chat_list)) or not isinstance(chat_list[cidx].get('proposal'), dict):
+                        raise ValueError('Proposal not found')
+                    prop = chat_list[cidx]['proposal']
+                    if prop.get('status') != 'pending':
+                        raise ValueError('Proposal already processed')
+                    sb = j.get('ai_storyboard') or {}
+                    shots = sb.get('shots') or []
+                    for op in (prop.get('ops') or []):
+                        if op.get('op') != 'update_shot':
+                            continue
+                        sidx = int(op.get('shotIndex', -1))
+                        if not (0 <= sidx < len(shots)):
+                            continue
+                        sh = shots[sidx]
+                        for fld in ('sceneTitle', 'dialogueOrAction', 'imagePrompt', 'i2vMotionPrompt', 'cameraAngle', 'cameraMovement'):
+                            if isinstance(op.get(fld), str) and op[fld].strip():
+                                sh[fld] = op[fld].strip()
+                        if op.get('regenerate', True):
+                            regen_indices.append(sidx)
+                    prop['status'] = 'approved'
+                    prop['approvedAt'] = time.time()
+                    save(j)
+                j['regenerate_indices'] = regen_indices
+                return self.respond(200, j)
+
+            if action == 'cancel-proposal':
+                with LOCK:
+                    j = load(job_id)
+                    cidx = int(b.get('chatIndex', -1))
+                    chat_list = j.get('chat') or []
+                    if 0 <= cidx < len(chat_list) and isinstance(chat_list[cidx].get('proposal'), dict):
+                        chat_list[cidx]['proposal']['status'] = 'cancelled'
+                        save(j)
                 return self.respond(200, j)
 
             if action == 'timeline':
