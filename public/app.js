@@ -633,6 +633,22 @@ function renderDirectorStage(ws) {
         const pBox = el('div', undefined, 'proposal-box');
         const shotTags = m.proposal.ops.map(o => `#${Number(o.shotIndex) + 1}${o.shotId ? ' (' + o.shotId + ')' : ''}`).join(', ');
         pBox.append(el('div', `ข้อเสนอแก้ไข: ${shotTags}`, 'badge gold'));
+        const charById = Object.fromEntries((active.ai_storyboard?.characters || []).map(c => [c.id, c.name]));
+        m.proposal.ops.forEach(o => {
+          const item = el('div');
+          item.style.cssText = 'margin-top:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:6px;font-size:11px;line-height:1.45';
+          const cNames = (o.characterIds || []).map(cid => charById[cid] || cid).join(', ') || '—';
+          item.append(el('div', `#${Number(o.shotIndex) + 1} ${o.shotId || ''} · ตัวละคร: ${cNames}`));
+          if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
+          if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
+          if (o.imagePrompt) {
+            const pr = el('div');
+            pr.style.cssText = 'margin-top:4px;opacity:.85';
+            pr.append(el('span', 'Prompt (EN): '), el('code', o.imagePrompt));
+            item.append(pr);
+          }
+          pBox.append(item);
+        });
         if (m.proposal.status === 'pending') {
           const pActs = el('div', undefined, 'stage-actions');
           pActs.style.marginTop = '6px';

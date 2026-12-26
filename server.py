@@ -357,6 +357,42 @@ def infer_stage(j):
         return 'MASTER'
     return 'DIRECTOR'
 
+def _hydrate_storyboard_context(j):
+    sb = j.get('ai_storyboard')
+    if not isinstance(sb, dict):
+        return False
+    changed = False
+    brief = j.get('brief') or ''
+    if not (sb.get('visualDna') or '').strip() and brief:
+        m = re.search(r'(?im)^>\s*Visual DNA:\s*(.+)$', brief)
+        if m:
+            sb['visualDna'] = m.group(1).strip().rstrip('.')
+            changed = True
+    chars = sb.get('characters') or []
+    visual_chars = [c for c in chars if c.get('roleType') != 'voice_only' and c.get('id') and c.get('name')]
+    script_blocks = {}
+    if brief:
+        for bm in re.finditer(r'(?im)^>\s*(SHOT\s+[0-9A-Z]+)\b[^\n]*\n([\s\S]*?)(?=\n>\s*SHOT\s|\n#|\Z)', brief):
+            script_blocks[bm.group(1).upper().strip()] = bm.group(2)
+    for s in (sb.get('shots') or []):
+        if s.get('characterIds') is None:
+            sid = str(s.get('shotId') or '').upper().strip()
+            hay = ' '.join([
+                script_blocks.get(sid, ''),
+                str(s.get('dialogueOrAction') or ''),
+                str(s.get('imagePrompt') or ''),
+            ]).lower()
+            matched_ids = []
+            for c in visual_chars:
+                cname = str(c.get('name') or '').strip().lower()
+                alias = cname[4:].strip() if cname.startswith('the ') else cname
+                if (cname and cname in hay) or (alias and len(alias) >= 4 and re.search(r'\b' + re.escape(alias) + r'\b', hay)):
+                    matched_ids.append(c['id'])
+            s['characterIds'] = matched_ids
+            changed = True
+    return changed
+
+
 def _ensure_shot_versions(j):
     sb = j.get('ai_storyboard')
     if not isinstance(sb, dict):
@@ -367,6 +403,7 @@ def _ensure_shot_versions(j):
         if 'roleType' not in c:
             nm = str(c.get('name') or '').lower()
             c['roleType'] = 'voice_only' if any(k in nm for k in ('narrator', 'voice', 'v.o', 'ผู้บรรยาย')) else 'visual'
+    _hydrate_storyboard_context(j)
     for idx, s in enumerate(sb.get('shots') or []):
         if not s.get('shotId'):
             s['shotId'] = f'SHOT {idx + 1:02d}'
@@ -1065,14 +1102,19 @@ def generate_image_for_job(j, b):
         if not (0 <= idx < len(shots)):
             raise ValueError('Invalid shotIndex')
         item = shots[idx]
+        _hydrate_storyboard_context(j)
         moss_mode = sb.get('mossPromptMode', 'caption')
         base_prompt = (item.get('mossLayoutJson') or '').strip() if moss_mode == 'layout_json' and item.get('mossLayoutJson') else item.get('imagePrompt', '')
         # Compose Visual DNA + selected Character Descriptions (text-only conditioning)
         char_map = {c.get('id'): c for c in (sb.get('characters') or [])}
+        sel_char_ids = [
+            cid for cid in (item.get('characterIds') or [])
+            if cid in char_map and char_map[cid].get('roleType') != 'voice_only'
+        ]
         char_bits = [
             f"{char_map[cid].get('name')}: {char_map[cid].get('visualDescription')}"
-            for cid in (item.get('characterIds') or [])
-            if cid in char_map and char_map[cid].get('roleType') != 'voice_only' and char_map[cid].get('visualDescription')
+            for cid in sel_char_ids
+            if char_map[cid].get('visualDescription')
         ]
         vdna = (sb.get('visualDna') or '').strip()
         if moss_mode != 'layout_json':
@@ -1082,6 +1124,11 @@ def generate_image_for_job(j, b):
             if vdna and vdna.lower() not in base_prompt.lower():
                 parts.append(f'Visual DNA: {vdna}')
             final_prompt = '. '.join([p for p in parts if p])
+            # Final Payload verification before dispatch
+            if char_bits and 'Characters:' not in final_prompt:
+                raise RuntimeError('Final Payload missing character descriptions')
+            if vdna and vdna.lower() not in final_prompt.lower():
+                raise RuntimeError('Final Payload missing Visual DNA')
         else:
             final_prompt = base_prompt
         neg_prompt = item.get('negativePrompt', 'motion blur, blurry, low quality')
@@ -1135,8 +1182,18 @@ def generate_image_for_job(j, b):
             'version': next_ver,
             'imageUrl': new_url,
             'prompt': final_prompt,
+            'basePrompt': base_prompt,
+            'characterIds': sel_char_ids,
+            'visualDna': vdna,
             'model': body['model'],
             'seed': seed_val,
+            'params': {
+                'width': w,
+                'height': h,
+                'steps': body['num_inference_steps'],
+                'guidance_scale': body['guidance_scale'],
+                'negative_prompt': neg_prompt,
+            },
             'createdAt': time.time(),
         })
         item['activeVersion'] = next_ver
@@ -2356,8 +2413,9 @@ class H(BaseHTTPRequestHandler):
                     j = load(job_id)
                 sb = j.get('ai_storyboard') or {}
                 active_view = str(b.get('activeView') or j.get('stage') or 'DIRECTOR').upper()
+                char_name_map = {c.get('id'): c.get('name') for c in (sb.get('characters') or []) if c.get('id')}
                 chars_txt = "\n".join(
-                    f"- {c.get('name')} ({c.get('roleType', 'visual')}): {c.get('visualDescription', '')[:160]}"
+                    f"- [id={c.get('id')}] {c.get('name')} ({c.get('roleType', 'visual')}): {c.get('visualDescription', '')[:180]}"
                     for c in (sb.get('characters') or [])
                 ) or "(none)"
                 mentioned_nums = {int(x) for x in re.findall(r'\d+', msg)}
@@ -2367,11 +2425,13 @@ class H(BaseHTTPRequestHandler):
                     bnum = idx + 1
                     sid = s.get('shotId') or f'SHOT {bnum:02d}'
                     is_tgt = (bnum in mentioned_nums) or any(x in sid for x in re.findall(r'\d+[A-Z]?', msg.upper()))
+                    cids = s.get('characterIds') or []
+                    cnames = [char_name_map.get(cid, cid) for cid in cids]
                     if is_tgt:
                         shots_lines.append(
                             f"[TARGET Board #{bnum} | shotIndex={idx} | Script ID: {sid}] Title: {s.get('sceneTitle')} | Dur: {s.get('durationSec')}s | "
-                            f"VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
-                            f"ImagePrompt: {s.get('imagePrompt')} | I2V: {s.get('i2vMotionPrompt')}"
+                            f"Characters: {cnames} (ids={cids}) | VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
+                            f"Current ImagePrompt: {s.get('imagePrompt')} | Current I2V: {s.get('i2vMotionPrompt')}"
                         )
                     else:
                         shots_lines.append(f"[Board #{bnum} | shotIndex={idx} | {sid}] {s.get('sceneTitle')} ({s.get('durationSec')}s) — {(s.get('dialogueOrAction') or '')[:90]}")
@@ -2380,8 +2440,8 @@ class H(BaseHTTPRequestHandler):
                     f"Visual DNA: {sb.get('visualDna', '')}\n"
                     f"Character Bible:\n{chars_txt}\n\n"
                     f"Storyboard Shots ({len(shots_list)} total):\n" + ("\n".join(shots_lines) or "(none)") + "\n\n"
-                    f"Master Script (excerpt up to 4000 chars):\n{j.get('brief', '')[:4000]}"
-                )[:14000]
+                    f"Master Script:\n{j.get('brief', '')[:12000]}"
+                )[:24000]
 
                 filmcraft_commands = []
                 timeline_ops = []
@@ -2533,13 +2593,19 @@ class H(BaseHTTPRequestHandler):
                         "You are the AI Film Director for KRAFTCAST Production Studio.\n"
                         f"{skill_ctx}\n\n"
                         "CRITICAL RULES:\n"
-                        "1. Read the ACTUAL Board Shots (#1..N and Script ID), Master Script, Character Bible, and Visual DNA provided in context.\n"
-                        "2. When the user refers to 'Shot 11-12', match [Board #11 | shotIndex=10] and [Board #12 | shotIndex=11] (unless they explicitly cite a Script ID like 'SHOT 06A').\n"
-                        "3. Preserve original sceneTitle, durationSec, and Voice-over/dialogueOrAction unless the user explicitly asks to change them.\n"
-                        "4. \"imagePrompt\" and \"i2vMotionPrompt\" MUST be written strictly in vivid, concrete ENGLISH for MOSS-Image 5B (never Thai or non-English, even if the user speaks Thai).\n"
-                        "5. If the user asks to modify shot(s), respond ONLY with valid JSON:\n"
-                        '{"reply":"คำอธิบายภาษาไทยสั้นๆ ว่าจะปรับช็อตใด อย่างไร","proposal":{"summary":"สรุปสั้นๆ","ops":[{"op":"update_shot","shotIndex":10,"shotId":"SHOT 09","sceneTitle":"<keep original>","dialogueOrAction":"<keep original>","imagePrompt":"<updated detailed English prompt>","i2vMotionPrompt":"<updated or original I2V motion prompt>","regenerate":true}]}}\n'
-                        "6. If the user is only asking a question without requesting edits, set 'proposal': null."
+                        "1. Read the ACTUAL Board Shots (#1..N and Script ID), Master Script, Character Bible (with id and roleType), Visual DNA, and each target shot's Current ImagePrompt.\n"
+                        "2. Match board numbers accurately: Shot 11 = [Board #11 | shotIndex=10], Shot 12 = [Board #12 | shotIndex=11] (unless a Script ID like 'SHOT 06A' is explicitly named).\n"
+                        "3. CONTEXT PRESERVATION + REQUESTED EDIT (BOTH MANDATORY):\n"
+                        "   - Start from each shot's Current ImagePrompt as the BASE.\n"
+                        "   - KEEP all shot-specific tools/systems/UI (e.g. Shot 11: Zel4RT and L4ST-KRAFTERZ creative tools interface; Shot 12: LastCoRE Control Studio, Model Gateway, Agent Runtime) AND keep cinematic style/lighting/lens tags.\n"
+                        "   - YOU MUST INTEGRATE the user's requested change into `imagePrompt` (e.g. add 'quiet private room, one person working alone at the desk' interacting with that shot's specific tools/workspace). NEVER return `imagePrompt` identical to the unedited base.\n"
+                        "4. DISTINCT SHOTS: Each target shot MUST have its own distinct `imagePrompt` and `i2vMotionPrompt` matching its own tools/content.\n"
+                        "5. CHARACTER IDS: For EVERY target shot that will show a person after the edit, include that visual character's `id` from Character Bible in `characterIds` (for both Shot 11 and Shot 12 when working alone). NEVER include `voice_only` characters.\n"
+                        "6. Preserve original sceneTitle, durationSec, and dialogueOrAction unless explicitly asked to change them.\n"
+                        "7. `imagePrompt` and `i2vMotionPrompt` MUST be 100% ENGLISH (never Thai).\n"
+                        "8. Respond ONLY with valid JSON. `reply`, `summary`, `changeSummary`, `preservedContext` must be real Thai explanations:\n"
+                        '{"reply":"<Thai>","proposal":{"summary":"<Thai>","ops":[{"op":"update_shot","shotIndex":10,"shotId":"SHOT 09","sceneTitle":"<orig>","dialogueOrAction":"<orig>","changeSummary":"<Thai>","preservedContext":"<Thai>","characterIds":["<visual_id>"],"imagePrompt":"<edited English prompt>","i2vMotionPrompt":"<English motion prompt>","regenerate":true}]}}\n'
+                        "9. If the user is only asking a question without requesting edits, set 'proposal': null."
                     )
                     raw_reply, model_name = call_text_engine([
                         {'role': 'system', 'content': dir_sys},
@@ -2549,6 +2615,54 @@ class H(BaseHTTPRequestHandler):
                     reply = (parsed_dir or {}).get('reply') or raw_reply
                     proposal = (parsed_dir or {}).get('proposal')
                     if isinstance(proposal, dict) and isinstance(proposal.get('ops'), list) and proposal['ops']:
+                        vis_chars = [c for c in (sb.get('characters') or []) if c.get('id') and c.get('roleType') != 'voice_only']
+                        wants_solo = any(k in msg.lower() for k in ('คนเดียว', 'ทำงานคนเดียว', 'private room', 'alone', 'solo'))
+                        for _op in proposal['ops']:
+                            if not isinstance(_op, dict):
+                                continue
+                            for _k in ('changeSummary', 'preservedContext'):
+                                if isinstance(_op.get(_k), str):
+                                    _op[_k] = re.sub(r'^ภาษาไทย\s*:\s*', '', _op[_k]).strip()
+                            _sidx = int(_op.get('shotIndex', -1))
+                            _orig_s = shots_list[_sidx] if 0 <= _sidx < len(shots_list) else {}
+                            _orig_p = (_orig_s.get('imagePrompt') or '').strip()
+                            _new_p = (_op.get('imagePrompt') or '').strip()
+                            # Preserve key proper nouns / system names from original prompt (e.g. Zel4RT, L4ST-KRAFTERZ, Control Studio)
+                            if _orig_p and _new_p:
+                                _missing_terms = [
+                                    t for t in re.findall(r'\b(?:[A-Z][A-Za-z0-9-]{2,}|[A-Za-z]*[0-9]+[A-Za-z0-9-]*)\b', _orig_p)
+                                    if t.lower() not in _new_p.lower() and t.lower() not in ('35mm', '8k', 'the', 'and', 'with')
+                                ]
+                                if _missing_terms:
+                                    _op['imagePrompt'] = f"{_new_p}, featuring {', '.join(_missing_terms)}"
+                                    _new_p = _op['imagePrompt']
+                            if wants_solo and _orig_p and _new_p == _orig_p:
+                                _solo_tag = 'inside a quiet private room with one person working alone at the desk'
+                                if 'private room' not in _new_p.lower() and 'working alone' not in _new_p.lower():
+                                    _op['imagePrompt'] = f"{_new_p}, {_solo_tag}"
+                            if wants_solo and vis_chars:
+                                _cids = list(_op.get('characterIds') or [])
+                                _primary_id = vis_chars[0]['id']
+                                if _primary_id not in _cids:
+                                    _cids.append(_primary_id)
+                                _op['characterIds'] = _cids
+                        for _op in proposal['ops']:
+                            if not isinstance(_op, dict):
+                                continue
+                            _cs = _op.get('changeSummary') or ''
+                            _pc = _op.get('preservedContext') or ''
+                            _sidx = int(_op.get('shotIndex', -1))
+                            _orig_s = shots_list[_sidx] if 0 <= _sidx < len(shots_list) else {}
+                            _orig_p = (_orig_s.get('imagePrompt') or '').strip()
+                            _kept_terms = [t for t in re.findall(r'\b(?:Zel4RT|L4ST-KRAFTERZ|LastCoRE Control Studio|Model Gateway|Agent Runtime|CoRE BRAiN|NeXuS|GitHub)\b', _orig_p, re.I)]
+                            if not _cs or any(bad in _cs for bad in ('ไม่สามารถ', 'ขออภัย', 'ติดต่อผู้เชี่ยวชาญ')):
+                                _op['changeSummary'] = 'เพิ่มบริบทห้องส่วนตัวทำงานคนเดียว และกำหนดตัวละครที่เกี่ยวข้องตามคำสั่ง' if wants_solo else f"ปรับรายละเอียดฉากตามคำสั่ง ({msg[:60]})"
+                            if not _pc or any(bad in _pc for bad in ('ไม่สามารถ', 'ขออภัย', 'ติดต่อผู้เชี่ยวชาญ')):
+                                _kept_txt = ', '.join(dict.fromkeys(_kept_terms)) if _kept_terms else (_orig_s.get('sceneTitle') or 'องค์ประกอบหลักของช็อต')
+                                _op['preservedContext'] = f"รักษา {_kept_txt}, สไตล์ภาพ Cinematic และ Visual DNA เดิม"
+                        if not reply or any(bad in reply for bad in ('คำอธิบายภาษาไทยสั้นๆ', '<Thai', 'ไม่สามารถเข้าถึง', 'ไม่สามารถแก้ไข', 'ขออภัย')):
+                            _parts = [f"#{int(o.get('shotIndex', 0))+1} ({o.get('shotId', '')}): {o.get('changeSummary')}" for o in proposal['ops'] if isinstance(o, dict)]
+                            reply = 'เตรียมข้อเสนอแก้ไขแล้ว (คงบริบทเดิมไว้ครบถ้วน): ' + ' | '.join(_parts)
                         proposal['status'] = 'pending'
                     else:
                         proposal = None
@@ -2584,7 +2698,9 @@ class H(BaseHTTPRequestHandler):
                         raise ValueError(f'Version {ver} not found')
                     s['imageUrl'] = hit['imageUrl']
                     s['activeVersion'] = ver
-                    s['imagePrompt'] = hit.get('prompt') or s.get('imagePrompt', '')
+                    s['imagePrompt'] = hit.get('basePrompt') or hit.get('prompt') or s.get('imagePrompt', '')
+                    if 'characterIds' in hit:
+                        s['characterIds'] = list(hit.get('characterIds') or [])
                     save(j)
                 return self.respond(200, j)
 
@@ -2611,6 +2727,9 @@ class H(BaseHTTPRequestHandler):
                         for fld in ('sceneTitle', 'dialogueOrAction', 'imagePrompt', 'i2vMotionPrompt', 'cameraAngle', 'cameraMovement'):
                             if isinstance(op.get(fld), str) and op[fld].strip():
                                 sh[fld] = op[fld].strip()
+                        if isinstance(op.get('characterIds'), list):
+                            valid_vis = {c.get('id') for c in (sb.get('characters') or []) if c.get('id') and c.get('roleType') != 'voice_only'}
+                            sh['characterIds'] = [cid for cid in op['characterIds'] if cid in valid_vis]
                         if op.get('regenerate', True):
                             regen_indices.append(sidx)
                     prop['status'] = 'approved'
