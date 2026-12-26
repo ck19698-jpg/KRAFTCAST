@@ -2536,9 +2536,10 @@ class H(BaseHTTPRequestHandler):
                         "1. Read the ACTUAL Board Shots (#1..N and Script ID), Master Script, Character Bible, and Visual DNA provided in context.\n"
                         "2. When the user refers to 'Shot 11-12', match [Board #11 | shotIndex=10] and [Board #12 | shotIndex=11] (unless they explicitly cite a Script ID like 'SHOT 06A').\n"
                         "3. Preserve original sceneTitle, durationSec, and Voice-over/dialogueOrAction unless the user explicitly asks to change them.\n"
-                        "4. If the user asks to modify shot(s), respond ONLY with valid JSON:\n"
+                        "4. \"imagePrompt\" and \"i2vMotionPrompt\" MUST be written strictly in vivid, concrete ENGLISH for MOSS-Image 5B (never Thai or non-English, even if the user speaks Thai).\n"
+                        "5. If the user asks to modify shot(s), respond ONLY with valid JSON:\n"
                         '{"reply":"คำอธิบายภาษาไทยสั้นๆ ว่าจะปรับช็อตใด อย่างไร","proposal":{"summary":"สรุปสั้นๆ","ops":[{"op":"update_shot","shotIndex":10,"shotId":"SHOT 09","sceneTitle":"<keep original>","dialogueOrAction":"<keep original>","imagePrompt":"<updated detailed English prompt>","i2vMotionPrompt":"<updated or original I2V motion prompt>","regenerate":true}]}}\n'
-                        "5. If the user is only asking a question without requesting edits, set 'proposal': null."
+                        "6. If the user is only asking a question without requesting edits, set 'proposal': null."
                     )
                     raw_reply, model_name = call_text_engine([
                         {'role': 'system', 'content': dir_sys},
