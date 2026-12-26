@@ -409,11 +409,16 @@ function renderDirectorStage(ws) {
       const isGen = genActive.has(genKey);
       const qPos = genQueue.findIndex(q => q.jobId === active.id && q.key === genKey);
       const isQueued = qPos >= 0;
+      const card = el('div', undefined, 'char-card' + (isGen ? ' generating' : ''));
+      card.onclick = () => { if (!isGen) openCharModal(idx, chars); };
       const thumb = el('div', undefined, 'char-thumb');
       if (c.imageUrl) {
-        const im = el('img'); im.src = c.imageUrl + '?t=' + Date.now(); thumb.append(im);
+        const img = el('img'); img.src = c.imageUrl + '?t=' + Date.now(); img.alt = c.name;
+        thumb.append(img);
       } else {
-        thumb.append(el('span', 'NO REF IMAGE', 'badge'));
+        const emp = el('div', undefined, 'empty-frame');
+        emp.append(el('strong', 'NO REF IMAGE'));
+        thumb.append(emp);
       }
       if (isGen) thumb.append(makeGenOverlay(genKey, 'GENERATING REF...'));
       const info = el('div', undefined, 'char-info');
@@ -560,7 +565,10 @@ async function triggerImageGen(targetType, index) {
 async function generateAllShots() {
   const shots = active.ai_storyboard?.shots || [];
   if (!shots.length) return toast('กรุณาแตกบทใน Creative Draft ก่อน', true);
-  for (let i = 0; i < shots.length; i++) {
+  const pending = shots.map((s, i) => ({ s, i })).filter(({ s }) => !(s.status === 'done' && s.imageUrl));
+  if (!pending.length) return toast('สร้างภาพครบทุกช็อตแล้ว (คลิกการ์ดเพื่อสร้างใหม่เฉพาะช็อต)');
+  toast(`กำลังเข้าคิวสร้างภาพที่เหลือ ${pending.length} ช็อต (ข้ามช็อตที่สร้างเสร็จแล้ว)`);
+  for (const { i } of pending) {
     triggerImageGen('shot', i);
   }
 }
