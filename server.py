@@ -2327,7 +2327,7 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(data)
                 return
 
-            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg)|shot-\d+(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
+            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg|jpeg|webp)|shot-\d+(?:-v\d+)?(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
             if m:
                 j = load(m[1])
                 if m[2] == 'draft.mp4' and j['state'] not in ('VERIFIED', 'APPROVED'):
