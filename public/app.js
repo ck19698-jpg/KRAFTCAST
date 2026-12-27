@@ -1385,7 +1385,8 @@ function renderProductionStage(ws) {
   }
   panel.append(acts);
   wrap.append(panel);
-  ws.append(wrap);
+  layout.append(wrap, buildDirectorChatDrawer());
+  ws.append(layout);
 }
 
 function stopVfxLoop() {
