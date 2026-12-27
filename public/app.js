@@ -1388,6 +1388,87 @@ function renderProductionStage(ws) {
   head.append(left, right);
   wrap.append(head);
 
+  // Approved Storyboard Master Sheet card
+  const sbm = active.storyboardMaster;
+  if (sbm && sbm.imageUrl) {
+    const mCard = el('div', undefined, 'panel');
+    mCard.style.cssText = 'margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap';
+    const mThumb = el('img');
+    mThumb.loading = 'lazy';
+    mThumb.src = thumbUrlFor(sbm.imageUrl, sbm.approvedAt || '');
+    mThumb.alt = `Storyboard Master v${sbm.version}`;
+    mThumb.style.cssText = 'width:220px;max-height:130px;object-fit:contain;border-radius:6px;border:1px solid var(--line);cursor:pointer;background:#0b0d12';
+    const openMasterModal = () => {
+      const mb = clear($('#shotModalBody'));
+      const mh = el('div', undefined, 'modal-head');
+      mh.append(el('h2', `Storyboard Master Sheet · v${sbm.version} (${sbm.shotCount} Shots · ${sbm.totalDurationSec}s)`), btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; }));
+      mb.append(mh);
+      const fullImg = el('img', undefined, 'modal-preview');
+      fullImg.src = sbm.imageUrl + '?t=' + Date.now();
+      mb.append(fullImg);
+      const metaLine = el('div', `Approved: ${sbm.approvedDate || ''} · ${sbm.width || ''}×${sbm.height || ''} (${sbm.cols}×${sbm.rows} Grid) · File: ${sbm.fileName}`, 'stage-sub');
+      metaLine.style.marginTop = '8px';
+      mb.append(metaLine);
+      const mvers = active.storyboardMasterVersions || [];
+      if (mvers.length > 1) {
+        const vh = el('div', `MASTER SHEET VERSIONS (${mvers.length})`, 'badge gold');
+        vh.style.marginTop = '10px';
+        const vs = el('div', undefined, 'ver-strip');
+        mvers.forEach(mv => {
+          const vc = el('div', undefined, 'ver-item' + (mv.version === sbm.version ? ' active' : ''));
+          const vim = el('img'); vim.loading = 'lazy'; vim.src = thumbUrlFor(mv.imageUrl, mv.approvedAt || '');
+          vc.append(vim, el('div', `v${mv.version}`, 'ver-lbl'));
+          vc.onclick = () => { fullImg.src = mv.imageUrl + '?t=' + Date.now(); metaLine.textContent = `Approved: ${mv.approvedDate || ''} · ${mv.width || ''}×${mv.height || ''} · File: ${mv.fileName}`; };
+          vs.append(vc);
+        });
+        mb.append(vh, vs);
+      }
+      const mActs = el('div', undefined, 'stage-actions'); mActs.style.marginTop = '10px';
+      const fBox = el('div'); fBox.style.cssText = 'display:none;margin-top:8px;max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:monospace;font-size:11px;background:rgba(0,0,0,.35)';
+      mActs.append(
+        btn('📂 Reveal Source File', async () => {
+          const res = await api(`/api/jobs/${active.id}/reveal-file`, { targetType: 'storyboard_master', version: sbm.version, mode: 'reveal' });
+          if (res.openedInFinder) return toast(`เลือกไฟล์ ${res.fileName} ใน Finder แล้ว`);
+          const listing = await api(`/api/jobs/${active.id}/files`);
+          fBox.innerHTML = ''; fBox.style.display = 'block';
+          fBox.append(el('div', `Folder: ${listing.projectFolder}`));
+          listing.files.forEach(f => {
+            const r = el('div', `${f.name === res.fileName ? '▶ ' : '  '}${f.name} (${(f.size / 1024).toFixed(1)} KB)`);
+            if (f.name === res.fileName) r.style.cssText = 'color:#4ade80;font-weight:700';
+            fBox.append(r);
+          });
+          toast(`ตำแหน่งจริง: ${res.filePath}`);
+        }, 'btn-outline'),
+        btn('📋 Copy File Path', async () => {
+          const res = await api(`/api/jobs/${active.id}/reveal-file`, { targetType: 'storyboard_master', version: sbm.version, mode: 'copy' });
+          await navigator.clipboard.writeText(res.filePath);
+          toast(`คัดลอก Path แล้ว: ${res.filePath}`);
+        }, 'btn-outline')
+      );
+      mb.append(mActs, fBox);
+      $('#shotModal').style.display = 'flex';
+    };
+    mThumb.onclick = openMasterModal;
+    const mInfo = el('div'); mInfo.style.flex = '1'; mInfo.style.minWidth = '240px';
+    mInfo.append(
+      el('div', `STORYBOARD MASTER SHEET · v${sbm.version} APPROVED`, 'badge ok'),
+      el('div', `${sbm.fileName} · ${sbm.shotCount} Shots · ${sbm.totalDurationSec}s · ${sbm.width || ''}×${sbm.height || ''} (${sbm.approvedDate || ''})`, 'stage-sub')
+    );
+    const mBtns = el('div', undefined, 'stage-actions'); mBtns.style.marginTop = '8px';
+    mBtns.append(
+      btn('🔍 เปิดดูภาพเต็ม', openMasterModal, 'btn-primary'),
+      btn('📂 Reveal Source File', async () => {
+        const res = await api(`/api/jobs/${active.id}/reveal-file`, { targetType: 'storyboard_master', version: sbm.version, mode: 'reveal' });
+        if (res.openedInFinder) return toast(`เลือกไฟล์ ${res.fileName} ใน Finder แล้ว`);
+        toast(`ตำแหน่งจริง: ${res.filePath}`);
+        openMasterModal();
+      }, 'btn-outline')
+    );
+    mInfo.append(mBtns);
+    mCard.append(mThumb, mInfo);
+    wrap.append(mCard);
+  }
+
   const shots = active.ai_storyboard?.shots || [];
   if (shots.length) {
     const vLabel = el('div', `SHOT VIDEO PRODUCTION (${shots.length} SHOTS · MINIMAX H3 / FREEVIDEO)`, 'badge gold');

@@ -1133,6 +1133,140 @@ def get_nested(obj, path_str):
             return None
     return cur
 
+def _load_pil_font(size, bold=False):
+    from PIL import ImageFont
+    candidates = (
+        [
+            '/usr/share/fonts/truetype/noto/NotoLoopedThai-Bold.ttf',
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+            '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+        ]
+        if bold else
+        [
+            '/usr/share/fonts/truetype/noto/NotoLoopedThai-Regular.ttf',
+            '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+            '/System/Library/Fonts/Supplemental/Arial.ttf',
+        ]
+    )
+    for fp in candidates:
+        if Path(fp).is_file():
+            try:
+                return ImageFont.truetype(fp, size)
+            except Exception:
+                pass
+    return ImageFont.load_default()
+
+
+def build_storyboard_master_sheet(j):
+    from PIL import Image, ImageDraw, ImageOps
+    import math
+    sb = j.get('ai_storyboard') or {}
+    shots = sb.get('shots') or []
+    if not shots:
+        raise ValueError('No storyboard shots to build Master Sheet')
+
+    d = JOBS / j['id']
+    mvers = j.setdefault('storyboardMasterVersions', [])
+    next_ver = max([int(v.get('version', 0)) for v in mvers] + [0]) + 1
+    while (d / f'storyboard-master-v{next_ver}.png').is_file():
+        next_ver += 1
+    fname = f'storyboard-master-v{next_ver}.png'
+    out_p = d / fname
+
+    n = len(shots)
+    cols = 1 if n <= 1 else 2 if n <= 4 else 3 if n <= 9 else 4 if n <= 16 else 5
+    rows = math.ceil(n / cols)
+
+    # Detect aspect ratio from first available ActiveImage
+    aspect = (16 / 9) if not j.get('portrait') else (9 / 16)
+    for s in shots:
+        u = str(s.get('imageUrl') or '').split('?')[0]
+        fp = (d / Path(u).name) if u else None
+        if fp and fp.is_file():
+            try:
+                with Image.open(fp) as im0:
+                    if im0.width > 0 and im0.height > 0:
+                        aspect = im0.width / im0.height
+                        break
+            except Exception:
+                pass
+
+    cell_w = 960 if cols <= 4 else 768
+    img_h = max(320, int(round(cell_w / max(0.3, aspect))))
+    cap_h = 84
+    cell_h = img_h + cap_h
+    pad = 28
+    header_h = 136
+    canvas_w = cols * cell_w + (cols + 1) * pad
+    canvas_h = header_h + rows * cell_h + (rows + 1) * pad
+
+    canvas = Image.new('RGB', (canvas_w, canvas_h), (11, 13, 18))
+    draw = ImageDraw.Draw(canvas)
+
+    f_title = _load_pil_font(38, bold=True)
+    f_sub = _load_pil_font(24, bold=False)
+    f_shot = _load_pil_font(24, bold=True)
+    f_scene = _load_pil_font(21, bold=False)
+
+    ts_now = time.time()
+    date_str = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(ts_now))
+    total_dur = sum(int(s.get('durationSec') or 0) for s in shots)
+
+    # Header bar
+    draw.rectangle([0, 0, canvas_w, header_h], fill=(18, 21, 30))
+    draw.line([0, header_h - 2, canvas_w, header_h - 2], fill=(212, 168, 72), width=3)
+    draw.text((pad, 24), f"L4ST-KRAFTERZ · STORYBOARD MASTER SHEET (v{next_ver})", fill=(245, 196, 81), font=f_title)
+    draw.text((pad, 78), f"Project: {j.get('title', 'Untitled')}   |   {n} Shots · {total_dur}s   |   Approved: {date_str}", fill=(226, 232, 240), font=f_sub)
+
+    for idx, s in enumerate(shots):
+        r = idx // cols
+        c = idx % cols
+        x0 = pad + c * (cell_w + pad)
+        y0 = header_h + pad + r * (cell_h + pad)
+        draw.rectangle([x0, y0, x0 + cell_w, y0 + cell_h], fill=(18, 22, 31), outline=(55, 65, 81), width=2)
+
+        u = str(s.get('imageUrl') or '').split('?')[0]
+        fp = (d / Path(u).name) if u else (d / f'shot-{idx + 1}.png')
+        if fp.is_file():
+            try:
+                with Image.open(fp) as im:
+                    im = im.convert('RGB')
+                    fitted = ImageOps.contain(im, (cell_w, img_h), Image.Resampling.LANCZOS)
+                    ox = x0 + (cell_w - fitted.width) // 2
+                    oy = y0 + (img_h - fitted.height) // 2
+                    canvas.paste(fitted, (ox, oy))
+            except Exception:
+                pass
+        else:
+            draw.text((x0 + 24, y0 + img_h // 2 - 12), 'NO ACTIVE IMAGE', fill=(248, 113, 113), font=f_shot)
+
+        sid = s.get('shotId') or f'SHOT {idx + 1:02d}'
+        dur = int(s.get('durationSec') or 0)
+        stitle = str(s.get('sceneTitle') or '')[:58]
+        draw.rectangle([x0 + 1, y0 + img_h, x0 + cell_w - 1, y0 + cell_h - 1], fill=(15, 18, 26))
+        draw.text((x0 + 14, y0 + img_h + 10), f"#{idx + 1:02d} · {sid} · {dur}s", fill=(245, 196, 81), font=f_shot)
+        draw.text((x0 + 14, y0 + img_h + 44), stitle, fill=(229, 231, 235), font=f_scene)
+
+    canvas.save(out_p, 'PNG', optimize=True)
+    _ensure_thumb(out_p)
+    rec = {
+        'version': next_ver,
+        'imageUrl': f"/media/{j['id']}/{fname}",
+        'fileName': fname,
+        'approvedAt': ts_now,
+        'approvedDate': date_str,
+        'shotCount': n,
+        'totalDurationSec': total_dur,
+        'cols': cols,
+        'rows': rows,
+        'width': canvas_w,
+        'height': canvas_h,
+    }
+    j['storyboardMaster'] = rec
+    mvers.append(rec)
+    return rec
+
+
 def _ensure_thumb(src_path):
     if not src_path.is_file() or src_path.suffix.lower() not in ('.png', '.jpg', '.jpeg', '.webp'):
         return src_path
@@ -2379,7 +2513,7 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(data)
                 return
 
-            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg|jpeg|webp)|shot-\d+(?:-v\d+)?(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
+            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg|jpeg|webp)|storyboard-master-v\d+(?:-thumb)?\.(?:png|jpg)|shot-\d+(?:-v\d+)?(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
             if m:
                 j = load(m[1])
                 if m[2] == 'draft.mp4' and j['state'] not in ('VERIFIED', 'APPROVED'):
@@ -2992,16 +3126,26 @@ class H(BaseHTTPRequestHandler):
                 jdir = (JOBS / job_id).resolve()
                 sb = j.get('ai_storyboard') or {}
                 shots = sb.get('shots') or []
-                sidx = int(b.get('shotIndex', 0))
-                if not (0 <= sidx < len(shots)):
-                    raise ValueError('Invalid shotIndex')
-                sh = shots[sidx]
-                ver = b.get('version')
-                target_url = str(sh.get('videoUrl') or sh.get('imageUrl') or '').split('?')[0]
-                if ver is not None:
-                    hit = next((v for v in (sh.get('videoVersions') or []) if int(v.get('version', 0)) == int(ver)), None)
-                    if hit and hit.get('videoUrl'):
-                        target_url = str(hit['videoUrl']).split('?')[0]
+                ttype_rev = str(b.get('targetType') or 'shot')
+                if ttype_rev == 'storyboard_master':
+                    m_rec = j.get('storyboardMaster') or {}
+                    ver = b.get('version')
+                    if ver is not None:
+                        m_hit = next((v for v in (j.get('storyboardMasterVersions') or []) if int(v.get('version', 0)) == int(ver)), None)
+                        if m_hit:
+                            m_rec = m_hit
+                    target_url = str(b.get('fileName') or m_rec.get('imageUrl') or '').split('?')[0]
+                else:
+                    sidx = int(b.get('shotIndex', 0))
+                    if not (0 <= sidx < len(shots)):
+                        raise ValueError('Invalid shotIndex')
+                    sh = shots[sidx]
+                    ver = b.get('version')
+                    target_url = str(sh.get('videoUrl') or sh.get('imageUrl') or '').split('?')[0]
+                    if ver is not None:
+                        hit = next((v for v in (sh.get('videoVersions') or []) if int(v.get('version', 0)) == int(ver)), None)
+                        if hit and hit.get('videoUrl'):
+                            target_url = str(hit['videoUrl']).split('?')[0]
                 fname = Path(target_url).name if target_url else ''
                 fpath = (jdir / fname).resolve() if fname else jdir
                 if fname and not str(fpath).startswith(str(jdir)):
@@ -3230,6 +3374,8 @@ class H(BaseHTTPRequestHandler):
                             if exp_cnt and len(shots_chk) < exp_cnt:
                                 raise ValueError(f'Breakdown ยังไม่ครบ ({len(shots_chk)}/{exp_cnt} ช็อต) กรุณา Breakdown ใหม่ก่อนส่งต่อ Director')
                         j.setdefault('approvals', {})[j['stage']] = {'approvedAt': time.time(), 'by': OWNER}
+                        if target == 'PRODUCTION' and (j.get('ai_storyboard') or {}).get('shots'):
+                            build_storyboard_master_sheet(j)
                     j['stage'] = target
                     if target == 'MASTER' and j['state'] == 'VERIFIED' and not j.get('master_stale'):
                         j['state'] = 'APPROVED'
