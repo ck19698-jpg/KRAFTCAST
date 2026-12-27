@@ -57,6 +57,12 @@ def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
             (['transcri', 'subtitle', 'caption', 'whisper', 'คำบรรยาย', 'ซับ'], ['core/whisperx.md', 'core/subtitle-sync.md']),
         ]
         default_files = ['creative/storytelling.md', 'creative/image-gen-usage.md']
+    elif st_u == 'PRODUCTION':
+        kw_groups = [
+            (['motion', 'i2v', 'camera', 'prompt', 'เคลื่อน', 'กล้อง', 'แสง', 'วิดีโอ', 'คลิป'], ['creative/video-gen-prompting.md']),
+            (['story', 'scene', 'บท', 'ซีน'], ['creative/storytelling.md']),
+        ]
+        default_files = ['creative/video-gen-prompting.md']
     else:
         kw_groups = [
             (['motion', 'title', 'lower', 'remotion', 'hyperframe', 'vfx', 'กราฟิก', 'หัวข้อ', 'โมชั่น', 'ตกแต่ง', 'auto'], ['core/hyperframes.md', 'core/remotion.md', 'creative/typography.md']),
@@ -77,12 +83,13 @@ def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
 
     # Word-boundary match against INDEX.md only for explicit technical keywords in user_msg (not generic 'shot'/'script')
     msg_words = [w for w in re.findall(r'\b[a-z]{4,}\b', ql) if w not in ('shot', 'shots', 'script', 'scene', 'edit', 'make', 'with', 'from', 'that', 'this')]
-    for ent in entries:
-        if len(picked_files) >= 4:
-            break
-        blob = f"{ent['name']} {ent['trigger']}".lower()
-        if any(re.search(rf'\b{re.escape(w)}\b', blob) for w in msg_words) and ent['file'] not in picked_files:
-            picked_files.append(ent['file'])
+    if st_u != 'PRODUCTION':
+        for ent in entries:
+            if len(picked_files) >= 4:
+                break
+            blob = f"{ent['name']} {ent['trigger']}".lower()
+            if any(re.search(rf'\b{re.escape(w)}\b', blob) for w in msg_words) and ent['file'] not in picked_files:
+                picked_files.append(ent['file'])
 
     picked_files = picked_files[:3]
     loaded_names = []
@@ -96,7 +103,7 @@ def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
 
     # Load 1 matching Layer 3 (.agents/skills/<name>/SKILL.md) if relevant
     l3_candidates = []
-    if any(k in ql for k in ['motion', 'title', 'hyperframe', 'remotion', 'โมชั่น', 'กราฟิก', 'ผลิต', 'auto']):
+    if st_u == 'POST_PRODUCTION' and any(k in ql for k in ['motion', 'title', 'hyperframe', 'remotion', 'โมชั่น', 'กราฟิก', 'ผลิต', 'auto']):
         l3_candidates.extend(['hyperframes', 'remotion-best-practices'])
     if any(k in ql for k in ['whoosh', 'sfx', 'foley', 'bgm', 'ambience', 'earshot', 'audio', 'sound', 'สร้างเสียง', 'เสียง']):
         l3_candidates.extend(['earshot', 'real-sound'])
@@ -378,23 +385,25 @@ def _resolve_director_targets(msg, shots_list):
 
     def _tokens_to_indices(raw_txt):
         out = []
-        # Match ranges like 11-12 or 11–12
-        for rm in re.finditer(r'(\d+)\s*[-–]\s*(\d+)', raw_txt):
-            a, b = int(rm.group(1)), int(rm.group(2))
-            for n in range(min(a, b), max(a, b) + 1):
-                if 1 <= n <= len(shots_list) and (n - 1) not in out:
-                    out.append(n - 1)
         # Match explicit Script IDs with letter suffix (e.g. SHOT 06A, SHOT 10A)
         for sm in re.finditer(r'\b(?:shot|ช็อต)\s+([0-9]+[A-Z])\b', raw_txt, re.IGNORECASE):
             code = f"SHOT {sm.group(1).upper()}"
             for idx, s in enumerate(shots_list):
                 if str(s.get('shotId') or '').upper().strip() == code and idx not in out:
                     out.append(idx)
-        # Match board numbers (shot 12, ช็อต 12, #12) — Board #N is 1-based index on storyboard
-        for nm in re.finditer(r'(?:shot|ช็อต|#)\s*(\d+)\b', raw_txt, re.IGNORECASE):
-            n = int(nm.group(1))
-            if 1 <= n <= len(shots_list) and (n - 1) not in out:
-                out.append(n - 1)
+        # Match multi-shot groups like "Shot 13 และ 15", "ช็อต 11, 12 และ 13", "Shot 11-12"
+        grp_pat = re.compile(r'(?:shot|ช็อต|#)\s*([0-9]+[A-Z]?(?:\s*(?:,|และ|กับ|&|[-–]|to|ถึง)\s*(?:shot|ช็อต|#)?\s*[0-9]+[A-Z]?)*)', re.IGNORECASE)
+        for gm in grp_pat.finditer(raw_txt):
+            grp = gm.group(1)
+            for rm in re.finditer(r'(\d+)\s*[-–]\s*(\d+)', grp):
+                a, b = int(rm.group(1)), int(rm.group(2))
+                for n in range(min(a, b), max(a, b) + 1):
+                    if 1 <= n <= len(shots_list) and (n - 1) not in out:
+                        out.append(n - 1)
+            for nm in re.finditer(r'\b(\d+)\b', grp):
+                n = int(nm.group(1))
+                if 1 <= n <= len(shots_list) and (n - 1) not in out:
+                    out.append(n - 1)
         if not out:
             for nm in re.finditer(r'\b(\d+)\b', raw_txt):
                 n = int(nm.group(1))
@@ -2938,7 +2947,7 @@ class H(BaseHTTPRequestHandler):
                         "7. `imagePrompt` and `i2vMotionPrompt` MUST be 100% ENGLISH (never Thai).\n"
                         "8. MODE SELECTION (`edit_motion_prompt` vs `edit_shot` vs `update_shot`):\n"
                         "   - When ActiveView is PRODUCTION OR the user asks to adjust I2V motion / camera / video movement: use `op`: `edit_motion_prompt`, set `regenerate`: false, `regenerateVideo`: true, and keep `imagePrompt` unchanged.\n"
-                        "   - I2V MOTION PROMPT PRINCIPLE (MANDATORY): Focus strictly on camera motion, character/subject action, object motion, and lighting dynamics, PRESERVING the exact contents of ActiveImage. Do NOT invent new on-screen text, UI panels, or objects not present in the source image.\n"
+                        "   - I2V MOTION PROMPT PRINCIPLE (MANDATORY): Write ONLY concise camera movement, subject/object motion, and subtle lighting dynamics requested by the user, PRESERVING ActiveImage. STRICTLY OBEY user negative constraints (e.g. if user forbids business names, sentences, or text generation, do NOT mention business names, sentences, or on-screen text in `i2vMotionPrompt`).\n"
                         "   - Use `op`: `edit_shot` with `referenceImageUrl` set to the shot's `ActiveImage` when modifying an existing still image while keeping its layout/lighting/style/elements.\n"
                         "   - Use `op`: `update_shot` when generating a brand-new still image from scratch.\n"
                         "9. Respond ONLY with valid JSON. `reply`, `summary`, `changeSummary`, `preservedContext` must be real Thai explanations:\n"
