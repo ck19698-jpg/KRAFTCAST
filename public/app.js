@@ -1087,11 +1087,11 @@ function buildProdShotCard(s, idx) {
   if (s.videoUrl) {
     const v = el('video');
     v.controls = true; v.playsInline = true; v.preload = 'metadata';
-    if (s.imageUrl) v.poster = s.imageUrl;
+    if (s.imageUrl) v.poster = thumbUrlFor(s.imageUrl, active.ai_storyboard?.generatedAt || '');
     v.src = s.videoUrl + '?t=' + Date.now();
     media.append(v);
   } else if (s.imageUrl) {
-    const img = el('img'); img.src = s.imageUrl + '?t=' + Date.now(); img.alt = `Shot ${idx + 1}`;
+    const img = el('img'); img.loading = 'lazy'; img.src = thumbUrlFor(s.imageUrl, active.ai_storyboard?.generatedAt || ''); img.alt = `Shot ${idx + 1}`;
     media.append(img);
   } else {
     const emp = el('div', undefined, 'empty-frame');
