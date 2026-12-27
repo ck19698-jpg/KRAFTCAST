@@ -638,7 +638,9 @@ function renderDirectorStage(ws) {
           const item = el('div');
           item.style.cssText = 'margin-top:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:6px;font-size:11px;line-height:1.45';
           const cNames = (o.characterIds || []).map(cid => charById[cid] || cid).join(', ') || '—';
-          item.append(el('div', `#${Number(o.shotIndex) + 1} ${o.shotId || ''} · ตัวละคร: ${cNames}`));
+          const modeTag = o.op === 'edit_shot' ? 'EDIT จากภาพเดิม' : 'GEN ใหม่';
+          item.append(el('div', `#${Number(o.shotIndex) + 1} ${o.shotId || ''} [${modeTag}] · ตัวละคร: ${cNames}`));
+          if (o.op === 'edit_shot' && o.referenceImageUrl) item.append(el('div', `• ภาพต้นฉบับ: ${o.referenceImageUrl.split('/').pop()}`));
           if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
           if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
           if (o.imagePrompt) {
@@ -659,8 +661,11 @@ function renderDirectorStage(ws) {
               active = res;
               toast(`อนุมัติแก้ไข ${shotTags} แล้ว กำลังเข้าคิวเจนใหม่...`);
               renderWorkspace();
-              for (const sIdx of (res.regenerate_indices || [])) {
-                triggerImageGen('shot', sIdx);
+              const rItems = (res.regenerate_items && res.regenerate_items.length)
+                ? res.regenerate_items
+                : (res.regenerate_indices || []).map(sIdx => ({ shotIndex: sIdx, mode: 'generate' }));
+              for (const it of rItems) {
+                triggerImageGen('shot', it.shotIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
               }
             } catch (e) { toast(e.message, true); appBtn.disabled = false; appBtn.textContent = '✓ อนุมัติ & เจนใหม่'; }
           }, 'btn-green');
@@ -708,13 +713,15 @@ async function processImageGenQueue() {
   try {
     while (genQueue.length) {
       const item = genQueue.shift();
-      const { jobId, targetType, index, key } = item;
+      const { jobId, targetType, index, key, opts = {} } = item;
       genActive.set(key, Date.now());
       startGenTicker();
       refreshDirectorCardsOnly();
-      toast(`กำลังสร้างภาพ (${targetType} #${index + 1}) ด้วย MOSS-Image 5B...`);
+      toast(opts.mode === 'edit' ? `กำลังแก้ไขภาพ (${targetType} #${index + 1}) ด้วย Moss-Image-Edit...` : `กำลังสร้างภาพ (${targetType} #${index + 1}) ด้วย MOSS-Image 5B...`);
       try {
-        const payload = targetType === 'shot' ? { targetType: 'shot', shotIndex: index } : { targetType: 'character', charIndex: index };
+        const payload = targetType === 'shot'
+          ? { targetType: 'shot', shotIndex: index, ...(opts.mode ? { mode: opts.mode } : {}), ...(opts.referenceImageUrl ? { referenceImageUrl: opts.referenceImageUrl } : {}) }
+          : { targetType: 'character', charIndex: index };
         const updated = await api(`/api/jobs/${jobId}/generate-image`, payload);
         if (active && active.id === jobId) active = updated;
         toast(`สร้างภาพจริงสำเร็จ (${targetType} #${index + 1})`);
@@ -730,14 +737,14 @@ async function processImageGenQueue() {
   }
 }
 
-async function triggerImageGen(targetType, index) {
+async function triggerImageGen(targetType, index, opts = {}) {
   const jobId = active?.id;
   if (!jobId) return;
   const key = `${targetType}:${index}`;
   if (genActive.has(key) || genQueue.some(q => q.jobId === jobId && q.key === key)) {
     return toast(`${targetType} #${index + 1} กำลังทำหรืออยู่ในคิวแล้ว`);
   }
-  genQueue.push({ jobId, targetType, index, key });
+  genQueue.push({ jobId, targetType, index, key, opts });
   if (genQueueRunning || genActive.size > 0) {
     toast(`เพิ่ม ${targetType} #${index + 1} เข้าคิวแล้ว (ลำดับที่ ${genQueue.length})`);
     refreshDirectorCardsOnly();

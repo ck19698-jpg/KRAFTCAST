@@ -1150,11 +1150,26 @@ def generate_image_for_job(j, b):
         'num_inference_steps': int(b.get('steps', 20)),
         'guidance_scale': float(b.get('guidance_scale', 3.0)),
     }
+    gen_mode = str(b.get('mode') or ('edit' if b.get('referenceImageUrl') else 'generate')).strip().lower()
+    ref_url = ''
+    target_endpoint = endpoint
+    if target_type == 'shot' and gen_mode == 'edit':
+        ref_url = clean(b.get('referenceImageUrl') or item.get('imageUrl') or '', 500)
+        if not ref_url:
+            raise ValueError('Edit mode requires a referenceImageUrl')
+        ref_path = JOBS / j['id'] / Path(ref_url).name
+        if not ref_path.is_file():
+            raise FileNotFoundError(f'Reference image not found: {ref_path.name}')
+        body['reference_image_base64'] = base64.b64encode(ref_path.read_bytes()).decode('ascii')
+        body['reference_max_edge'] = int(b.get('reference_max_edge', 512))
+        if endpoint.rstrip('/').endswith('/generate'):
+            target_endpoint = endpoint.rstrip('/')[:-len('/generate')] + '/edit'
+
     hdrs = {}
     if img_cfg.get('apiKey'):
         hdrs['Authorization'] = f"Bearer {img_cfg['apiKey']}" if not img_cfg['apiKey'].lower().startswith('bearer ') else img_cfg['apiKey']
 
-    status, data = http_json(endpoint, payload=body, headers=hdrs, timeout=600)
+    status, data = http_json(target_endpoint, payload=body, headers=hdrs, timeout=600)
     if status >= 400:
         raise RuntimeError(f'Image Engine HTTP {status}')
 
@@ -1181,6 +1196,9 @@ def generate_image_for_job(j, b):
         vers.append({
             'version': next_ver,
             'imageUrl': new_url,
+            'mode': gen_mode,
+            'adapter': data.get('adapter') or ('chinoll/Moss-Image-Edit' if gen_mode == 'edit' else None),
+            'referenceImageUrl': ref_url or None,
             'prompt': final_prompt,
             'basePrompt': base_prompt,
             'characterIds': sel_char_ids,
@@ -1193,6 +1211,7 @@ def generate_image_for_job(j, b):
                 'steps': body['num_inference_steps'],
                 'guidance_scale': body['guidance_scale'],
                 'negative_prompt': neg_prompt,
+                'reference_max_edge': body.get('reference_max_edge') if gen_mode == 'edit' else None,
             },
             'createdAt': time.time(),
         })
@@ -2430,7 +2449,7 @@ class H(BaseHTTPRequestHandler):
                     if is_tgt:
                         shots_lines.append(
                             f"[TARGET Board #{bnum} | shotIndex={idx} | Script ID: {sid}] Title: {s.get('sceneTitle')} | Dur: {s.get('durationSec')}s | "
-                            f"Characters: {cnames} (ids={cids}) | VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
+                            f"ActiveImage: {s.get('imageUrl') or '(none)'} | Characters: {cnames} (ids={cids}) | VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
                             f"Current ImagePrompt: {s.get('imagePrompt')} | Current I2V: {s.get('i2vMotionPrompt')}"
                         )
                     else:
@@ -2603,8 +2622,11 @@ class H(BaseHTTPRequestHandler):
                         "5. CHARACTER IDS: For EVERY target shot that will show a person after the edit, include that visual character's `id` from Character Bible in `characterIds` (for both Shot 11 and Shot 12 when working alone). NEVER include `voice_only` characters.\n"
                         "6. Preserve original sceneTitle, durationSec, and dialogueOrAction unless explicitly asked to change them.\n"
                         "7. `imagePrompt` and `i2vMotionPrompt` MUST be 100% ENGLISH (never Thai).\n"
-                        "8. Respond ONLY with valid JSON. `reply`, `summary`, `changeSummary`, `preservedContext` must be real Thai explanations:\n"
-                        '{"reply":"<Thai>","proposal":{"summary":"<Thai>","ops":[{"op":"update_shot","shotIndex":10,"shotId":"SHOT 09","sceneTitle":"<orig>","dialogueOrAction":"<orig>","changeSummary":"<Thai>","preservedContext":"<Thai>","characterIds":["<visual_id>"],"imagePrompt":"<edited English prompt>","i2vMotionPrompt":"<English motion prompt>","regenerate":true}]}}\n'
+                        "8. MODE SELECTION (`edit_shot` vs `update_shot`):\n"
+                        "   - Use `op`: `edit_shot` with `referenceImageUrl` set to the shot's `ActiveImage` when the shot already has an ActiveImage AND the user wants to modify/adjust an existing image while keeping its layout/lighting/style/elements.\n"
+                        "   - Use `op`: `update_shot` when the shot has no image (`(none)`) or the user asks to generate a brand-new image from scratch.\n"
+                        "9. Respond ONLY with valid JSON. `reply`, `summary`, `changeSummary`, `preservedContext` must be real Thai explanations:\n"
+                        '{"reply":"<Thai>","proposal":{"summary":"<Thai>","ops":[{"op":"edit_shot","shotIndex":11,"shotId":"SHOT 10","referenceImageUrl":"/media/.../shot-12-v3.png","sceneTitle":"<orig>","dialogueOrAction":"<orig>","changeSummary":"<Thai>","preservedContext":"<Thai>","characterIds":["<visual_id>"],"imagePrompt":"<edited English prompt>","i2vMotionPrompt":"<English motion prompt>","regenerate":true}]}}\n'
                         "9. If the user is only asking a question without requesting edits, set 'proposal': null."
                     )
                     raw_reply, model_name = call_text_engine([
@@ -2617,9 +2639,17 @@ class H(BaseHTTPRequestHandler):
                     if isinstance(proposal, dict) and isinstance(proposal.get('ops'), list) and proposal['ops']:
                         vis_chars = [c for c in (sb.get('characters') or []) if c.get('id') and c.get('roleType') != 'voice_only']
                         wants_solo = any(k in msg.lower() for k in ('คนเดียว', 'ทำงานคนเดียว', 'private room', 'alone', 'solo'))
+                        wants_fresh = any(k in msg.lower() for k in ('สร้างใหม่ตั้งแต่ต้น', 'from scratch', 'brand new'))
+                        wants_edit = (not wants_fresh) and any(k in msg.lower() for k in ('แก้', 'เปลี่ยน', 'รักษา', 'edit', 'keep', 'preserve', 'modify', 'จากภาพเดิม'))
                         for _op in proposal['ops']:
                             if not isinstance(_op, dict):
                                 continue
+                            _sidx_tmp = int(_op.get('shotIndex', -1))
+                            _orig_tmp = shots_list[_sidx_tmp] if 0 <= _sidx_tmp < len(shots_list) else {}
+                            if _orig_tmp.get('imageUrl') and (_op.get('op') == 'edit_shot' or wants_edit):
+                                _op['op'] = 'edit_shot'
+                                if not _op.get('referenceImageUrl'):
+                                    _op['referenceImageUrl'] = _orig_tmp['imageUrl']
                             for _k in ('changeSummary', 'preservedContext'):
                                 if isinstance(_op.get(_k), str):
                                     _op[_k] = re.sub(r'^ภาษาไทย\s*:\s*', '', _op[_k]).strip()
@@ -2627,6 +2657,9 @@ class H(BaseHTTPRequestHandler):
                             _orig_s = shots_list[_sidx] if 0 <= _sidx < len(shots_list) else {}
                             _orig_p = (_orig_s.get('imagePrompt') or '').strip()
                             _new_p = (_op.get('imagePrompt') or '').strip()
+                            if re.search(r'[\u0E00-\u0E7F]', _new_p):
+                                # LLM slipped Thai into imagePrompt; fall back to clean English base + English edit terms
+                                _new_p = _orig_p or 'cinematic film still, 35mm lens, photorealistic' 
                             # Preserve key proper nouns / system names from original prompt (e.g. Zel4RT, L4ST-KRAFTERZ, Control Studio)
                             if _orig_p and _new_p:
                                 _missing_terms = [
@@ -2636,10 +2669,13 @@ class H(BaseHTTPRequestHandler):
                                 if _missing_terms:
                                     _op['imagePrompt'] = f"{_new_p}, featuring {', '.join(_missing_terms)}"
                                     _new_p = _op['imagePrompt']
-                            if wants_solo and _orig_p and _new_p == _orig_p:
-                                _solo_tag = 'inside a quiet private room with one person working alone at the desk'
-                                if 'private room' not in _new_p.lower() and 'working alone' not in _new_p.lower():
-                                    _op['imagePrompt'] = f"{_new_p}, {_solo_tag}"
+                            if wants_solo and _new_p:
+                                _low = _new_p.lower()
+                                _has_priv = any(k in _low for k in ('private room', 'private workspace', 'private office'))
+                                _has_solo = any(k in _low for k in ('alone', 'lone ', 'single person', 'one person', 'solo'))
+                                if not (_has_priv and _has_solo):
+                                    _op['imagePrompt'] = f"{_new_p}, inside a quiet private workspace room with only one lone person working alone at the desk"
+                                    _new_p = _op['imagePrompt']
                             if wants_solo and vis_chars:
                                 _cids = list(_op.get('characterIds') or [])
                                 _primary_id = vis_chars[0]['id']
@@ -2706,6 +2742,7 @@ class H(BaseHTTPRequestHandler):
 
             if action == 'apply-proposal':
                 regen_indices = []
+                regen_items = []
                 with LOCK:
                     j = load(job_id)
                     cidx = int(b.get('chatIndex', -1))
@@ -2718,12 +2755,13 @@ class H(BaseHTTPRequestHandler):
                     sb = j.get('ai_storyboard') or {}
                     shots = sb.get('shots') or []
                     for op in (prop.get('ops') or []):
-                        if op.get('op') != 'update_shot':
+                        if op.get('op') not in ('update_shot', 'edit_shot'):
                             continue
                         sidx = int(op.get('shotIndex', -1))
                         if not (0 <= sidx < len(shots)):
                             continue
                         sh = shots[sidx]
+                        prev_img_url = sh.get('imageUrl')
                         for fld in ('sceneTitle', 'dialogueOrAction', 'imagePrompt', 'i2vMotionPrompt', 'cameraAngle', 'cameraMovement'):
                             if isinstance(op.get(fld), str) and op[fld].strip():
                                 sh[fld] = op[fld].strip()
@@ -2732,10 +2770,17 @@ class H(BaseHTTPRequestHandler):
                             sh['characterIds'] = [cid for cid in op['characterIds'] if cid in valid_vis]
                         if op.get('regenerate', True):
                             regen_indices.append(sidx)
+                            is_edit = op.get('op') == 'edit_shot' and (op.get('referenceImageUrl') or prev_img_url)
+                            regen_items.append({
+                                'shotIndex': sidx,
+                                'mode': 'edit' if is_edit else 'generate',
+                                'referenceImageUrl': (op.get('referenceImageUrl') or prev_img_url) if is_edit else None,
+                            })
                     prop['status'] = 'approved'
                     prop['approvedAt'] = time.time()
                     save(j)
                 j['regenerate_indices'] = regen_indices
+                j['regenerate_items'] = regen_items
                 return self.respond(200, j)
 
             if action == 'cancel-proposal':
