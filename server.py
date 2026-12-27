@@ -357,6 +357,56 @@ def infer_stage(j):
         return 'MASTER'
     return 'DIRECTOR'
 
+def _resolve_director_targets(msg, shots_list):
+    """Separate target shot indices (to edit) from reference shot indices (read-only context)."""
+    text = str(msg or '')
+    ref_pattern = re.compile(
+        r'(?:อยู่(?:ใน)?ห้องเดียวกับ|อ้างอิง(?:จาก)?|เหมือน(?:กับ)?|ตาม(?:แบบ)?|คล้าย(?:กับ)?|โดยใช้ภาพ(?:จาก)?|same\s+(?:room|location|style)\s+as|based\s+on|referenc(?:e|ing)|like)\s*(?:shot|ช็อต|#)?\s*([0-9]+[A-Z]?(?:\s*[-–]\s*[0-9]+[A-Z]?)?)',
+        re.IGNORECASE
+    )
+    ref_spans = []
+    ref_tokens = []
+    for m in ref_pattern.finditer(text):
+        ref_spans.append(m.span())
+        ref_tokens.append(m.group(1))
+    # Remove ref spans to isolate target mentions
+    chars = list(text)
+    for a, b in ref_spans:
+        for i in range(a, b):
+            chars[i] = ' '
+    tgt_text = ''.join(chars)
+
+    def _tokens_to_indices(raw_txt):
+        out = []
+        # Match ranges like 11-12 or 11–12
+        for rm in re.finditer(r'(\d+)\s*[-–]\s*(\d+)', raw_txt):
+            a, b = int(rm.group(1)), int(rm.group(2))
+            for n in range(min(a, b), max(a, b) + 1):
+                if 1 <= n <= len(shots_list) and (n - 1) not in out:
+                    out.append(n - 1)
+        # Match explicit Script IDs with letter suffix (e.g. SHOT 06A, SHOT 10A)
+        for sm in re.finditer(r'\b(?:shot|ช็อต)\s+([0-9]+[A-Z])\b', raw_txt, re.IGNORECASE):
+            code = f"SHOT {sm.group(1).upper()}"
+            for idx, s in enumerate(shots_list):
+                if str(s.get('shotId') or '').upper().strip() == code and idx not in out:
+                    out.append(idx)
+        # Match board numbers (shot 12, ช็อต 12, #12) — Board #N is 1-based index on storyboard
+        for nm in re.finditer(r'(?:shot|ช็อต|#)\s*(\d+)\b', raw_txt, re.IGNORECASE):
+            n = int(nm.group(1))
+            if 1 <= n <= len(shots_list) and (n - 1) not in out:
+                out.append(n - 1)
+        if not out:
+            for nm in re.finditer(r'\b(\d+)\b', raw_txt):
+                n = int(nm.group(1))
+                if 1 <= n <= len(shots_list) and (n - 1) not in out:
+                    out.append(n - 1)
+        return out
+
+    ref_indices = _tokens_to_indices(' '.join(f'shot {t}' for t in ref_tokens))
+    target_indices = [i for i in _tokens_to_indices(tgt_text) if i not in ref_indices]
+    return target_indices, ref_indices
+
+
 def _hydrate_storyboard_context(j):
     sb = j.get('ai_storyboard')
     if not isinstance(sb, dict):
@@ -859,10 +909,11 @@ def extract_json_object(text):
     try:
         return json.loads(text)
     except json.JSONDecodeError:
-        m = re.search(r'\{[\s\S]*\}', text)
-        if not m:
+        idx = text.find('{')
+        if idx < 0:
             raise ValueError('Model did not return valid JSON')
-        return json.loads(m.group(0))
+        obj, _ = json.JSONDecoder().raw_decode(text, idx)
+        return obj
 
 def call_text_engine(messages, temperature=0.3, max_tokens=8000):
     engines = load_engines()
@@ -2476,18 +2527,23 @@ class H(BaseHTTPRequestHandler):
                     f"- [id={c.get('id')}] {c.get('name')} ({c.get('roleType', 'visual')}): {c.get('visualDescription', '')[:180]}"
                     for c in (sb.get('characters') or [])
                 ) or "(none)"
-                mentioned_nums = {int(x) for x in re.findall(r'\d+', msg)}
                 shots_list = sb.get('shots') or []
+                target_indices, ref_indices = _resolve_director_targets(msg, shots_list)
                 shots_lines = []
                 for idx, s in enumerate(shots_list):
                     bnum = idx + 1
                     sid = s.get('shotId') or f'SHOT {bnum:02d}'
-                    is_tgt = (bnum in mentioned_nums) or any(x in sid for x in re.findall(r'\d+[A-Z]?', msg.upper()))
                     cids = s.get('characterIds') or []
                     cnames = [char_name_map.get(cid, cid) for cid in cids]
-                    if is_tgt:
+                    if idx in target_indices:
+                        role_tag = 'TARGET (EDIT THIS SHOT)'
+                    elif idx in ref_indices:
+                        role_tag = 'REFERENCE ONLY (DO NOT EDIT - USE AS LOCATION/STYLE SOURCE)'
+                    else:
+                        role_tag = ''
+                    if role_tag:
                         shots_lines.append(
-                            f"[TARGET Board #{bnum} | shotIndex={idx} | Script ID: {sid}] Title: {s.get('sceneTitle')} | Dur: {s.get('durationSec')}s | "
+                            f"[{role_tag} | Board #{bnum} | shotIndex={idx} | Stable shotId=\"{sid}\"] Title: {s.get('sceneTitle')} | Dur: {s.get('durationSec')}s | "
                             f"ActiveImage: {s.get('imageUrl') or '(none)'} | Characters: {cnames} (ids={cids}) | VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
                             f"Current ImagePrompt: {s.get('imagePrompt')} | Current I2V: {s.get('i2vMotionPrompt')}"
                         )
@@ -2652,7 +2708,11 @@ class H(BaseHTTPRequestHandler):
                         f"{skill_ctx}\n\n"
                         "CRITICAL RULES:\n"
                         "1. Read the ACTUAL Board Shots (#1..N and Script ID), Master Script, Character Bible (with id and roleType), Visual DNA, and each target shot's Current ImagePrompt.\n"
-                        "2. Match board numbers accurately: Shot 11 = [Board #11 | shotIndex=10], Shot 12 = [Board #12 | shotIndex=11] (unless a Script ID like 'SHOT 06A' is explicitly named).\n"
+                        "2. TARGET vs REFERENCE RESOLUTION (CRITICAL):\n"
+                        "   - ONLY emit `ops` for shots marked `[TARGET (EDIT THIS SHOT)]`. NEVER emit `ops` for `[REFERENCE ONLY]` shots or any other shot.\n"
+                        "   - Copy `shotIndex` (0-based) and `shotId` (Stable shotId) VERBATIM from `[TARGET ...]`. Example: Board #12 has `shotIndex=11` and `shotId=\"SHOT 10\"`.\n"
+                        "   - When a `[REFERENCE ONLY]` shot is provided (e.g. 'same room as Shot 11'), read its setting/lighting/environment and apply that setting into the Target shot's `imagePrompt` while keeping the Target shot's own subject/tools/ActiveImage.\n"
+                        "   - Include `refShotIndex` and `refShotId` in the op when referencing another shot.\n"
                         "3. CONTEXT PRESERVATION + REQUESTED EDIT (BOTH MANDATORY):\n"
                         "   - Start from each shot's Current ImagePrompt as the BASE.\n"
                         "   - KEEP all shot-specific tools/systems/UI (e.g. Shot 11: Zel4RT and L4ST-KRAFTERZ creative tools interface; Shot 12: LastCoRE Control Studio, Model Gateway, Agent Runtime) AND keep cinematic style/lighting/lens tags.\n"
@@ -2735,10 +2795,43 @@ class H(BaseHTTPRequestHandler):
                             if not _pc or any(bad in _pc for bad in ('ไม่สามารถ', 'ขออภัย', 'ติดต่อผู้เชี่ยวชาญ')):
                                 _kept_txt = ', '.join(dict.fromkeys(_kept_terms)) if _kept_terms else (_orig_s.get('sceneTitle') or 'องค์ประกอบหลักของช็อต')
                                 _op['preservedContext'] = f"รักษา {_kept_txt}, สไตล์ภาพ Cinematic และ Visual DNA เดิม"
-                        if not reply or any(bad in reply for bad in ('คำอธิบายภาษาไทยสั้นๆ', '<Thai', 'ไม่สามารถเข้าถึง', 'ไม่สามารถแก้ไข', 'ขออภัย')):
-                            _parts = [f"#{int(o.get('shotIndex', 0))+1} ({o.get('shotId', '')}): {o.get('changeSummary')}" for o in proposal['ops'] if isinstance(o, dict)]
-                            reply = 'เตรียมข้อเสนอแก้ไขแล้ว (คงบริบทเดิมไว้ครบถ้วน): ' + ' | '.join(_parts)
-                        proposal['status'] = 'pending'
+                        # Validate Stable Shot ID and Target Lock (never allow LLM to redirect output to wrong shot)
+                        _mismatch_errs = []
+                        for _op in proposal['ops']:
+                            if not isinstance(_op, dict) or _op.get('op') not in ('update_shot', 'edit_shot'):
+                                continue
+                            _sidx = int(_op.get('shotIndex', -1))
+                            if not (0 <= _sidx < len(shots_list)):
+                                _mismatch_errs.append(f"shotIndex={_sidx} ไม่อยู่ใน Storyboard")
+                                continue
+                            _actual_sid = str(shots_list[_sidx].get('shotId') or '').strip()
+                            _op_sid = str(_op.get('shotId') or '').strip()
+                            if _op_sid.upper() != _actual_sid.upper():
+                                _mismatch_errs.append(f"Proposal ระบุ shotId='{_op_sid}' ไม่ตรงกับ Board #{_sidx+1} (Stable shotId='{_actual_sid}')")
+                            if target_indices and _sidx not in target_indices:
+                                _exp_desc = ', '.join(f"#{ti+1} ({shots_list[ti].get('shotId')})" for ti in target_indices)
+                                _mismatch_errs.append(f"Proposal ชี้ไปที่ #{_sidx+1} ({_actual_sid}) ซึ่งไม่ตรงกับ Target ที่สั่ง ({_exp_desc})")
+                            if ref_indices and _sidx in ref_indices:
+                                _mismatch_errs.append(f"Proposal พยายามแก้ไข Reference Shot #{_sidx+1} ({_actual_sid})")
+                            if target_indices and _sidx in target_indices:
+                                _op['expectedShotIndex'] = _sidx
+                                _op['expectedShotId'] = _actual_sid
+                                _op['targetBoardNumber'] = _sidx + 1
+                            if ref_indices and _op.get('refShotIndex') is None:
+                                _op['refShotIndex'] = ref_indices[0]
+                                _op['refShotId'] = shots_list[ref_indices[0]].get('shotId')
+                        if _mismatch_errs:
+                            proposal = None
+                            reply = '❌ ปฏิเสธข้อเสนออัตโนมัติ (Shot Target / Stable Shot ID Validation Failed): ' + '; '.join(_mismatch_errs)
+                        else:
+                            if target_indices:
+                                proposal['resolvedTargets'] = [{'boardNumber': ti + 1, 'shotIndex': ti, 'shotId': shots_list[ti].get('shotId')} for ti in target_indices]
+                            if ref_indices:
+                                proposal['resolvedReferences'] = [{'boardNumber': ri + 1, 'shotIndex': ri, 'shotId': shots_list[ri].get('shotId')} for ri in ref_indices]
+                            if not reply or any(bad in reply for bad in ('คำอธิบายภาษาไทยสั้นๆ', '<Thai', 'ไม่สามารถเข้าถึง', 'ไม่สามารถแก้ไข', 'ขออภัย')):
+                                _parts = [f"#{int(o.get('shotIndex', 0))+1} ({o.get('shotId', '')}): {o.get('changeSummary')}" for o in proposal['ops'] if isinstance(o, dict)]
+                                reply = 'เตรียมข้อเสนอแก้ไขแล้ว (คงบริบทเดิมไว้ครบถ้วน): ' + ' | '.join(_parts)
+                            proposal['status'] = 'pending'
                     else:
                         proposal = None
                     if loaded_skills:
@@ -2857,6 +2950,21 @@ class H(BaseHTTPRequestHandler):
                     sb = j.get('ai_storyboard') or {}
                     shots = sb.get('shots') or []
                     chars = sb.get('characters') or []
+                    # Pre-flight validation: verify Stable Shot ID & Target Lock before mutating any shot
+                    for op in (prop.get('ops') or []):
+                        if op.get('op') not in ('update_shot', 'edit_shot'):
+                            continue
+                        sidx = int(op.get('shotIndex', -1))
+                        if not (0 <= sidx < len(shots)):
+                            raise ValueError(f'Rejected: invalid shotIndex {sidx}')
+                        actual_sid = str(shots[sidx].get('shotId') or '').strip().upper()
+                        op_sid = str(op.get('shotId') or '').strip().upper()
+                        if op_sid != actual_sid:
+                            raise ValueError(f"Rejected: Stable Shot ID mismatch for #{sidx + 1} (got '{op.get('shotId')}', expected '{shots[sidx].get('shotId')}')")
+                        if op.get('expectedShotIndex') is not None and int(op['expectedShotIndex']) != sidx:
+                            raise ValueError(f"Rejected: shotIndex {sidx} does not match locked target {op['expectedShotIndex']}")
+                        if op.get('expectedShotId') and str(op['expectedShotId']).strip().upper() != actual_sid:
+                            raise ValueError(f"Rejected: shotId '{actual_sid}' does not match locked target '{op['expectedShotId']}'")
                     for op in (prop.get('ops') or []):
                         op_name = op.get('op')
                         if op_name in ('update_character_bible', 'update_character', 'edit_character'):

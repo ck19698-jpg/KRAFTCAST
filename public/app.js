@@ -658,8 +658,11 @@ function renderDirectorStage(ws) {
           } else {
             const cNames = (o.characterIds || []).map(cid => charById[cid] || cid).join(', ') || '—';
             const modeTag = o.op === 'edit_shot' ? 'EDIT จากภาพเดิม' : 'GEN ใหม่';
-            item.append(el('div', `#${Number(o.shotIndex) + 1} ${o.shotId || ''} [${modeTag}] · ตัวละคร: ${cNames}`));
-            if (o.op === 'edit_shot' && o.referenceImageUrl) item.append(el('div', `• ภาพต้นฉบับ: ${o.referenceImageUrl.split('/').pop()}`));
+            item.append(el('div', `Target: #${Number(o.shotIndex) + 1} (${o.shotId || ''}) [${modeTag}] · ตัวละคร: ${cNames}`));
+            if (o.refShotIndex !== undefined && o.refShotIndex !== null) {
+              item.append(el('div', `• Reference (อ้างอิง): #${Number(o.refShotIndex) + 1} (${o.refShotId || ''})`));
+            }
+            if (o.op === 'edit_shot' && o.referenceImageUrl) item.append(el('div', `• Input Image: ${o.referenceImageUrl.split('/').pop()} → Output: Shot #${Number(o.shotIndex) + 1}`));
             if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
             if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
             if (o.imagePrompt) {
