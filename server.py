@@ -490,6 +490,23 @@ def _ensure_shot_versions(j):
             s['imageVersions'] = vers
         elif s.get('imageUrl') and not s.get('activeVersion'):
             s['activeVersion'] = len(vers)
+        v_vers = s.get('videoVersions')
+        if not isinstance(v_vers, list):
+            v_vers = []
+            if s.get('videoUrl'):
+                v_vers.append({
+                    'version': 1,
+                    'videoUrl': s['videoUrl'],
+                    'prompt': s.get('i2vMotionPrompt', ''),
+                    'sourceImage': s.get('imageUrl'),
+                    'model': s.get('videoModel') or 'minimax-h3',
+                    'meta': s.get('videoMeta'),
+                    'createdAt': s.get('videoStartedAt') or gen_at,
+                })
+                s['activeVideoVersion'] = 1
+            s['videoVersions'] = v_vers
+        elif s.get('videoUrl') and not s.get('activeVideoVersion'):
+            s['activeVideoVersion'] = len(v_vers)
     return j
 
 def load(i):
@@ -1492,6 +1509,18 @@ def run_video_job(job_id, shot_idx, prompt_text, duration_sec):
             sh['videoError'] = None
             sh['videoModel'] = vid_cfg.get('model') or 'minimax-h3'
             sh['videoMeta'] = vmeta
+            vvers = sh.setdefault('videoVersions', [])
+            next_vv = max([int(v.get('version', 0)) for v in vvers] + [0]) + 1
+            vvers.append({
+                'version': next_vv,
+                'videoUrl': sh['videoUrl'],
+                'prompt': prompt_text,
+                'sourceImage': img_path.name,
+                'model': sh['videoModel'],
+                'meta': vmeta,
+                'createdAt': time.time(),
+            })
+            sh['activeVideoVersion'] = next_vv
             save(j)
     except Exception as e:
         err_msg = f"{type(e).__name__}: {str(e)[:240]}"
@@ -2572,7 +2601,8 @@ class H(BaseHTTPRequestHandler):
                     if role_tag:
                         shots_lines.append(
                             f"[{role_tag} | Board #{bnum} | shotIndex={idx} | Stable shotId=\"{sid}\"] Title: {s.get('sceneTitle')} | Dur: {s.get('durationSec')}s | "
-                            f"ActiveImage: {s.get('imageUrl') or '(none)'} | Characters: {cnames} (ids={cids}) | VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
+                            f"ActiveImage: {s.get('imageUrl') or '(none)'} | VideoStatus: {s.get('videoStatus') or 'idle'} | ActiveVideo: {s.get('videoUrl') or '(none)'} (v{s.get('activeVideoVersion') or 0}, total={len(s.get('videoVersions') or [])}) | "
+                            f"Characters: {cnames} (ids={cids}) | VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
                             f"Current ImagePrompt: {s.get('imagePrompt')} | Current I2V: {s.get('i2vMotionPrompt')}"
                         )
                     else:
@@ -2749,9 +2779,11 @@ class H(BaseHTTPRequestHandler):
                         "5. CHARACTER IDS: For EVERY target shot that will show a person after the edit, include that visual character's `id` from Character Bible in `characterIds` (for both Shot 11 and Shot 12 when working alone). NEVER include `voice_only` characters.\n"
                         "6. Preserve original sceneTitle, durationSec, and dialogueOrAction unless explicitly asked to change them.\n"
                         "7. `imagePrompt` and `i2vMotionPrompt` MUST be 100% ENGLISH (never Thai).\n"
-                        "8. MODE SELECTION (`edit_shot` vs `update_shot`):\n"
-                        "   - Use `op`: `edit_shot` with `referenceImageUrl` set to the shot's `ActiveImage` when the shot already has an ActiveImage AND the user wants to modify/adjust an existing image while keeping its layout/lighting/style/elements.\n"
-                        "   - Use `op`: `update_shot` when the shot has no image (`(none)`) or the user asks to generate a brand-new image from scratch.\n"
+                        "8. MODE SELECTION (`edit_motion_prompt` vs `edit_shot` vs `update_shot`):\n"
+                        "   - When ActiveView is PRODUCTION OR the user asks to adjust I2V motion / camera / video movement: use `op`: `edit_motion_prompt`, set `regenerate`: false, `regenerateVideo`: true, and keep `imagePrompt` unchanged.\n"
+                        "   - I2V MOTION PROMPT PRINCIPLE (MANDATORY): Focus strictly on camera motion, character/subject action, object motion, and lighting dynamics, PRESERVING the exact contents of ActiveImage. Do NOT invent new on-screen text, UI panels, or objects not present in the source image.\n"
+                        "   - Use `op`: `edit_shot` with `referenceImageUrl` set to the shot's `ActiveImage` when modifying an existing still image while keeping its layout/lighting/style/elements.\n"
+                        "   - Use `op`: `update_shot` when generating a brand-new still image from scratch.\n"
                         "9. Respond ONLY with valid JSON. `reply`, `summary`, `changeSummary`, `preservedContext` must be real Thai explanations:\n"
                         '{"reply":"<Thai>","proposal":{"summary":"<Thai>","ops":[{"op":"edit_shot","shotIndex":11,"shotId":"SHOT 10","referenceImageUrl":"/media/.../shot-12-v3.png","sceneTitle":"<orig>","dialogueOrAction":"<orig>","changeSummary":"<Thai>","preservedContext":"<Thai>","characterIds":["<visual_id>"],"imagePrompt":"<edited English prompt>","i2vMotionPrompt":"<English motion prompt>","regenerate":true}]}}\n'
                         "9. If the user is only asking a question without requesting edits, set 'proposal': null."
@@ -2768,12 +2800,17 @@ class H(BaseHTTPRequestHandler):
                         wants_solo = any(k in msg.lower() for k in ('คนเดียว', 'ทำงานคนเดียว', 'private room', 'alone', 'solo'))
                         wants_fresh = any(k in msg.lower() for k in ('สร้างใหม่ตั้งแต่ต้น', 'from scratch', 'brand new'))
                         wants_edit = (not wants_fresh) and any(k in msg.lower() for k in ('แก้', 'เปลี่ยน', 'รักษา', 'edit', 'keep', 'preserve', 'modify', 'จากภาพเดิม'))
+                        wants_motion = active_view == 'PRODUCTION' or any(k in msg.lower() for k in ('motion', 'i2v', 'วิดีโอ', 'คลิป', 'กล้องเคลื่อน', 'ขยับ', 'การเคลื่อนไหว'))
                         for _op in proposal['ops']:
                             if not isinstance(_op, dict):
                                 continue
                             _sidx_tmp = int(_op.get('shotIndex', -1))
                             _orig_tmp = shots_list[_sidx_tmp] if 0 <= _sidx_tmp < len(shots_list) else {}
-                            if _orig_tmp.get('imageUrl') and (_op.get('op') == 'edit_shot' or wants_edit):
+                            if wants_motion and _op.get('op') in ('update_shot', 'edit_shot', 'edit_motion_prompt'):
+                                _op['op'] = 'edit_motion_prompt'
+                                _op['regenerate'] = False
+                                _op['regenerateVideo'] = True
+                            elif _orig_tmp.get('imageUrl') and (_op.get('op') == 'edit_shot' or wants_edit):
                                 _op['op'] = 'edit_shot'
                                 if not _op.get('referenceImageUrl'):
                                     _op['referenceImageUrl'] = _orig_tmp['imageUrl']
@@ -2826,7 +2863,7 @@ class H(BaseHTTPRequestHandler):
                         # Validate Stable Shot ID and Target Lock (never allow LLM to redirect output to wrong shot)
                         _mismatch_errs = []
                         for _op in proposal['ops']:
-                            if not isinstance(_op, dict) or _op.get('op') not in ('update_shot', 'edit_shot'):
+                            if not isinstance(_op, dict) or _op.get('op') not in ('update_shot', 'edit_shot', 'edit_motion_prompt'):
                                 continue
                             _sidx = int(_op.get('shotIndex', -1))
                             if not (0 <= _sidx < len(shots_list)):
@@ -2885,6 +2922,24 @@ class H(BaseHTTPRequestHandler):
                     sb = j.get('ai_storyboard') or {}
                     ttype = str(b.get('targetType') or 'shot')
                     ver = int(b.get('version', 1))
+                    if ttype == 'video':
+                        shots = sb.get('shots') or []
+                        sidx = int(b.get('shotIndex', 0))
+                        if not (0 <= sidx < len(shots)):
+                            raise ValueError('Invalid shotIndex')
+                        item = shots[sidx]
+                        hit = next((v for v in (item.get('videoVersions') or []) if int(v.get('version', 0)) == ver), None)
+                        if not hit:
+                            raise ValueError(f'Video version {ver} not found')
+                        item['videoUrl'] = hit['videoUrl']
+                        item['activeVideoVersion'] = ver
+                        item['videoStatus'] = 'done'
+                        if hit.get('meta'):
+                            item['videoMeta'] = hit['meta']
+                        if hit.get('prompt'):
+                            item['i2vMotionPrompt'] = hit['prompt']
+                        save(j)
+                        return self.respond(200, j)
                     if ttype == 'character':
                         chars = sb.get('characters') or []
                         cidx = int(b.get('charIndex', 0))
@@ -2980,7 +3035,7 @@ class H(BaseHTTPRequestHandler):
                     chars = sb.get('characters') or []
                     # Pre-flight validation: verify Stable Shot ID & Target Lock before mutating any shot
                     for op in (prop.get('ops') or []):
-                        if op.get('op') not in ('update_shot', 'edit_shot'):
+                        if op.get('op') not in ('update_shot', 'edit_shot', 'edit_motion_prompt'):
                             continue
                         sidx = int(op.get('shotIndex', -1))
                         if not (0 <= sidx < len(shots)):
@@ -3035,7 +3090,12 @@ class H(BaseHTTPRequestHandler):
                         if isinstance(op.get('characterIds'), list):
                             valid_vis = {c.get('id') for c in chars if c.get('id') and c.get('roleType') != 'voice_only'}
                             sh['characterIds'] = [cid for cid in op['characterIds'] if cid in valid_vis]
-                        if op.get('regenerate', True):
+                        if op_name == 'edit_motion_prompt' or op.get('regenerateVideo'):
+                            regen_items.append({
+                                'targetType': 'video',
+                                'shotIndex': sidx,
+                            })
+                        elif op.get('regenerate', True):
                             regen_indices.append(sidx)
                             is_edit = op_name == 'edit_shot' and (op.get('referenceImageUrl') or prev_img_url)
                             regen_items.append({

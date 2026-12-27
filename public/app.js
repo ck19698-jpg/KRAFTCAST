@@ -294,7 +294,8 @@ function renderScriptStage(ws) {
   }
   panel.append(acts);
   wrap.append(panel);
-  ws.append(wrap);
+  layout.append(wrap, buildDirectorChatDrawer());
+  ws.append(layout);
 }
 
 /* ===== 02 CREATIVE DRAFT ===== */
@@ -470,6 +471,136 @@ function refreshDirectorCardsOnly() {
   });
 }
 
+function buildDirectorChatDrawer() {
+  const chat = el('aside', undefined, 'director-chat' + (chatCollapsed ? ' collapsed' : ''));
+  const chHead = el('div', undefined, 'chat-head');
+  const chTitle = el('span', 'AI Director Chat', 'chat-title');
+  const chToggle = btn(chatCollapsed ? '◀' : '▶', () => {}, 'btn-outline');
+  chHead.append(chTitle, chToggle);
+  attachAssistantControls(chat, chTitle, chToggle);
+  const chBody = el('div', undefined, 'chat-body');
+  const msgs = active.chat || [];
+  if (!msgs.length) {
+    chBody.append(el('div', 'ถามหรือสั่งปรับทิศทางภาพ มุมกล้อง หรือ Motion Prompt กับ AI Director ได้เลย เช่น "Shot 13 ปรับ Motion ให้กล้องแพนช้าๆ"', 'chat-msg director'));
+  } else {
+    msgs.forEach((m, mIdx) => {
+      const box = el('div', undefined, 'chat-msg ' + (m.role === 'user' ? 'user' : 'director'));
+      box.append(el('div', m.text));
+      if (m.proposal && m.proposal.ops?.length) {
+        const pBox = el('div', undefined, 'proposal-box');
+        const shotTags = m.proposal.ops.map(o => {
+          if (['update_character_bible', 'update_character', 'edit_character'].includes(o.op)) {
+            return `Character: ${o.characterName || o.characterId || 'Bible'}`;
+          }
+          return `#${Number(o.shotIndex) + 1}${o.shotId ? ' (' + o.shotId + ')' : ''}`;
+        }).join(', ');
+        pBox.append(el('div', `ข้อเสนอแก้ไข: ${shotTags}`, 'badge gold'));
+        const charById = Object.fromEntries((active.ai_storyboard?.characters || []).map(c => [c.id, c.name]));
+        m.proposal.ops.forEach(o => {
+          const item = el('div');
+          item.style.cssText = 'margin-top:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:6px;font-size:11px;line-height:1.45';
+          if (['update_character_bible', 'update_character', 'edit_character'].includes(o.op)) {
+            item.append(el('div', `Character Bible · ${o.characterName || o.characterId || ''} [EDIT/GEN]`));
+            if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
+            const desc = o.updatedDescription || o.visualDescription;
+            if (desc) {
+              const pr = el('div');
+              pr.style.cssText = 'margin-top:4px;opacity:.85';
+              pr.append(el('span', 'Visual (EN): '), el('code', desc));
+              item.append(pr);
+            }
+          } else if (o.op === 'edit_motion_prompt' || o.regenerateVideo) {
+            item.append(el('div', `Target: #${Number(o.shotIndex) + 1} (${o.shotId || ''}) [EDIT MOTION PROMPT]`));
+            if (o.refShotIndex !== undefined && o.refShotIndex !== null) {
+              item.append(el('div', `• Reference (อ้างอิง): #${Number(o.refShotIndex) + 1} (${o.refShotId || ''})`));
+            }
+            if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
+            if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
+            if (o.i2vMotionPrompt) {
+              const pr = el('div');
+              pr.style.cssText = 'margin-top:4px;opacity:.85';
+              pr.append(el('span', 'I2V Motion (EN): '), el('code', o.i2vMotionPrompt));
+              item.append(pr);
+            }
+          } else {
+            const cNames = (o.characterIds || []).map(cid => charById[cid] || cid).join(', ') || '—';
+            const modeTag = o.op === 'edit_shot' ? 'EDIT จากภาพเดิม' : 'GEN ใหม่';
+            item.append(el('div', `Target: #${Number(o.shotIndex) + 1} (${o.shotId || ''}) [${modeTag}] · ตัวละคร: ${cNames}`));
+            if (o.refShotIndex !== undefined && o.refShotIndex !== null) {
+              item.append(el('div', `• Reference (อ้างอิง): #${Number(o.refShotIndex) + 1} (${o.refShotId || ''})`));
+            }
+            if (o.op === 'edit_shot' && o.referenceImageUrl) item.append(el('div', `• Input Image: ${o.referenceImageUrl.split('/').pop()} → Output: Shot #${Number(o.shotIndex) + 1}`));
+            if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
+            if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
+            if (o.imagePrompt) {
+              const pr = el('div');
+              pr.style.cssText = 'margin-top:4px;opacity:.85';
+              pr.append(el('span', 'Prompt (EN): '), el('code', o.imagePrompt));
+              item.append(pr);
+            }
+          }
+          pBox.append(item);
+        });
+        if (m.proposal.status === 'pending') {
+          const pActs = el('div', undefined, 'stage-actions');
+          pActs.style.marginTop = '6px';
+          const appBtn = btn('✓ อนุมัติ & เจนใหม่', async () => {
+            setBtnLoading(appBtn, 'กำลังอนุมัติ...');
+            try {
+              const res = await api(`/api/jobs/${active.id}/apply-proposal`, { chatIndex: mIdx });
+              active = res;
+              toast(`อนุมัติแก้ไข ${shotTags} แล้ว กำลังเข้าคิว...`);
+              renderWorkspace();
+              const rItems = (res.regenerate_items && res.regenerate_items.length)
+                ? res.regenerate_items
+                : (res.regenerate_indices || []).map(sIdx => ({ targetType: 'shot', shotIndex: sIdx, mode: 'generate' }));
+              for (const it of rItems) {
+                if (it.targetType === 'video') {
+                  active = await api(`/api/jobs/${active.id}/generate-video`, { shotIndex: it.shotIndex });
+                  renderWorkspace();
+                  schedulePoll();
+                } else if (it.targetType === 'character') {
+                  triggerImageGen('character', it.charIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
+                } else {
+                  triggerImageGen('shot', it.shotIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
+                }
+              }
+            } catch (e) { toast(e.message, true); appBtn.disabled = false; appBtn.textContent = '✓ อนุมัติ & เจนใหม่'; }
+          }, 'btn-green');
+          const canBtn = btn('✕ ยกเลิก', async () => {
+            active = await api(`/api/jobs/${active.id}/cancel-proposal`, { chatIndex: mIdx });
+            toast('ยกเลิกข้อเสนอแล้ว');
+            renderWorkspace();
+          }, 'btn-outline');
+          pActs.append(appBtn, canBtn);
+          pBox.append(pActs);
+        } else {
+          pBox.append(el('span', m.proposal.status === 'approved' ? '✓ อนุมัติ & ส่งเจนแล้ว' : '✕ ยกเลิกแล้ว', 'badge ' + (m.proposal.status === 'approved' ? 'ok' : 'err')));
+        }
+        box.append(pBox);
+      }
+      chBody.append(box);
+    });
+  }
+  const chFoot = el('div', undefined, 'chat-foot');
+  const chInp = el('input'); chInp.placeholder = 'สั่ง AI Director...';
+  const chBtn = btn('ส่ง', async () => {
+    const txt = chInp.value.trim();
+    if (!txt || busy) return;
+    busy = true; chInp.disabled = true; setBtnLoading(chBtn, '...');
+    try {
+      await sendAssistantMessage(txt);
+      chInp.value = '';
+      renderWorkspace();
+    } catch (e) { toast(e.message, true); renderWorkspace(); }
+    finally { busy = false; }
+  }, 'btn-primary');
+  chInp.onkeydown = e => { if (e.key === 'Enter') chBtn.click(); };
+  chFoot.append(chInp, chBtn);
+  chat.append(chHead, chBody, chFoot);
+  return chat;
+}
+
 function renderDirectorStage(ws) {
   const layout = el('div', undefined, 'director-layout');
   const main = el('div', undefined, 'director-main');
@@ -617,117 +748,7 @@ function renderDirectorStage(ws) {
   main.append(grid);
   layout.append(main);
 
-  // Right Collapsible & Resizable AI Director Chat
-  const chat = el('aside', undefined, 'director-chat' + (chatCollapsed ? ' collapsed' : ''));
-  const chHead = el('div', undefined, 'chat-head');
-  const chTitle = el('span', 'AI Director Chat', 'chat-title');
-  const chToggle = btn(chatCollapsed ? '◀' : '▶', () => {}, 'btn-outline');
-  chHead.append(chTitle, chToggle);
-  attachAssistantControls(chat, chTitle, chToggle);
-  const chBody = el('div', undefined, 'chat-body');
-  const msgs = active.chat || [];
-  if (!msgs.length) {
-    chBody.append(el('div', 'ถามหรือสั่งปรับทิศทางภาพ มุมกล้อง หรือบทกับ AI Director ได้เลย เช่น "Shot 11–12 แก้ให้เป็นห้องส่วนตัวทำงานคนเดียว"', 'chat-msg director'));
-  } else {
-    msgs.forEach((m, mIdx) => {
-      const box = el('div', undefined, 'chat-msg ' + (m.role === 'user' ? 'user' : 'director'));
-      box.append(el('div', m.text));
-      if (m.proposal && m.proposal.ops?.length) {
-        const pBox = el('div', undefined, 'proposal-box');
-        const shotTags = m.proposal.ops.map(o => {
-          if (['update_character_bible', 'update_character', 'edit_character'].includes(o.op)) {
-            return `Character: ${o.characterName || o.characterId || 'Bible'}`;
-          }
-          return `#${Number(o.shotIndex) + 1}${o.shotId ? ' (' + o.shotId + ')' : ''}`;
-        }).join(', ');
-        pBox.append(el('div', `ข้อเสนอแก้ไข: ${shotTags}`, 'badge gold'));
-        const charById = Object.fromEntries((active.ai_storyboard?.characters || []).map(c => [c.id, c.name]));
-        m.proposal.ops.forEach(o => {
-          const item = el('div');
-          item.style.cssText = 'margin-top:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:6px;font-size:11px;line-height:1.45';
-          if (['update_character_bible', 'update_character', 'edit_character'].includes(o.op)) {
-            item.append(el('div', `Character Bible · ${o.characterName || o.characterId || ''} [EDIT/GEN]`));
-            if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
-            const desc = o.updatedDescription || o.visualDescription;
-            if (desc) {
-              const pr = el('div');
-              pr.style.cssText = 'margin-top:4px;opacity:.85';
-              pr.append(el('span', 'Visual (EN): '), el('code', desc));
-              item.append(pr);
-            }
-          } else {
-            const cNames = (o.characterIds || []).map(cid => charById[cid] || cid).join(', ') || '—';
-            const modeTag = o.op === 'edit_shot' ? 'EDIT จากภาพเดิม' : 'GEN ใหม่';
-            item.append(el('div', `Target: #${Number(o.shotIndex) + 1} (${o.shotId || ''}) [${modeTag}] · ตัวละคร: ${cNames}`));
-            if (o.refShotIndex !== undefined && o.refShotIndex !== null) {
-              item.append(el('div', `• Reference (อ้างอิง): #${Number(o.refShotIndex) + 1} (${o.refShotId || ''})`));
-            }
-            if (o.op === 'edit_shot' && o.referenceImageUrl) item.append(el('div', `• Input Image: ${o.referenceImageUrl.split('/').pop()} → Output: Shot #${Number(o.shotIndex) + 1}`));
-            if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
-            if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
-            if (o.imagePrompt) {
-              const pr = el('div');
-              pr.style.cssText = 'margin-top:4px;opacity:.85';
-              pr.append(el('span', 'Prompt (EN): '), el('code', o.imagePrompt));
-              item.append(pr);
-            }
-          }
-          pBox.append(item);
-        });
-        if (m.proposal.status === 'pending') {
-          const pActs = el('div', undefined, 'stage-actions');
-          pActs.style.marginTop = '6px';
-          const appBtn = btn('✓ อนุมัติ & เจนใหม่', async () => {
-            setBtnLoading(appBtn, 'กำลังอนุมัติ...');
-            try {
-              const res = await api(`/api/jobs/${active.id}/apply-proposal`, { chatIndex: mIdx });
-              active = res;
-              toast(`อนุมัติแก้ไข ${shotTags} แล้ว กำลังเข้าคิวเจนใหม่...`);
-              renderWorkspace();
-              const rItems = (res.regenerate_items && res.regenerate_items.length)
-                ? res.regenerate_items
-                : (res.regenerate_indices || []).map(sIdx => ({ targetType: 'shot', shotIndex: sIdx, mode: 'generate' }));
-              for (const it of rItems) {
-                if (it.targetType === 'character') {
-                  triggerImageGen('character', it.charIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
-                } else {
-                  triggerImageGen('shot', it.shotIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
-                }
-              }
-            } catch (e) { toast(e.message, true); appBtn.disabled = false; appBtn.textContent = '✓ อนุมัติ & เจนใหม่'; }
-          }, 'btn-green');
-          const canBtn = btn('✕ ยกเลิก', async () => {
-            active = await api(`/api/jobs/${active.id}/cancel-proposal`, { chatIndex: mIdx });
-            toast('ยกเลิกข้อเสนอแล้ว');
-            renderWorkspace();
-          }, 'btn-outline');
-          pActs.append(appBtn, canBtn);
-          pBox.append(pActs);
-        } else {
-          pBox.append(el('span', m.proposal.status === 'approved' ? '✓ อนุมัติ & ส่งเจนแล้ว' : '✕ ยกเลิกแล้ว', 'badge ' + (m.proposal.status === 'approved' ? 'ok' : 'err')));
-        }
-        box.append(pBox);
-      }
-      chBody.append(box);
-    });
-  }
-  const chFoot = el('div', undefined, 'chat-foot');
-  const chInp = el('input'); chInp.placeholder = 'สั่ง AI Director...';
-  const chBtn = btn('ส่ง', async () => {
-    const txt = chInp.value.trim();
-    if (!txt || busy) return;
-    busy = true; chInp.disabled = true; setBtnLoading(chBtn, '...');
-    try {
-      await sendAssistantMessage(txt);
-      chInp.value = '';
-      renderWorkspace();
-    } catch (e) { toast(e.message, true); renderWorkspace(); }
-    finally { busy = false; }
-  }, 'btn-primary');
-  chInp.onkeydown = e => { if (e.key === 'Enter') chBtn.click(); };
-  chFoot.append(chInp, chBtn);
-  chat.append(chHead, chBody, chFoot);
-  layout.append(chat);
+  layout.append(buildDirectorChatDrawer());
   ws.append(layout);
 }
 
@@ -1077,11 +1098,102 @@ function openShotModal(idx, shots) {
   $('#shotModal').style.display = 'flex';
 }
 
+function openProdVideoModal(idx, shots) {
+  const s = shots[idx];
+  const body = clear($('#shotModalBody'));
+  const head = el('div', undefined, 'modal-head');
+  head.append(el('h2', `Video Shot Editor · ${shotDisplayLabel(s, idx)} · ${s.durationSec || 3}s`), btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; }));
+  body.append(head);
+
+  // Source Keyframe Image + Duration badge
+  if (s.imageUrl) {
+    const img = el('img', undefined, 'modal-preview'); img.src = thumbUrlFor(s.imageUrl, active.ai_storyboard?.generatedAt || '');
+    body.append(img);
+  } else {
+    const emp = el('div', undefined, 'panel');
+    emp.append(el('div', 'NO KEYFRAME IMAGE · กรุณาสร้างภาพในแท็บ 03 Director ก่อน', 'badge err'));
+    body.append(emp);
+  }
+  const infoRow = el('div', undefined, 'stage-actions'); infoRow.style.marginTop = '8px';
+  infoRow.append(
+    el('span', `Source Image: ${s.imageUrl ? s.imageUrl.split('/').pop() : '—'}`, 'badge gold'),
+    el('span', `Duration: ${s.durationSec || 3}s`, 'badge'),
+    el('span', `Video Status: ${(s.videoStatus || 'idle').toUpperCase()}`, 'badge ' + (s.videoStatus === 'done' ? 'ok' : ''))
+  );
+  body.append(infoRow);
+
+  // Video Version History Strip (non-destructive)
+  const vvers = s.videoVersions || [];
+  if (vvers.length) {
+    const vh = el('div', `VIDEO VERSION HISTORY (${vvers.length}) · คลิกเพื่อสลับ Active Video`, 'badge gold');
+    vh.style.marginTop = '10px';
+    const vs = el('div', undefined, 'ver-strip');
+    vvers.forEach(v => {
+      const isAct = (s.activeVideoVersion === v.version) || (s.videoUrl === v.videoUrl);
+      const vc = el('div', undefined, 'ver-item' + (isAct ? ' active' : ''));
+      vc.style.padding = '8px';
+      const durTxt = v.meta?.duration ? `${v.meta.duration}s` : '';
+      vc.append(el('div', `v${v.version}${isAct ? ' · ACTIVE' : ''} ${durTxt}`, 'ver-lbl'));
+      vc.title = `v${v.version} | ${v.videoUrl.split('/').pop()} | ${v.prompt || ''}`;
+      vc.onclick = async () => {
+        active = await api(`/api/jobs/${active.id}/select-version`, { targetType: 'video', shotIndex: idx, version: v.version });
+        toast(`เปลี่ยน Active Video เป็น v${v.version} แล้ว`);
+        rebuildProdShotCard(idx, active.ai_storyboard.shots[idx]);
+        openProdVideoModal(idx, active.ai_storyboard.shots);
+      };
+      vs.append(vc);
+    });
+    body.append(vh, vs);
+  }
+
+  const fI2V = el('textarea');
+  fI2V.rows = 5;
+  fI2V.value = s.i2vMotionPrompt || '';
+  fI2V.placeholder = 'Describe camera, subject, object, and lighting motion while preserving source image...';
+  const fField = el('div', undefined, 'field'); fField.style.marginTop = '12px';
+  fField.append(el('label', 'I2V Motion Prompt (แบบเต็ม · บันทึกกลับไปยัง Storyboard เดิม)'), fI2V);
+  body.append(fField);
+
+  const acts = el('div', undefined, 'stage-actions'); acts.style.marginTop = '14px';
+  const saveOnlyBtn = btn('💾 บันทึกอย่างเดียว', async () => {
+    setBtnLoading(saveOnlyBtn, 'กำลังบันทึก...');
+    try {
+      s.i2vMotionPrompt = fI2V.value.trim();
+      const sb = active.ai_storyboard || { projectTitle: active.title, characters: [], shots };
+      sb.shots = shots;
+      active = await api(`/api/jobs/${active.id}/shots`, { characters: sb.characters, shots: sb.shots });
+      $('#shotModal').style.display = 'none';
+      toast(`บันทึก Motion Prompt Shot #${idx + 1} แล้ว`);
+      rebuildProdShotCard(idx, active.ai_storyboard.shots[idx]);
+    } catch (e) { toast(e.message, true); saveOnlyBtn.disabled = false; saveOnlyBtn.textContent = '💾 บันทึกอย่างเดียว'; }
+  }, 'btn-primary');
+
+  const saveGenBtn = btn('🎬 บันทึก & เจนวิดีโอใหม่ (I2V)', async () => {
+    setBtnLoading(saveGenBtn, 'กำลังบันทึก & ส่งเจน...');
+    try {
+      s.i2vMotionPrompt = fI2V.value.trim();
+      const sb = active.ai_storyboard || { projectTitle: active.title, characters: [], shots };
+      sb.shots = shots;
+      active = await api(`/api/jobs/${active.id}/shots`, { characters: sb.characters, shots: sb.shots });
+      active = await api(`/api/jobs/${active.id}/generate-video`, { shotIndex: idx });
+      $('#shotModal').style.display = 'none';
+      toast(`บันทึกและเริ่มเจนวิดีโอ Shot #${idx + 1} (${s.durationSec || 3}s) แล้ว`);
+      rebuildProdShotCard(idx, active.ai_storyboard.shots[idx]);
+      schedulePoll();
+    } catch (e) { toast(e.message, true); saveGenBtn.disabled = false; saveGenBtn.textContent = '🎬 บันทึก & เจนวิดีโอใหม่ (I2V)'; }
+  }, 'btn-green');
+  saveGenBtn.disabled = (s.videoStatus === 'generating') || !s.imageUrl;
+
+  acts.append(saveOnlyBtn, saveGenBtn);
+  body.append(acts);
+  $('#shotModal').style.display = 'flex';
+}
+
 function buildProdShotCard(s, idx) {
   const isVGen = s.videoStatus === 'generating';
   const card = el('div', undefined, 'shot-card' + (isVGen ? ' generating' : ''));
   card.dataset.prodShot = String(idx);
-  card.style.cursor = 'default';
+  card.style.cursor = 'pointer';
 
   const media = el('div', undefined, 'shot-media' + (active.portrait ? ' portrait' : ''));
   if (s.videoUrl) {
@@ -1089,6 +1201,7 @@ function buildProdShotCard(s, idx) {
     v.controls = true; v.playsInline = true; v.preload = 'metadata';
     if (s.imageUrl) v.poster = thumbUrlFor(s.imageUrl, active.ai_storyboard?.generatedAt || '');
     v.src = s.videoUrl + '?t=' + Date.now();
+    v.onclick = e => e.stopPropagation();
     media.append(v);
   } else if (s.imageUrl) {
     const img = el('img'); img.loading = 'lazy'; img.src = thumbUrlFor(s.imageUrl, active.ai_storyboard?.generatedAt || ''); img.alt = `Shot ${idx + 1}`;
@@ -1098,6 +1211,7 @@ function buildProdShotCard(s, idx) {
     emp.append(el('strong', 'NO KEYFRAME IMAGE'), el('span', 'กรุณาสร้างภาพในแท็บ 03 Director ก่อน', 'stage-sub'));
     media.append(emp);
   }
+  media.onclick = () => { if (!s.videoUrl) openProdVideoModal(idx, active.ai_storyboard.shots); };
 
   if (isVGen) {
     const ov = el('div', undefined, 'gen-overlay');
@@ -1126,7 +1240,12 @@ function buildProdShotCard(s, idx) {
   const pTxt = el('div', s.i2vMotionPrompt || s.dialogueOrAction || 'No I2V prompt', 'stage-sub');
   pTxt.style.display = '-webkit-box'; pTxt.style.webkitLineClamp = '2'; pTxt.style.webkitBoxOrient = 'vertical'; pTxt.style.overflow = 'hidden';
 
-  const gBtn = btn(isVGen ? 'กำลังสร้างวิดีโอ...' : (s.videoUrl ? '🔄 สร้างวิดีโอใหม่ (I2V)' : '🎬 สร้างวิดีโอ (I2V)'), async () => {
+  pTxt.title = 'คลิกเพื่อแก้ไข I2V Motion Prompt';
+  pTxt.onclick = () => openProdVideoModal(idx, active.ai_storyboard.shots);
+  meta.onclick = () => openProdVideoModal(idx, active.ai_storyboard.shots);
+  const btnRow = el('div', undefined, 'stage-actions');
+  const editBtn = btn('✏️ แก้ Motion', () => openProdVideoModal(idx, active.ai_storyboard.shots), 'btn-outline');
+  const gBtn = btn(isVGen ? 'กำลังสร้างวิดีโอ...' : (s.videoUrl ? '🔄 สร้างวิดีโอใหม่' : '🎬 สร้างวิดีโอ (I2V)'), async () => {
     try {
       const updated = await api(`/api/jobs/${active.id}/generate-video`, { shotIndex: idx });
       active = updated;
@@ -1136,7 +1255,8 @@ function buildProdShotCard(s, idx) {
     } catch (e) { toast(e.message, true); }
   }, s.videoUrl ? 'btn-outline' : 'btn-primary');
   gBtn.disabled = isVGen || !s.imageUrl;
-  foot.append(pTxt, gBtn);
+  btnRow.append(editBtn, gBtn);
+  foot.append(pTxt, btnRow);
   if (s.videoError) {
     const err = el('div', s.videoError, 'stage-sub'); err.style.color = '#ff9e80'; foot.append(err);
   }
@@ -1183,7 +1303,8 @@ function updateQueueBtn() {
 
 /* ===== 04 PRODUCTION (I2V VIDEO GENERATION + REMOTION RENDER RUNTIME) ===== */
 function renderProductionStage(ws) {
-  const wrap = el('div', undefined, 'stage-scroll');
+  const layout = el('div', undefined, 'director-layout');
+  const wrap = el('div', undefined, 'director-main');
   const head = el('div', undefined, 'stage-header');
   const left = el('div');
   left.append(
