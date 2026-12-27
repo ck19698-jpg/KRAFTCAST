@@ -1105,8 +1105,14 @@ function openProdVideoModal(idx, shots) {
   head.append(el('h2', `Video Shot Editor · ${shotDisplayLabel(s, idx)} · ${s.durationSec || 3}s`), btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; }));
   body.append(head);
 
-  // Source Keyframe Image + Duration badge
-  if (s.imageUrl) {
+  // Large Video Player (when video exists) or Source Keyframe Image
+  if (s.videoUrl) {
+    const vid = el('video', undefined, 'modal-preview');
+    vid.controls = true; vid.playsInline = true; vid.preload = 'metadata';
+    if (s.imageUrl) vid.poster = thumbUrlFor(s.imageUrl, active.ai_storyboard?.generatedAt || '');
+    vid.src = s.videoUrl + '?t=' + Date.now();
+    body.append(vid);
+  } else if (s.imageUrl) {
     const img = el('img', undefined, 'modal-preview'); img.src = thumbUrlFor(s.imageUrl, active.ai_storyboard?.generatedAt || '');
     body.append(img);
   } else {
