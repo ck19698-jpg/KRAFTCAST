@@ -1137,15 +1137,15 @@ def _load_pil_font(size, bold=False):
     from PIL import ImageFont
     candidates = (
         [
-            '/usr/share/fonts/truetype/noto/NotoLoopedThai-Bold.ttf',
             '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
             '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
+            '/usr/share/fonts/truetype/noto/NotoLoopedThai-Bold.ttf',
         ]
         if bold else
         [
-            '/usr/share/fonts/truetype/noto/NotoLoopedThai-Regular.ttf',
             '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
             '/System/Library/Fonts/Supplemental/Arial.ttf',
+            '/usr/share/fonts/truetype/noto/NotoLoopedThai-Regular.ttf',
         ]
     )
     for fp in candidates:
