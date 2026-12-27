@@ -2332,7 +2332,8 @@ class H(BaseHTTPRequestHandler):
                     save(j)
                     return self.respond(200, {'item': item, 'job': j})
 
-            if not 0 < n <= 524288:
+            max_body = 35 * 1024 * 1024 if path.endswith('/upload-image') else 524288
+            if not 0 < n <= max_body:
                 raise ValueError('Invalid request size')
             b = json.loads(self.rfile.read(n))
 
