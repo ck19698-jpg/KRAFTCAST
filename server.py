@@ -403,6 +403,23 @@ def _ensure_shot_versions(j):
         if 'roleType' not in c:
             nm = str(c.get('name') or '').lower()
             c['roleType'] = 'voice_only' if any(k in nm for k in ('narrator', 'voice', 'v.o', 'ผู้บรรยาย')) else 'visual'
+        c_vers = c.get('imageVersions')
+        if not isinstance(c_vers, list):
+            c_vers = []
+            if c.get('imageUrl') and c.get('roleType') != 'voice_only':
+                c_vers.append({
+                    'version': 1,
+                    'imageUrl': c['imageUrl'],
+                    'mode': 'generate',
+                    'prompt': c.get('visualDescription', ''),
+                    'model': model_def,
+                    'seed': c.get('seed'),
+                    'createdAt': c.get('generatedAt') or gen_at,
+                })
+                c['activeVersion'] = 1
+            c['imageVersions'] = c_vers
+        elif c.get('imageUrl') and not c.get('activeVersion'):
+            c['activeVersion'] = len(c_vers)
     _hydrate_storyboard_context(j)
     for idx, s in enumerate(sb.get('shots') or []):
         if not s.get('shotId'):
@@ -1095,8 +1112,9 @@ def generate_image_for_job(j, b):
         final_prompt = f"Character reference sheet, studio portrait, clean neutral background, {item.get('visualDescription', '')}"
         neg_prompt = 'blurry, deformed hands, distorted anatomy, text, watermark'
         w, h = 768, 768
-        fname = f'char-{idx + 1}.png'
-        next_ver = 1
+        c_vers = item.get('imageVersions') or []
+        next_ver = max([int(v.get('version', 0)) for v in c_vers] + [0]) + 1
+        fname = f'char-{idx + 1}.png' if next_ver == 1 and not (JOBS / j['id'] / f'char-{idx + 1}.png').is_file() else f'char-{idx + 1}-v{next_ver}.png'
     else:
         shots = sb.get('shots') or []
         if not (0 <= idx < len(shots)):
@@ -1133,7 +1151,7 @@ def generate_image_for_job(j, b):
             final_prompt = base_prompt
         neg_prompt = item.get('negativePrompt', 'motion blur, blurry, low quality')
         vers = item.get('imageVersions') or []
-        next_ver = len(vers) + 1
+        next_ver = max([int(v.get('version', 0)) for v in vers] + [0]) + 1
         fname = f'shot-{idx + 1}.png' if next_ver == 1 and not (JOBS / j['id'] / f'shot-{idx + 1}.png').is_file() else f'shot-{idx + 1}-v{next_ver}.png'
 
     if not final_prompt.strip():
@@ -1191,8 +1209,8 @@ def generate_image_for_job(j, b):
     item['imageUrl'] = new_url
     item['status'] = 'done'
     item['errorMsg'] = None
+    vers = item.setdefault('imageVersions', [])
     if target_type == 'shot':
-        vers = item.setdefault('imageVersions', [])
         vers.append({
             'version': next_ver,
             'imageUrl': new_url,
@@ -1215,7 +1233,25 @@ def generate_image_for_job(j, b):
             },
             'createdAt': time.time(),
         })
-        item['activeVersion'] = next_ver
+    else:
+        vers.append({
+            'version': next_ver,
+            'imageUrl': new_url,
+            'mode': 'generate',
+            'prompt': final_prompt,
+            'basePrompt': item.get('visualDescription', ''),
+            'model': body['model'],
+            'seed': seed_val,
+            'params': {
+                'width': w,
+                'height': h,
+                'steps': body['num_inference_steps'],
+                'guidance_scale': body['guidance_scale'],
+                'negative_prompt': neg_prompt,
+            },
+            'createdAt': time.time(),
+        })
+    item['activeVersion'] = next_ver
     save(j)
     return j
 
@@ -2351,7 +2387,7 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     return self.respond(201, newjob(b))
 
-            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|select-version|apply-proposal|cancel-proposal|generate-image|generate-video|generate-audio|vfx|stage|chat|timeline)', path)
+            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|select-version|upload-image|apply-proposal|cancel-proposal|generate-image|generate-video|generate-audio|vfx|stage|chat|timeline)', path)
             if not m:
                 return self.respond(404, {'error': 'Not found'})
             job_id, action = m[1], m[2]
@@ -2723,20 +2759,83 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     j = load(job_id)
                     sb = j.get('ai_storyboard') or {}
-                    shots = sb.get('shots') or []
-                    sidx = int(b.get('shotIndex', 0))
+                    ttype = str(b.get('targetType') or 'shot')
                     ver = int(b.get('version', 1))
-                    if not (0 <= sidx < len(shots)):
-                        raise ValueError('Invalid shotIndex')
-                    s = shots[sidx]
-                    hit = next((v for v in (s.get('imageVersions') or []) if int(v.get('version', 0)) == ver), None)
+                    if ttype == 'character':
+                        chars = sb.get('characters') or []
+                        cidx = int(b.get('charIndex', 0))
+                        if not (0 <= cidx < len(chars)):
+                            raise ValueError('Invalid charIndex')
+                        item = chars[cidx]
+                    else:
+                        shots = sb.get('shots') or []
+                        sidx = int(b.get('shotIndex', 0))
+                        if not (0 <= sidx < len(shots)):
+                            raise ValueError('Invalid shotIndex')
+                        item = shots[sidx]
+                    hit = next((v for v in (item.get('imageVersions') or []) if int(v.get('version', 0)) == ver), None)
                     if not hit:
                         raise ValueError(f'Version {ver} not found')
-                    s['imageUrl'] = hit['imageUrl']
-                    s['activeVersion'] = ver
-                    s['imagePrompt'] = hit.get('basePrompt') or hit.get('prompt') or s.get('imagePrompt', '')
-                    if 'characterIds' in hit:
-                        s['characterIds'] = list(hit.get('characterIds') or [])
+                    item['imageUrl'] = hit['imageUrl']
+                    item['activeVersion'] = ver
+                    if ttype != 'character':
+                        item['imagePrompt'] = hit.get('basePrompt') or hit.get('prompt') or item.get('imagePrompt', '')
+                        if 'characterIds' in hit:
+                            item['characterIds'] = list(hit.get('characterIds') or [])
+                    save(j)
+                return self.respond(200, j)
+
+            if action == 'upload-image':
+                ttype = str(b.get('targetType') or 'shot')
+                data_url = str(b.get('dataUrl') or '')
+                if not data_url:
+                    raise ValueError('Image dataUrl is required')
+                b64_part = data_url.split(',', 1)[1] if ',' in data_url else data_url
+                raw_bytes = base64.b64decode(b64_part)
+                if not raw_bytes or len(raw_bytes) > 25 * 1024 * 1024:
+                    raise ValueError('Invalid image size (max 25MB)')
+                orig_name = clean(b.get('filename') or 'upload.png', 120)
+                ext = Path(orig_name).suffix.lower()
+                if ext not in ('.png', '.jpg', '.jpeg', '.webp'):
+                    ext = '.png'
+                with LOCK:
+                    j = load(job_id)
+                    sb = j.get('ai_storyboard') or {}
+                    if ttype == 'character':
+                        chars = sb.get('characters') or []
+                        idx = int(b.get('charIndex', 0))
+                        if not (0 <= idx < len(chars)):
+                            raise ValueError('Invalid charIndex')
+                        item = chars[idx]
+                        prefix = f'char-{idx + 1}'
+                    else:
+                        shots = sb.get('shots') or []
+                        idx = int(b.get('shotIndex', 0))
+                        if not (0 <= idx < len(shots)):
+                            raise ValueError('Invalid shotIndex')
+                        item = shots[idx]
+                        prefix = f'shot-{idx + 1}'
+                    vers = item.setdefault('imageVersions', [])
+                    next_ver = max([int(v.get('version', 0)) for v in vers] + [0]) + 1
+                    fname = f'{prefix}{ext}' if next_ver == 1 and not (JOBS / j['id'] / f'{prefix}{ext}').is_file() else f'{prefix}-v{next_ver}{ext}'
+                    out_p = JOBS / j['id'] / fname
+                    out_p.write_bytes(raw_bytes)
+                    _ensure_thumb(out_p)
+                    new_url = f"/media/{j['id']}/{fname}"
+                    item['imageUrl'] = new_url
+                    item['status'] = 'done'
+                    item['errorMsg'] = None
+                    item['activeVersion'] = next_ver
+                    vers.append({
+                        'version': next_ver,
+                        'imageUrl': new_url,
+                        'mode': 'upload',
+                        'filename': orig_name,
+                        'prompt': item.get('visualDescription', '') if ttype == 'character' else item.get('imagePrompt', ''),
+                        'model': 'user-upload',
+                        'seed': None,
+                        'createdAt': time.time(),
+                    })
                     save(j)
                 return self.respond(200, j)
 

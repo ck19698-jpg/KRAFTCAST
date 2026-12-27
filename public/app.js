@@ -525,6 +525,9 @@ function renderDirectorStage(ws) {
       if (c.imageUrl && !isVo) {
         const img = el('img'); img.loading = 'lazy'; img.src = thumbUrlFor(c.imageUrl, Date.now()); img.alt = c.name;
         thumb.append(img);
+        const cVers = c.imageVersions || [];
+        const cActVer = c.activeVersion || cVers.length || 1;
+        thumb.append(el('span', cVers.length > 1 ? `v${cActVer} (${cVers.length})` : `v${cActVer}`, 'ver-badge'));
       } else {
         const emp = el('div', undefined, 'empty-frame');
         emp.append(el('strong', isVo ? 'VOICE OVER' : 'NO REF IMAGE'));
@@ -795,6 +798,28 @@ function openCharModal(idx, chars) {
     emp.append(el('div', 'EMPTY STATE · ยังไม่มีภาพ Reference ตัวละคร', 'badge err'));
     body.append(emp);
   }
+  const cVers = c.imageVersions || [];
+  if (cVers.length) {
+    const vHead = el('div', `CHARACTER VERSION HISTORY (${cVers.length}) · คลิกเพื่อสลับ Active Image`, 'badge gold');
+    vHead.style.marginTop = '10px';
+    const vStrip = el('div', undefined, 'ver-strip');
+    cVers.forEach(v => {
+      const isAct = (c.activeVersion === v.version) || (c.imageUrl === v.imageUrl);
+      const vCard = el('div', undefined, 'ver-item' + (isAct ? ' active' : ''));
+      const vim = el('img'); vim.loading = 'lazy'; vim.src = thumbUrlFor(v.imageUrl, v.createdAt || '');
+      const vLbl = el('div', `v${v.version}${v.mode === 'upload' ? ' · UP' : ''}${isAct ? ' · ACTIVE' : ''}`, 'ver-lbl');
+      vCard.title = `v${v.version} | ${v.mode || 'generate'} | Model: ${v.model || '-'}`;
+      vCard.append(vim, vLbl);
+      vCard.onclick = async () => {
+        active = await api(`/api/jobs/${active.id}/select-version`, { targetType: 'character', charIndex: idx, version: v.version });
+        toast(`เปลี่ยนภาพตัวละครเป็น v${v.version} แล้ว`);
+        renderWorkspace();
+        openCharModal(idx, active.ai_storyboard.characters);
+      };
+      vStrip.append(vCard);
+    });
+    body.append(vHead, vStrip);
+  }
 
   const fName = el('input'); fName.value = c.name || '';
   const fRole = el('select');
@@ -833,6 +858,28 @@ function openCharModal(idx, chars) {
       $('#shotModal').style.display = 'none';
       await triggerImageGen('character', idx);
     }, 'btn-green'));
+  }
+  if ((c.roleType || 'visual') !== 'voice_only') {
+    const upInp = document.createElement('input');
+    upInp.type = 'file'; upInp.accept = 'image/png,image/jpeg,image/webp'; upInp.style.display = 'none';
+    upInp.onchange = () => {
+      const file = upInp.files?.[0];
+      if (!file) return;
+      const fr = new FileReader();
+      fr.onload = async () => {
+        try {
+          active = await api(`/api/jobs/${active.id}/upload-image`, {
+            targetType: 'character', charIndex: idx, filename: file.name, dataUrl: fr.result,
+          });
+          toast(`อัปโหลดภาพตัวละคร (${file.name}) เป็นเวอร์ชันใหม่แล้ว`);
+          renderWorkspace();
+          openCharModal(idx, active.ai_storyboard.characters);
+        } catch (e) { toast(e.message, true); }
+      };
+      fr.readAsDataURL(file);
+    };
+    body.append(upInp);
+    acts.append(btn('📤 อัปโหลดรูป', () => upInp.click(), 'btn-outline'));
   }
   acts.append(btn('🗑 ลบตัวละคร', async () => {
     chars.splice(idx, 1);
@@ -951,6 +998,26 @@ function openShotModal(idx, shots) {
   });
 
   const acts = el('div', undefined, 'stage-actions'); acts.style.marginTop = '16px';
+  const sUpInp = document.createElement('input');
+  sUpInp.type = 'file'; sUpInp.accept = 'image/png,image/jpeg,image/webp'; sUpInp.style.display = 'none';
+  sUpInp.onchange = () => {
+    const file = sUpInp.files?.[0];
+    if (!file) return;
+    const fr = new FileReader();
+    fr.onload = async () => {
+      try {
+        active = await api(`/api/jobs/${active.id}/upload-image`, {
+          targetType: 'shot', shotIndex: idx, filename: file.name, dataUrl: fr.result,
+        });
+        toast(`อัปโหลดภาพ Shot #${idx + 1} (${file.name}) เป็นเวอร์ชันใหม่แล้ว`);
+        refreshDirectorCardsOnly();
+        openShotModal(idx, active.ai_storyboard.shots);
+      } catch (e) { toast(e.message, true); }
+    };
+    fr.readAsDataURL(file);
+  };
+  body.append(sUpInp);
+  acts.append(btn('📤 อัปโหลดรูป', () => sUpInp.click(), 'btn-outline'));
   acts.append(
     btn('💾 บันทึก Shot', async () => {
       Object.assign(s, {
