@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
-import base64, io, json, os, re, shutil, time, uuid, threading, subprocess, html, mimetypes, hashlib, zipfile
+import base64, io, json, os, re, sys, shutil, time, uuid, threading, subprocess, html, mimetypes, hashlib, zipfile
 
 mimetypes.add_type('application/wasm', '.wasm')
 mimetypes.add_type('application/javascript', '.js')
