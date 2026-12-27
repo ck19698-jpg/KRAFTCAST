@@ -1397,8 +1397,18 @@ def run_video_job(job_id, shot_idx, prompt_text, duration_sec):
     vid_cfg = engines['video']
     provider = vid_cfg.get('provider', 'unconfigured')
     endpoint = vid_cfg.get('endpoint', '').strip()
-    img_path = d / f'shot-{shot_idx + 1}.png'
-    out_mp4 = d / f'shot-{shot_idx + 1}.mp4'
+    active_img_url = str(shot.get('imageUrl') or '').split('?')[0]
+    img_path = (d / Path(active_img_url).name) if active_img_url else (d / f'shot-{shot_idx + 1}.png')
+    if not img_path.is_file():
+        img_path = d / f'shot-{shot_idx + 1}.png'
+    base_mp4 = d / f'shot-{shot_idx + 1}.mp4'
+    if not base_mp4.is_file():
+        out_mp4 = base_mp4
+    else:
+        v_num = 2
+        while (d / f'shot-{shot_idx + 1}-v{v_num}.mp4').is_file():
+            v_num += 1
+        out_mp4 = d / f'shot-{shot_idx + 1}-v{v_num}.mp4'
     prompt_file = d / f'shot-{shot_idx + 1}-i2v.txt'
     log_file = d / f'shot-{shot_idx + 1}-video.log'
 
@@ -1416,7 +1426,7 @@ def run_video_job(job_id, shot_idx, prompt_text, duration_sec):
             media_json = d / f'shot-{shot_idx + 1}-media.json'
             media_json.write_text(json.dumps({'version': 1, 'first': str(img_path)}, ensure_ascii=False), encoding='utf-8')
             w, h = (480, 832) if j.get('portrait') else (832, 480)
-            sec = max(2, min(5, int(duration_sec or 3)))
+            sec = max(2, min(30, int(round(float(duration_sec or shot.get('durationSec') or 5)))))
             cmd = [
                 str(cli_path), 'generate',
                 '--task', 'i2va',
@@ -1440,7 +1450,7 @@ def run_video_job(job_id, shot_idx, prompt_text, duration_sec):
                 'model': vid_cfg.get('model') or 'minimax-h3',
                 'prompt': prompt_text,
                 'image_base64': img_b64,
-                'seconds': int(duration_sec or 3),
+                'seconds': max(2, min(30, int(round(float(duration_sec or shot.get('durationSec') or 5))))),
             }, headers=hdrs, timeout=900)
             if st >= 400:
                 raise RuntimeError(f'Video HTTP {st}')
@@ -1457,13 +1467,31 @@ def run_video_job(job_id, shot_idx, prompt_text, duration_sec):
 
         if not out_mp4.is_file() or out_mp4.stat().st_size == 0:
             raise RuntimeError('Video file was not created')
+        vmeta = {'requestedSeconds': int(round(float(duration_sec or shot.get('durationSec') or 5))), 'sourceImage': img_path.name}
+        try:
+            pr = subprocess.run(
+                [FFPROBE_BIN, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_frames,duration', '-of', 'json', str(out_mp4)],
+                capture_output=True, text=True, timeout=15
+            )
+            if pr.returncode == 0:
+                st0 = (json.loads(pr.stdout).get('streams') or [{}])[0]
+                vmeta.update({
+                    'width': int(st0.get('width') or 0),
+                    'height': int(st0.get('height') or 0),
+                    'fps': st0.get('r_frame_rate'),
+                    'frames': int(st0.get('nb_frames') or 0),
+                    'duration': round(float(st0.get('duration') or 0), 3),
+                })
+        except Exception:
+            pass
         with LOCK:
             j = load(job_id)
             sh = j['ai_storyboard']['shots'][shot_idx]
-            sh['videoUrl'] = f"/media/{job_id}/shot-{shot_idx + 1}.mp4"
+            sh['videoUrl'] = f"/media/{job_id}/{out_mp4.name}"
             sh['videoStatus'] = 'done'
             sh['videoError'] = None
             sh['videoModel'] = vid_cfg.get('model') or 'minimax-h3'
+            sh['videoMeta'] = vmeta
             save(j)
     except Exception as e:
         err_msg = f"{type(e).__name__}: {str(e)[:240]}"
