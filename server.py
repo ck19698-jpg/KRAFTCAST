@@ -2300,6 +2300,29 @@ class H(BaseHTTPRequestHandler):
                 return self.respond(200, rows)
             if path == '/reference/cinetic.mp4':
                 return self.file(BASE / 'outputs/cinetic-pilot-20261201/L4ST-KRAFTERZ-CINETIC-PILOT.mp4')
+            m_files = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/files', path)
+            if m_files:
+                jid = m_files[1]
+                load(jid)
+                jdir = (JOBS / jid).resolve()
+                entries = []
+                if jdir.is_dir():
+                    for fp in sorted(jdir.iterdir(), key=lambda x: x.name):
+                        if fp.is_file():
+                            st = fp.stat()
+                            entries.append({
+                                'name': fp.name,
+                                'path': str(fp),
+                                'size': st.st_size,
+                                'mtime': st.st_mtime,
+                            })
+                return self.respond(200, {
+                    'jobId': jid,
+                    'projectFolder': str(jdir),
+                    'platform': sys.platform,
+                    'files': entries,
+                })
+
             m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})', path)
             if m:
                 return self.respond(200, load(m[1]))
@@ -2498,7 +2521,7 @@ class H(BaseHTTPRequestHandler):
                 with LOCK:
                     return self.respond(201, newjob(b))
 
-            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|select-version|upload-image|apply-proposal|cancel-proposal|generate-image|generate-video|generate-audio|vfx|stage|chat|timeline)', path)
+            m = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/(storyboard|render|assemble|approve|breakdown|shots|select-version|upload-image|reveal-file|apply-proposal|cancel-proposal|generate-image|generate-video|generate-audio|vfx|stage|chat|timeline)', path)
             if not m:
                 return self.respond(404, {'error': 'Not found'})
             job_id, action = m[1], m[2]
@@ -2963,6 +2986,49 @@ class H(BaseHTTPRequestHandler):
                             item['characterIds'] = list(hit.get('characterIds') or [])
                     save(j)
                 return self.respond(200, j)
+
+            if action == 'reveal-file':
+                j = load(job_id)
+                jdir = (JOBS / job_id).resolve()
+                sb = j.get('ai_storyboard') or {}
+                shots = sb.get('shots') or []
+                sidx = int(b.get('shotIndex', 0))
+                if not (0 <= sidx < len(shots)):
+                    raise ValueError('Invalid shotIndex')
+                sh = shots[sidx]
+                ver = b.get('version')
+                target_url = str(sh.get('videoUrl') or sh.get('imageUrl') or '').split('?')[0]
+                if ver is not None:
+                    hit = next((v for v in (sh.get('videoVersions') or []) if int(v.get('version', 0)) == int(ver)), None)
+                    if hit and hit.get('videoUrl'):
+                        target_url = str(hit['videoUrl']).split('?')[0]
+                fname = Path(target_url).name if target_url else ''
+                fpath = (jdir / fname).resolve() if fname else jdir
+                if fname and not str(fpath).startswith(str(jdir)):
+                    raise ValueError('Invalid file path')
+                exists = fpath.is_file() if fname else False
+                req_act = str(b.get('mode') or 'reveal')
+                client_ip = (self.headers.get('X-Forwarded-For') or self.client_address[0] or '').split(',')[0].strip()
+                is_local_mac = (sys.platform == 'darwin') and (client_ip in ('127.0.0.1', '::1', 'localhost'))
+                opened = False
+                if is_local_mac:
+                    if req_act == 'open_folder':
+                        subprocess.Popen(['open', str(jdir)])
+                        opened = True
+                    elif exists:
+                        subprocess.Popen(['open', '-R', str(fpath)])
+                        opened = True
+                return self.respond(200, {
+                    'ok': True,
+                    'openedInFinder': opened,
+                    'platform': sys.platform,
+                    'reason': None if opened else ('remote_server_no_finder_mount' if sys.platform != 'darwin' else 'file_missing'),
+                    'projectFolder': str(jdir),
+                    'filePath': str(fpath) if fname else str(jdir),
+                    'fileName': fname,
+                    'exists': exists,
+                    'sizeBytes': fpath.stat().st_size if exists else 0,
+                })
 
             if action == 'upload-image':
                 ttype = str(b.get('targetType') or 'shot')

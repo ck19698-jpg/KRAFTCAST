@@ -1190,8 +1190,59 @@ function openProdVideoModal(idx, shots) {
   }, 'btn-green');
   saveGenBtn.disabled = (s.videoStatus === 'generating') || !s.imageUrl;
 
+  const activeVerNum = s.activeVideoVersion || (vvers.find(v => v.videoUrl === s.videoUrl)?.version) || null;
+  const activeVidName = s.videoUrl ? s.videoUrl.split('?')[0].split('/').pop() : '';
+  const pathBox = el('div', undefined, 'panel');
+  pathBox.style.cssText = 'margin-top:12px;padding:10px 12px;font-size:12px';
+  const pathTitle = el('div', 'SOURCE FILE & PROJECT FOLDER (CoRE Server Storage)', 'badge gold');
+  const pathLine = el('div', `ไฟล์เวอร์ชันปัจจุบัน: ${activeVidName || '—'}`, 'stage-sub');
+  pathLine.style.marginTop = '6px';
+  const folderList = el('div');
+  folderList.style.cssText = 'display:none;margin-top:8px;max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:monospace;font-size:11px;background:rgba(0,0,0,.35)';
+
+  async function inspectOrReveal(mode) {
+    const res = await api(`/api/jobs/${active.id}/reveal-file`, { shotIndex: idx, version: activeVerNum, mode });
+    pathLine.textContent = `Path: ${res.filePath} (${res.exists ? (res.sizeBytes / 1024).toFixed(1) + ' KB' : 'missing'})`;
+    if (res.openedInFinder) {
+      toast(mode === 'open_folder' ? 'เปิด Project Folder ใน Finder แล้ว' : `เลือกไฟล์ ${res.fileName} ใน Finder แล้ว`);
+      return res;
+    }
+    const listing = await api(`/api/jobs/${active.id}/files`);
+    folderList.innerHTML = '';
+    folderList.style.display = 'block';
+    const hdr = el('div', `Folder: ${listing.projectFolder} (${listing.files.length} files · Remote ${listing.platform} — ไม่ได้ mount Finder)`);
+    hdr.style.cssText = 'color:#f5c451;margin-bottom:4px;font-weight:600';
+    folderList.append(hdr);
+    listing.files.forEach(f => {
+      const isTarget = f.name === res.fileName;
+      const row = el('div', `${isTarget ? '▶ ' : '  '}${f.name} (${(f.size / 1024).toFixed(1)} KB)`);
+      if (isTarget) row.style.cssText = 'color:#4ade80;font-weight:700;background:rgba(74,222,128,.12);padding:2px 4px;border-radius:4px';
+      folderList.append(row);
+    });
+    toast(mode === 'open_folder'
+      ? `แสดงโฟลเดอร์จริงบน CoRE Server (${listing.files.length} ไฟล์) — Finder บน Mac ยังไม่ได้ mount`
+      : `ระบุตำแหน่งไฟล์จริง ${res.fileName} บน CoRE Server แล้ว (Finder บน Mac ยังไม่ได้ mount)`);
+    return res;
+  }
+
+  const fileActs = el('div', undefined, 'stage-actions');
+  fileActs.style.marginTop = '8px';
+  fileActs.append(
+    btn('📂 Reveal Source File', () => inspectOrReveal('reveal').catch(e => toast(e.message, true)), 'btn-outline'),
+    btn('🗂 Open Project Folder', () => inspectOrReveal('open_folder').catch(e => toast(e.message, true)), 'btn-outline'),
+    btn('📋 Copy File Path', async () => {
+      try {
+        const res = await api(`/api/jobs/${active.id}/reveal-file`, { shotIndex: idx, version: activeVerNum, mode: 'copy' });
+        await navigator.clipboard.writeText(res.filePath);
+        pathLine.textContent = `Copied: ${res.filePath}`;
+        toast(`คัดลอก File Path แล้ว: ${res.filePath}`);
+      } catch (e) { toast(e.message, true); }
+    }, 'btn-outline')
+  );
+  pathBox.append(pathTitle, pathLine, fileActs, folderList);
+
   acts.append(saveOnlyBtn, saveGenBtn);
-  body.append(acts);
+  body.append(acts, pathBox);
   $('#shotModal').style.display = 'flex';
 }
 
