@@ -634,23 +634,40 @@ function renderDirectorStage(ws) {
       box.append(el('div', m.text));
       if (m.proposal && m.proposal.ops?.length) {
         const pBox = el('div', undefined, 'proposal-box');
-        const shotTags = m.proposal.ops.map(o => `#${Number(o.shotIndex) + 1}${o.shotId ? ' (' + o.shotId + ')' : ''}`).join(', ');
+        const shotTags = m.proposal.ops.map(o => {
+          if (['update_character_bible', 'update_character', 'edit_character'].includes(o.op)) {
+            return `Character: ${o.characterName || o.characterId || 'Bible'}`;
+          }
+          return `#${Number(o.shotIndex) + 1}${o.shotId ? ' (' + o.shotId + ')' : ''}`;
+        }).join(', ');
         pBox.append(el('div', `ข้อเสนอแก้ไข: ${shotTags}`, 'badge gold'));
         const charById = Object.fromEntries((active.ai_storyboard?.characters || []).map(c => [c.id, c.name]));
         m.proposal.ops.forEach(o => {
           const item = el('div');
           item.style.cssText = 'margin-top:6px;padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:6px;font-size:11px;line-height:1.45';
-          const cNames = (o.characterIds || []).map(cid => charById[cid] || cid).join(', ') || '—';
-          const modeTag = o.op === 'edit_shot' ? 'EDIT จากภาพเดิม' : 'GEN ใหม่';
-          item.append(el('div', `#${Number(o.shotIndex) + 1} ${o.shotId || ''} [${modeTag}] · ตัวละคร: ${cNames}`));
-          if (o.op === 'edit_shot' && o.referenceImageUrl) item.append(el('div', `• ภาพต้นฉบับ: ${o.referenceImageUrl.split('/').pop()}`));
-          if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
-          if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
-          if (o.imagePrompt) {
-            const pr = el('div');
-            pr.style.cssText = 'margin-top:4px;opacity:.85';
-            pr.append(el('span', 'Prompt (EN): '), el('code', o.imagePrompt));
-            item.append(pr);
+          if (['update_character_bible', 'update_character', 'edit_character'].includes(o.op)) {
+            item.append(el('div', `Character Bible · ${o.characterName || o.characterId || ''} [EDIT/GEN]`));
+            if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
+            const desc = o.updatedDescription || o.visualDescription;
+            if (desc) {
+              const pr = el('div');
+              pr.style.cssText = 'margin-top:4px;opacity:.85';
+              pr.append(el('span', 'Visual (EN): '), el('code', desc));
+              item.append(pr);
+            }
+          } else {
+            const cNames = (o.characterIds || []).map(cid => charById[cid] || cid).join(', ') || '—';
+            const modeTag = o.op === 'edit_shot' ? 'EDIT จากภาพเดิม' : 'GEN ใหม่';
+            item.append(el('div', `#${Number(o.shotIndex) + 1} ${o.shotId || ''} [${modeTag}] · ตัวละคร: ${cNames}`));
+            if (o.op === 'edit_shot' && o.referenceImageUrl) item.append(el('div', `• ภาพต้นฉบับ: ${o.referenceImageUrl.split('/').pop()}`));
+            if (o.changeSummary) item.append(el('div', `• เปลี่ยน: ${o.changeSummary}`));
+            if (o.preservedContext) item.append(el('div', `• รักษาไว้: ${o.preservedContext}`));
+            if (o.imagePrompt) {
+              const pr = el('div');
+              pr.style.cssText = 'margin-top:4px;opacity:.85';
+              pr.append(el('span', 'Prompt (EN): '), el('code', o.imagePrompt));
+              item.append(pr);
+            }
           }
           pBox.append(item);
         });
@@ -666,9 +683,13 @@ function renderDirectorStage(ws) {
               renderWorkspace();
               const rItems = (res.regenerate_items && res.regenerate_items.length)
                 ? res.regenerate_items
-                : (res.regenerate_indices || []).map(sIdx => ({ shotIndex: sIdx, mode: 'generate' }));
+                : (res.regenerate_indices || []).map(sIdx => ({ targetType: 'shot', shotIndex: sIdx, mode: 'generate' }));
               for (const it of rItems) {
-                triggerImageGen('shot', it.shotIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
+                if (it.targetType === 'character') {
+                  triggerImageGen('character', it.charIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
+                } else {
+                  triggerImageGen('shot', it.shotIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
+                }
               }
             } catch (e) { toast(e.message, true); appBtn.disabled = false; appBtn.textContent = '✓ อนุมัติ & เจนใหม่'; }
           }, 'btn-green');
@@ -724,7 +745,7 @@ async function processImageGenQueue() {
       try {
         const payload = targetType === 'shot'
           ? { targetType: 'shot', shotIndex: index, ...(opts.mode ? { mode: opts.mode } : {}), ...(opts.referenceImageUrl ? { referenceImageUrl: opts.referenceImageUrl } : {}) }
-          : { targetType: 'character', charIndex: index };
+          : { targetType: 'character', charIndex: index, ...(opts.mode ? { mode: opts.mode } : {}), ...(opts.referenceImageUrl ? { referenceImageUrl: opts.referenceImageUrl } : {}) };
         const updated = await api(`/api/jobs/${jobId}/generate-image`, payload);
         if (active && active.id === jobId) active = updated;
         toast(`สร้างภาพจริงสำเร็จ (${targetType} #${index + 1})`);

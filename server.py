@@ -1171,7 +1171,7 @@ def generate_image_for_job(j, b):
     gen_mode = str(b.get('mode') or ('edit' if b.get('referenceImageUrl') else 'generate')).strip().lower()
     ref_url = ''
     target_endpoint = endpoint
-    if target_type == 'shot' and gen_mode == 'edit':
+    if gen_mode == 'edit':
         ref_url = clean(b.get('referenceImageUrl') or item.get('imageUrl') or '', 500)
         if not ref_url:
             raise ValueError('Edit mode requires a referenceImageUrl')
@@ -1237,7 +1237,9 @@ def generate_image_for_job(j, b):
         vers.append({
             'version': next_ver,
             'imageUrl': new_url,
-            'mode': 'generate',
+            'mode': gen_mode,
+            'adapter': data.get('adapter') or ('chinoll/Moss-Image-Edit' if gen_mode == 'edit' else None),
+            'referenceImageUrl': ref_url or None,
             'prompt': final_prompt,
             'basePrompt': item.get('visualDescription', ''),
             'model': body['model'],
@@ -2853,8 +2855,37 @@ class H(BaseHTTPRequestHandler):
                         raise ValueError('Proposal already processed')
                     sb = j.get('ai_storyboard') or {}
                     shots = sb.get('shots') or []
+                    chars = sb.get('characters') or []
                     for op in (prop.get('ops') or []):
-                        if op.get('op') not in ('update_shot', 'edit_shot'):
+                        op_name = op.get('op')
+                        if op_name in ('update_character_bible', 'update_character', 'edit_character'):
+                            cidx = -1
+                            if op.get('charIndex') is not None:
+                                cidx = int(op.get('charIndex', -1))
+                            elif op.get('characterId'):
+                                cidx = next((i for i, c in enumerate(chars) if c.get('id') == op.get('characterId')), -1)
+                            elif op.get('characterName'):
+                                cname_l = str(op.get('characterName')).strip().lower()
+                                cidx = next((i for i, c in enumerate(chars) if str(c.get('name', '')).strip().lower() == cname_l), -1)
+                            if not (0 <= cidx < len(chars)):
+                                continue
+                            ch = chars[cidx]
+                            prev_c_img = ch.get('imageUrl')
+                            new_desc = op.get('updatedDescription') or op.get('visualDescription') or op.get('imagePrompt')
+                            if isinstance(new_desc, str) and new_desc.strip():
+                                ch['visualDescription'] = new_desc.strip()
+                            if isinstance(op.get('characterName'), str) and op['characterName'].strip():
+                                ch['name'] = op['characterName'].strip()
+                            if ch.get('roleType') != 'voice_only' and op.get('regenerate', True):
+                                is_c_edit = bool(op.get('referenceImageUrl') or prev_c_img)
+                                regen_items.append({
+                                    'targetType': 'character',
+                                    'charIndex': cidx,
+                                    'mode': 'edit' if is_c_edit else 'generate',
+                                    'referenceImageUrl': (op.get('referenceImageUrl') or prev_c_img) if is_c_edit else None,
+                                })
+                            continue
+                        if op_name not in ('update_shot', 'edit_shot'):
                             continue
                         sidx = int(op.get('shotIndex', -1))
                         if not (0 <= sidx < len(shots)):
@@ -2865,12 +2896,13 @@ class H(BaseHTTPRequestHandler):
                             if isinstance(op.get(fld), str) and op[fld].strip():
                                 sh[fld] = op[fld].strip()
                         if isinstance(op.get('characterIds'), list):
-                            valid_vis = {c.get('id') for c in (sb.get('characters') or []) if c.get('id') and c.get('roleType') != 'voice_only'}
+                            valid_vis = {c.get('id') for c in chars if c.get('id') and c.get('roleType') != 'voice_only'}
                             sh['characterIds'] = [cid for cid in op['characterIds'] if cid in valid_vis]
                         if op.get('regenerate', True):
                             regen_indices.append(sidx)
-                            is_edit = op.get('op') == 'edit_shot' and (op.get('referenceImageUrl') or prev_img_url)
+                            is_edit = op_name == 'edit_shot' and (op.get('referenceImageUrl') or prev_img_url)
                             regen_items.append({
+                                'targetType': 'shot',
                                 'shotIndex': sidx,
                                 'mode': 'edit' if is_edit else 'generate',
                                 'referenceImageUrl': (op.get('referenceImageUrl') or prev_img_url) if is_edit else None,
