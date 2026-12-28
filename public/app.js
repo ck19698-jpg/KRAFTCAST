@@ -2458,7 +2458,8 @@ function renderPostProductionStage(ws) {
   };
   stageZoomWrap.append(stageZoomSel);
 
-  stageCanvas.append(vid, baseImg, crossVid, layerVids.V2, layerVids.V3, layerVids.V4, layerImgs.V2, layerImgs.V3, layerImgs.V4, fadeOverlay, preloadVid, motionOverlay, tfBox);
+  const stageFrameGuide = el('div', undefined, 'lw-stage-frame-guide');
+  stageCanvas.append(vid, baseImg, crossVid, layerVids.V2, layerVids.V3, layerVids.V4, layerImgs.V2, layerImgs.V3, layerImgs.V4, fadeOverlay, preloadVid, motionOverlay, stageFrameGuide, tfBox);
   stage.append(stageCanvas, bufEl, stageModePill, tfResetBtn, stageZoomWrap);
   monitor.append(stage);
 

@@ -381,3 +381,7 @@ button{cursor:pointer}
 @keyframes trDip{0%,100%{opacity:0}50%{opacity:1}}
 .lw-clip.drop-tr-in{box-shadow:inset 6px 0 0 #22d3ee,0 0 0 1px #22d3ee}
 .lw-clip.drop-tr-out{box-shadow:inset -6px 0 0 #22d3ee,0 0 0 1px #22d3ee}
+
+.lw-stage-frame-guide{position:absolute;inset:0;pointer-events:none;z-index:6;display:none;border:2px solid rgba(255,255,255,.78);box-shadow:0 0 0 9999px rgba(0,0,0,.58)}
+.lw-stage-canvas.zoomed-out .lw-stage-frame-guide{display:block}
+.lw-stage-frame-guide::after{content:'พื้นที่จอจริง (Frame)';position:absolute;top:6px;left:8px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,.88);color:#0b0d12}
