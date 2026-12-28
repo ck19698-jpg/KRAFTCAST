@@ -3099,6 +3099,7 @@ class H(BaseHTTPRequestHandler):
                         "For creative advice without edits, return {\"reply\":\"...\",\"ops\":[]}."
                     )
                     parsed = None
+                    model_name = 'The CoRE Ai'
                     try:
                         raw_reply, model_name = call_text_engine([
                             {'role': 'system', 'content': sys_prompt},
