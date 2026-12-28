@@ -4549,7 +4549,7 @@ async function openMotionStudioModal(opts = {}) {
       }
 
       $('#shotModal').style.display = 'none';
-      viewStage = 'POST';
+      viewStage = 'POST_PRODUCTION';
       toast(`Render Motion (${rec.motionId}) สำเร็จและอัปเดต Timeline แล้ว`);
       renderWorkspace();
     } catch (e) {
