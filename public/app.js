@@ -1792,6 +1792,19 @@ function tlDuration(tl) {
   return Number(mx.toFixed(2));
 }
 
+function findFreeTrackForClip(tObj, preferredTr, startSec, endSec, excludeId, isAudio) {
+  const pool = isAudio ? ['A1', 'A2', 'A3', 'A4'] : ['V1', 'V2', 'V3', 'V4'];
+  const startIdx = Math.max(0, pool.indexOf(preferredTr));
+  const order = [...pool.slice(startIdx), ...pool.slice(0, startIdx).reverse()];
+  for (const tn of order) {
+    const clash = (tObj.tracks?.[tn] || []).some(x =>
+      x.id !== excludeId && !(x.endSec <= startSec + 0.02 || x.startSec >= endSec - 0.02)
+    );
+    if (!clash) return tn;
+  }
+  return preferredTr;
+}
+
 function findClipInTl(tl, id) {
   for (const [track, arr] of Object.entries(tl.tracks || {})) {
     const idx = (arr || []).findIndex(c => c.id === id);
@@ -2347,7 +2360,7 @@ function renderPostProductionStage(ws) {
       const prev = cloneTl(tl);
       const dur = Number(im.durationSec || 4);
       const st = Number(lwPlayhead.toFixed(2));
-      const tr = im.kind === 'audio' ? 'A2' : 'V2';
+      const tr = findFreeTrackForClip(tl, im.kind === 'audio' ? 'A2' : 'V2', st, st + dur, null, im.kind === 'audio');
       const cid = `clip-${tr.toLowerCase()}-${Date.now().toString(36)}`;
       tl.tracks[tr] = tl.tracks[tr] || [];
       tl.tracks[tr].push({
@@ -3683,6 +3696,7 @@ function renderPostProductionStage(ws) {
     head.append(lblTr, toggleBtn, trResizer);
 
     const lane = el('div', undefined, 'lw-track-lane');
+    lane.dataset.track = trName;
     lane.style.width = `${laneWidth}px`;
     lane.onclick = e => {
       if (e.target !== lane) return;
@@ -3711,9 +3725,11 @@ function renderPostProductionStage(ws) {
       const rect = lane.getBoundingClientRect();
       const dropSec = Math.max(0, Number(((e.clientX - rect.left) / lwPxPerSec).toFixed(2)));
       const dur = Math.max(0.5, Number(dm.durationSec || 4));
-      let targetTr = trName;
-      if (dm.kind === 'audio' && !isAudio) targetTr = 'A2';
-      if ((dm.kind === 'video' || dm.kind === 'image') && isAudio) targetTr = 'V2';
+      let prefTr = trName;
+      const dropIsAud = dm.kind === 'audio';
+      if (dropIsAud && !isAudio) prefTr = 'A2';
+      if (!dropIsAud && isAudio) prefTr = 'V2';
+      const targetTr = findFreeTrackForClip(tl, prefTr, dropSec, dropSec + dur, null, dropIsAud);
       const prev = cloneTl(tl);
       const cid = `clip-${targetTr.toLowerCase()}-${Date.now().toString(36)}`;
       tl.tracks[targetTr] = tl.tracks[targetTr] || [];
@@ -4091,9 +4107,13 @@ function renderPostProductionStage(ws) {
         }
         lwDragging = true;
         const startX = ev.clientX;
+        const startY = ev.clientY;
         const origStart = c.startSec;
         const origEnd = c.endSec;
         const snapPrev = cloneTl(tl);
+        const canCrossTrack = lwSelectedIds.size <= 1 && !c.linkedAudioId && !c.linkId;
+        const allowedTracks = isAudio ? LW_AUDIO_TRACKS : LW_VIDEO_TRACKS;
+        let hoverTrack = trName;
 
         // Snapshot all clips being moved (selected + their linked partners)
         const moveGroup = new Map();
@@ -4106,47 +4126,75 @@ function renderPostProductionStage(ws) {
         [...lwSelectedIds].forEach(id => addMoveItem(findClipInTl(tl, id)?.clip));
         addMoveItem(c);
 
-        // Neighbor collision bounds & snap targets on same track (when moving single/non-forward)
-        const othersOnLane = (tl.tracks[trName] || []).filter(o => !moveGroup.has(o.id));
-        const minAllowDt = lwSnap && moveGroup.size <= 2
-          ? Math.max(-origStart, ...othersOnLane.filter(o => o.endSec <= origStart + 0.02).map(o => o.endSec - origStart))
-          : -Math.min(...[...moveGroup.values()].map(m => m.origS));
-        const maxAllowDt = lwSnap && moveGroup.size <= 2
-          ? Math.min(9999, ...othersOnLane.filter(o => o.startSec >= origEnd - 0.02).map(o => o.startSec - origEnd))
-          : 9999;
-
         const snapEdges = [0, lwPlayhead];
-        othersOnLane.forEach(o => { snapEdges.push(o.startSec, o.endSec); });
+        Object.values(tl.tracks).forEach(arr => (arr || []).forEach(o => {
+          if (!moveGroup.has(o.id)) { snapEdges.push(o.startSec, o.endSec); }
+        }));
 
         let moved = false;
         const onMove = mv => {
           const dx = mv.clientX - startX;
-          if (Math.abs(dx) > 4) moved = true;
+          const dy = mv.clientY - startY;
+          if (Math.abs(dx) > 4 || (canCrossTrack && Math.abs(dy) > 10)) moved = true;
           if (!moved) return;
           let dt = Number((dx / lwPxPerSec).toFixed(2));
           if (lwSnap) {
             const thresh = 10 / lwPxPerSec;
-            const dur = origEnd - origStart;
             for (const edge of snapEdges) {
               if (Math.abs((origStart + dt) - edge) < thresh) { dt = edge - origStart; break; }
               if (Math.abs((origEnd + dt) - edge) < thresh) { dt = edge - origEnd; break; }
             }
-            dt = Math.max(minAllowDt, Math.min(maxAllowDt, dt));
-          } else {
-            dt = Math.max(-Math.min(...[...moveGroup.values()].map(m => m.origS)), dt);
           }
-          dt = Number(dt.toFixed(2));
+          const minZero = -Math.min(...[...moveGroup.values()].map(m => m.origS));
+          dt = Number(Math.max(minZero, dt).toFixed(2));
           moveGroup.forEach(({ item, origS, origE }) => {
             item.startSec = Number((origS + dt).toFixed(2));
             item.endSec = Number((origE + dt).toFixed(2));
           });
           box.style.left = `${c.startSec * lwPxPerSec}px`;
+
+          if (canCrossTrack) {
+            const lanes = [...tracksBox.querySelectorAll('.lw-track-lane')];
+            lanes.forEach(l => l.classList.remove('drop-hover'));
+            const hitLane = lanes.find(l => {
+              const r = l.getBoundingClientRect();
+              return mv.clientY >= r.top && mv.clientY <= r.bottom && allowedTracks.includes(l.dataset.track);
+            });
+            if (hitLane) {
+              hoverTrack = hitLane.dataset.track;
+              hitLane.classList.add('drop-hover');
+            }
+          }
         };
         const onUp = async () => {
           lwDragging = false;
+          tracksBox.querySelectorAll('.lw-track-lane').forEach(l => l.classList.remove('drop-hover'));
           window.removeEventListener('mousemove', onMove);
           window.removeEventListener('mouseup', onUp);
-          if (moved) await commitLightweightTimeline(tl, true, snapPrev);
+          if (moved) {
+            if (canCrossTrack) {
+              const finalTr = findFreeTrackForClip(tl, hoverTrack, c.startSec, c.endSec, c.id, isAudio);
+              if (finalTr !== trName) {
+                tl.tracks[trName] = (tl.tracks[trName] || []).filter(x => x.id !== c.id);
+                tl.tracks[finalTr] = tl.tracks[finalTr] || [];
+                tl.tracks[finalTr].push(c);
+                toast(`วาง ${c.title} บน ${finalTr} (ไม่ชนคลิปอื่น)`);
+              }
+            } else {
+              moveGroup.forEach(({ item }) => {
+                const hit = findClipInTl(tl, item.id);
+                if (!hit) return;
+                const itemIsAud = LW_AUDIO_TRACKS.includes(hit.track);
+                const freeTr = findFreeTrackForClip(tl, hit.track, item.startSec, item.endSec, item.id, itemIsAud);
+                if (freeTr !== hit.track && !item.linkedAudioId && !item.linkId) {
+                  tl.tracks[hit.track] = (tl.tracks[hit.track] || []).filter(x => x.id !== item.id);
+                  tl.tracks[freeTr] = tl.tracks[freeTr] || [];
+                  tl.tracks[freeTr].push(item);
+                }
+              });
+            }
+            await commitLightweightTimeline(tl, true, snapPrev);
+          }
           renderWorkspace();
         };
         window.addEventListener('mousemove', onMove);
