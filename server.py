@@ -3065,7 +3065,7 @@ class H(BaseHTTPRequestHandler):
                         found_refs = [all_refs[rid.upper()] for rid in ref_hits if rid.upper() in all_refs]
                         if found_refs:
                             ref_ctx = "\nMatched Motion References:\n" + "\n".join(
-                                f"- {r['id']} ({r.get('slug')}) [{r.get('category')}]: {(r.get('prompt') or '')[:600]}"
+                                f"- {r['id']} ({r.get('slug')}) [{r.get('category')}]: {(r.get('prompt') or '')[:260]}"
                                 for r in found_refs[:3]
                             )
                     tl_ctx = (
@@ -3093,7 +3093,7 @@ class H(BaseHTTPRequestHandler):
                         '- {"op":"add_clip_fade","clipIndex":0,"side":"in|out","type":"fade_in|fade_out|fade_white_in|fade_white_out","duration":0.5}\n'
                         '- {"op":"place_imported_media","file":"<filename from Imported Media Bin>","track":"A2|A3|V2|V3","startSec":0,"volume":1.0}\n'
                         '- {"op":"generate_audio","prompt":"<English sound prompt e.g. a crisp whoosh for a motion transition>","category":"sfx|bgm_loop|foley|ambience","track":"A2","startSec":0,"durationSec":0,"volume":1.0}\n'
-                        '- {"op":"render_motion","mode":"full_scene|overlay","preset":"opening_intro|character_intro|chapter_break|tech_explainer|infographic|ending_logo|animated_typography|lower_third|hud|screen_graphics|logo_vfx","track":"V1|V2|V3|V4","insertAtStart":true,"startSec":0,"durationSec":5,"title":"<main title>","subtitle":"<subtitle>","accentColor":"#38BDF8","secondaryColor":"#C0C8D4","refId":"OP-0061","sourceCode":"<optional full Remotion TSX>"} — ALWAYS use render_motion (NEVER add_motion_layer) when asked to create Motion Graphics, Full Scene, Opening Intro, Remotion, or Motion Reference OP-xxxx. For Full Scene inserted before Shot 01, set mode="full_scene", track="V1", insertAtStart=true (backend + timeline will shift existing V1 and A1-A4 clips forward cleanly to preserve sync).'
+                        '- {"op":"render_motion","mode":"full_scene|overlay","preset":"opening_intro|character_intro|chapter_break|tech_explainer|infographic|ending_logo|animated_typography|lower_third|hud|screen_graphics|logo_vfx","track":"V1|V2|V3|V4","insertAtStart":true,"startSec":0,"durationSec":5,"title":"<main title>","subtitle":"<subtitle>","accentColor":"#38BDF8","secondaryColor":"#C0C8D4","refId":"OP-0061","sourceCode":""} — ALWAYS use render_motion (NEVER add_motion_layer) when asked to create Motion Graphics, Full Scene, Opening Intro, Remotion, or Motion Reference OP-xxxx. For Full Scene inserted before Shot 01, set mode="full_scene", track="V1", insertAtStart=true (backend + timeline will shift existing V1 and A1-A4 clips forward cleanly to preserve sync).'
                         '\n- {"op":"add_motion_layer","track":"V2|V3|V4","title":"<text>","preset":"title-card|lower-third|cyan-grid|brand-reveal","startSec":0,"durationSec":4,"remotionCode":"<optional TSX>"}'
                         '\n- {"op":"undo"} / {"op":"redo"}\n'
                         "For creative advice without edits, return {\"reply\":\"...\",\"ops\":[]}."
@@ -3104,7 +3104,7 @@ class H(BaseHTTPRequestHandler):
                         raw_reply, model_name = call_text_engine([
                             {'role': 'system', 'content': sys_prompt},
                             {'role': 'user', 'content': f"{ctx}\n\n{tl_ctx}\n\nUser: {msg}"},
-                        ], temperature=0.25, max_tokens=1400)
+                        ], temperature=0.2, max_tokens=700)
                         parsed = extract_json_object(raw_reply)
                         reply = (parsed or {}).get('reply') or raw_reply
                     except Exception as llm_err:
