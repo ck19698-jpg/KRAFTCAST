@@ -1899,6 +1899,45 @@ function applyTimelineOps(tl, ops) {
         if (a) a.volume = vol;
         changed = true;
       }
+    } else if (kind === 'place_rendered_motion' && op.motion) {
+      const rec = op.motion;
+      const tr = LW_VIDEO_TRACKS.includes(op.track) ? op.track : (rec.mode === 'full_scene' ? 'V1' : 'V2');
+      const dur = Math.max(0.5, Number(rec.durationSec || 5));
+      const insertStart = (tr === 'V1' && op.insertAtStart);
+      if (insertStart) {
+        [...LW_VIDEO_TRACKS, ...LW_AUDIO_TRACKS].forEach(tName => {
+          (tl.tracks[tName] || []).forEach(c => {
+            c.startSec = Number(((c.startSec || 0) + dur).toFixed(2));
+            c.endSec = Number(((c.endSec || dur) + dur).toFixed(2));
+          });
+        });
+      }
+      const st = insertStart ? 0 : Math.max(0, Number(op.startSec ?? lwPlayhead));
+      const cid = `clip-mot-${Date.now().toString(36)}`;
+      tl.tracks[tr] = tl.tracks[tr] || [];
+      tl.tracks[tr].push({
+        id: cid,
+        kind: 'video',
+        title: `${rec.preset}: ${rec.title}`,
+        file: rec.file,
+        mediaUrl: rec.mediaUrl,
+        thumbUrl: rec.thumbUrl || '',
+        motionId: rec.motionId,
+        motionMode: rec.mode,
+        preset: rec.preset,
+        startSec: Number(st.toFixed(2)),
+        endSec: Number((st + dur).toFixed(2)),
+        sourceIn: 0,
+        sourceOut: dur,
+        maxDur: dur,
+        volume: 1.0,
+        muted: false,
+        enabled: true,
+      });
+      lwSelectedId = cid;
+      lwSelectedIds = new Set([cid]);
+      if (insertStart) lwPlayhead = 0;
+      changed = true;
     } else if (kind === 'add_motion_layer') {
       const tr = LW_VIDEO_TRACKS.includes(op.track) ? op.track : 'V2';
       const start = Math.max(0, Number(op.startSec ?? lwPlayhead));

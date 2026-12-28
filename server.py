@@ -3056,11 +3056,22 @@ class H(BaseHTTPRequestHandler):
                             aud_summary.append(f"{atr}: {ac.get('title')} ({ac.get('startSec', 0):.1f}..{ac.get('endSec', 0):.1f}s, vol={ac.get('volume', 1.0)})")
                     motion_cnt = sum(len(tracks.get(t) or []) for t in ('V2', 'V3', 'V4'))
                     skill_ctx, loaded_skills = load_openmontage_skill_context(msg, j.get('stage', 'POST_PRODUCTION'))
+                    ref_ctx = ""
+                    ref_hits = re.findall(r'\bOP-\d{4}\b', msg, re.I)
+                    if ref_hits:
+                        all_refs = {str(r.get('id') or '').upper(): r for r in load_motion_references()}
+                        found_refs = [all_refs[rid.upper()] for rid in ref_hits if rid.upper() in all_refs]
+                        if found_refs:
+                            ref_ctx = "\nMatched Motion References:\n" + "\n".join(
+                                f"- {r['id']} ({r.get('slug')}) [{r.get('category')}]: {(r.get('prompt') or '')[:600]}"
+                                for r in found_refs[:3]
+                            )
                     tl_ctx = (
                         "Lightweight 4V+4A Timeline:\nV1:\n" + ("\n".join(v_summary) or "(empty)")
                         + f"\nAudio Tracks (A1-A4): " + ("; ".join(aud_summary[:16]) or "(empty)")
                         + f"\nImported Media Bin:\n" + ("\n".join(imp_list) or "(none)")
                         + f"\nMotion/Overlay layers (V2-V4): {motion_cnt}"
+                        + ref_ctx
                     )
                     sys_prompt = (
                         "You are the AI Film Director, Motion Coder & Editor Assistant for KRAFTCAST (4 Video V1-V4 + 4 Audio A1-A4), powered by OpenMontage Production Skills.\n"
@@ -3080,7 +3091,8 @@ class H(BaseHTTPRequestHandler):
                         '- {"op":"add_clip_fade","clipIndex":0,"side":"in|out","type":"fade_in|fade_out|fade_white_in|fade_white_out","duration":0.5}\n'
                         '- {"op":"place_imported_media","file":"<filename from Imported Media Bin>","track":"A2|A3|V2|V3","startSec":0,"volume":1.0}\n'
                         '- {"op":"generate_audio","prompt":"<English sound prompt e.g. a crisp whoosh for a motion transition>","category":"sfx|bgm_loop|foley|ambience","track":"A2","startSec":0,"durationSec":0,"volume":1.0}\n'
-                        '- {"op":"add_motion_layer","track":"V2|V3|V4","title":"<text>","preset":"title-card|lower-third|cyan-grid|brand-reveal","startSec":0,"durationSec":4,"remotionCode":"<optional TSX>"}'
+                        '- {"op":"render_motion","mode":"full_scene|overlay","preset":"opening_intro|character_intro|chapter_break|tech_explainer|infographic|ending_logo|animated_typography|lower_third|hud|screen_graphics|logo_vfx","track":"V1|V2|V3|V4","insertAtStart":true,"startSec":0,"durationSec":5,"title":"<main title>","subtitle":"<subtitle>","accentColor":"#38BDF8","secondaryColor":"#C0C8D4","refId":"OP-0061","sourceCode":"<optional full Remotion TSX>"} — ALWAYS use render_motion (NEVER add_motion_layer) when asked to create Motion Graphics, Full Scene, Opening Intro, Remotion, or Motion Reference OP-xxxx. For Full Scene inserted before Shot 01, set mode="full_scene", track="V1", insertAtStart=true (backend + timeline will shift existing V1 and A1-A4 clips forward cleanly to preserve sync).'
+                        '\n- {"op":"add_motion_layer","track":"V2|V3|V4","title":"<text>","preset":"title-card|lower-third|cyan-grid|brand-reveal","startSec":0,"durationSec":4,"remotionCode":"<optional TSX>"}'
                         '\n- {"op":"undo"} / {"op":"redo"}\n'
                         "For creative advice without edits, return {\"reply\":\"...\",\"ops\":[]}."
                     )
@@ -3119,6 +3131,31 @@ class H(BaseHTTPRequestHandler):
                                 'track': o.get('track') or 'A2',
                                 'startSec': float(o.get('startSec') or 0),
                                 'volume': float(o.get('volume') if o.get('volume') is not None else 1.0),
+                            })
+                        elif o.get('op') == 'render_motion':
+                            m_req = dict(o)
+                            rid = str(m_req.get('refId') or '').strip().upper()
+                            if not rid:
+                                m_hits = re.findall(r'\bOP-\d{4}\b', msg, re.I)
+                                if m_hits:
+                                    rid = m_hits[0].upper()
+                            if rid:
+                                ref_obj = next((r for r in load_motion_references() if str(r.get('id') or '').upper() == rid), None)
+                                if ref_obj:
+                                    m_req['refId'] = ref_obj.get('id', rid)
+                                    m_req['refSlug'] = ref_obj.get('slug', '')
+                                    m_req['refPrompt'] = ref_obj.get('prompt', '')
+                                    m_req['workerBrief'] = (
+                                        f"Reference {ref_obj.get('id')} ({ref_obj.get('slug')}) [{ref_obj.get('category')}]\n"
+                                        f"{ref_obj.get('prompt', '')}"
+                                    )
+                            rec, j = render_motion_asset(job_id, m_req)
+                            timeline_ops.append({
+                                'op': 'place_rendered_motion',
+                                'motion': rec,
+                                'track': m_req.get('track') or ('V1' if rec.get('mode') == 'full_scene' else 'V2'),
+                                'insertAtStart': bool(m_req.get('insertAtStart') or (rec.get('mode') == 'full_scene' and float(m_req.get('startSec') or 0) == 0)),
+                                'startSec': float(m_req.get('startSec') or 0),
                             })
                         else:
                             timeline_ops.append(o)
