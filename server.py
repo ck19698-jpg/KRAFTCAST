@@ -2835,14 +2835,32 @@ class H(BaseHTTPRequestHandler):
 
                 dur = 4.0
                 if kind in ('audio', 'video'):
+                    probed = None
                     try:
                         pr = json.loads(subprocess.check_output(
                             [FFPROBE_BIN, '-v', 'error', '-show_entries', 'format=duration', '-of', 'json', str(dest)],
                             text=True, timeout=15,
                         ))
-                        dur = max(0.5, round(float(pr.get('format', {}).get('duration', 4.0) or 4.0), 2))
+                        probed = float(pr.get('format', {}).get('duration') or 0)
                     except Exception:
-                        dur = 4.0
+                        probed = None
+                    if (not probed or probed <= 0) and ext == '.wav':
+                        try:
+                            import wave
+                            with wave.open(str(dest), 'rb') as wf:
+                                probed = wf.getnframes() / float(wf.getframerate())
+                        except Exception:
+                            probed = None
+                    if not probed or probed <= 0:
+                        try:
+                            res_ff = subprocess.run([FFMPEG_BIN, '-i', str(dest)], capture_output=True, text=True, timeout=15)
+                            m_d = re.search(r'Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)', res_ff.stderr or '')
+                            if m_d:
+                                probed = int(m_d[1]) * 3600 + int(m_d[2]) * 60 + float(m_d[3])
+                        except Exception:
+                            probed = None
+                    if probed and probed > 0:
+                        dur = max(0.5, round(probed, 2))
 
                 media_url = f"/media/{job_id}/{safe_fname}"
                 item = {
