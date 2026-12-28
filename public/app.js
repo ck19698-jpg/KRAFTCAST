@@ -385,7 +385,7 @@ function refreshDirectorCardsOnly() {
   if (viewStage !== 'DIRECTOR' || !active?.ai_storyboard) { renderWorkspace(); return; }
   const shots = active.ai_storyboard.shots || [];
   const chars = active.ai_storyboard.characters || [];
-  shots.forEach((s, idx) => {
+  if (lwBinTab === 'media') shots.forEach((s, idx) => {
     const key = `shot:${idx}`;
     const card = document.querySelector(`.shot-card[data-gen-key="${key}"]`);
     if (!card) return;
@@ -1643,6 +1643,8 @@ let lwSelectedTransId = null;
 let lwPlayheadPinned = true;
 let lwPreviewMode = 'transform'; // 'transform' | 'crop'
 let lwPreviewZoom = Number(localStorage.getItem('lk_prev_zoom') || 1);
+let lwBinTab = 'media'; // 'media' | 'transitions'
+let lwDraggedTransition = null;
 let lwTool = 'select'; // 'select' (V) | 'razor' (C) | 'forward' (A) | 'rate' (X)
 let lwSnap = localStorage.getItem('lk_tl_snap') !== '0';
 const DEFAULT_KEYMAP = {
@@ -2105,10 +2107,71 @@ function renderPostProductionStage(ws) {
   // Upper Visual Area: Media Bin + Preview Monitor
   const visRow = el('div', undefined, 'post-visual-row');
 
-  // Media Bin (Lazy: URLs + Thumbnails only!)
+  // Media Bin + Draggable Transitions Palette
   const bin = el('div', undefined, 'lw-bin');
-  bin.append(el('div', `MEDIA BIN (${shots.length})`, 'badge gold'));
-  bin.append(btn('+ ✨ Motion Studio (Remotion/HF)', () => openMotionStudioModal({ mode: 'overlay', track: 'V2' }), 'btn-outline'));
+  const binTabs = el('div', undefined, 'lw-bin-tabs');
+  const tabMedia = el('button', `📁 Media (${shots.length})`, 'lw-bin-tab' + (lwBinTab === 'media' ? ' active' : ''));
+  tabMedia.type = 'button'; tabMedia.onclick = () => { lwBinTab = 'media'; renderWorkspace(); };
+  const tabTrans = el('button', '✦ Transitions', 'lw-bin-tab' + (lwBinTab === 'transitions' ? ' active' : ''));
+  tabTrans.type = 'button'; tabTrans.onclick = () => { lwBinTab = 'transitions'; renderWorkspace(); };
+  binTabs.append(tabMedia, tabTrans);
+  bin.append(binTabs);
+
+  const renderTransitionsBin = () => {
+    const durRow = el('div'); durRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;margin-bottom:4px';
+    const durInp = el('input'); durInp.type = 'number'; durInp.min = '0.1'; durInp.max = '3'; durInp.step = '0.1';
+    durInp.value = '0.5'; durInp.style.cssText = 'width:58px;padding:2px 5px;font-size:11px';
+    durRow.append(el('span', 'Duration (s):'), durInp);
+    bin.append(durRow, el('div', 'ลาก Transition ไปวางที่หัวคลิป / ท้ายคลิป / รอยต่อ บน Timeline', 'stage-sub'));
+
+    const allTr = [
+      ['fade_in', 'Fade In (ดำ)', 'หัวคลิป · จากดำ'],
+      ['fade_out', 'Fade Out (ดำ)', 'ท้ายคลิป · สู่ดำ'],
+      ['fade_white_in', 'Fade White In', 'หัวคลิป · จากขาว'],
+      ['fade_white_out', 'Fade White Out', 'ท้ายคลิป · สู่ขาว'],
+      ['cross_fade', 'Cross Fade', 'รอยต่อ / หัว-ท้าย'],
+      ['dissolve', 'Dissolve', 'ซ้อนละลาย'],
+      ['dip_black', 'Dip to Black', 'ตัดผ่านสีดำ'],
+      ['dip_white', 'Dip to White', 'ตัดผ่านสีขาว'],
+    ];
+    allTr.forEach(([tKey, tLbl, tSub]) => {
+      const card = el('div', undefined, 'lw-tr-card');
+      card.draggable = true;
+      const prevBox = el('div', undefined, `lw-tr-prev ${tKey}`);
+      const info = el('div'); info.style.minWidth = '0';
+      const ttl = el('div', tLbl); ttl.style.cssText = 'font-size:11px;font-weight:700';
+      const sub = el('div', tSub, 'stage-sub');
+      info.append(ttl, sub);
+      card.append(prevBox, info);
+      card.ondragstart = ev => {
+        lwDraggedTransition = { type: tKey, label: tLbl, duration: Math.max(0.1, Number(durInp.value || 0.5)) };
+        if (ev.dataTransfer) ev.dataTransfer.setData('text/plain', 'tr:' + tKey);
+      };
+      card.ondragend = () => { lwDraggedTransition = null; };
+      card.onclick = async () => {
+        const target = (selClip && selClip.kind === 'video') ? selClip : (tl.tracks.V1 || []).find(x => lwPlayhead >= x.startSec && lwPlayhead <= x.endSec);
+        if (!target) return toast('คลิกเลือกคลิปบน Timeline หรือวางลากลงคลิปโดยตรง', true);
+        const dur = Math.max(0.1, Math.min(3, Number(durInp.value || 0.5)));
+        const prev = cloneTl(tl);
+        if (tKey === 'fade_in' || tKey === 'fade_white_in') target.inTransition = { type: tKey, duration: dur };
+        else if (tKey === 'fade_out' || tKey === 'fade_white_out') target.outTransition = { type: tKey, duration: dur };
+        else {
+          const isHead = Math.abs(lwPlayhead - target.startSec) <= Math.abs(target.endSec - lwPlayhead);
+          if (isHead) target.inTransition = { type: tKey.includes('white') ? 'fade_white_in' : 'fade_in', duration: dur };
+          else target.outTransition = { type: tKey.includes('white') ? 'fade_white_out' : 'fade_out', duration: dur };
+        }
+        await commitLightweightTimeline(tl, true, prev);
+        toast(`ใส่ ${tLbl} (${dur}s) ให้ ${target.title} แล้ว`);
+        renderWorkspace();
+      };
+      bin.append(card);
+    });
+  };
+  if (lwBinTab === 'transitions') {
+    renderTransitionsBin();
+  }
+
+  if (lwBinTab === 'media') bin.append(btn('+ ✨ Motion Studio (Remotion/HF)', () => openMotionStudioModal({ mode: 'overlay', track: 'V2' }), 'btn-outline'));
 
   // + Import Media (Image, Video, Audio WAV/MP3/M4A)
   let lwDraggedMedia = null;
@@ -2213,10 +2276,10 @@ function renderPostProductionStage(ws) {
   }, 'btn-outline');
   earshotBtn.style.cssText = 'width:100%;padding:5px 8px;font-size:11.5px';
   earshotBtn.title = 'สร้างเสียง BGM Loop, SFX, Foley, Ambience ด้วย Earshot K06 (CPU)';
-  bin.append(impInput, impBtn, earshotBtn);
+  if (lwBinTab === 'media') bin.append(impInput, impBtn, earshotBtn);
 
   // Render Imported Media Items (draggable onto V1-V4 / A1-A4)
-  (active.imported_media || []).forEach(im => {
+  if (lwBinTab === 'media') (active.imported_media || []).forEach(im => {
     const item = el('div', undefined, 'lw-bin-item');
     item.draggable = true;
     if (im.kind === 'image' && im.mediaUrl) {
@@ -3273,7 +3336,7 @@ function renderPostProductionStage(ws) {
     renderWorkspace();
   }, lwPlayheadPinned ? 'active' : '');
   pinBtn.id = 'lwPinBtn';
-  const transIconBtn = mkIconBtn('✦', 'ใส่ Transition (Fade In/Out, Cross Fade, Dissolve, Black/White)', () => openTransitionModal(lwSelectedTransId));
+  const transIconBtn = mkIconBtn('✦', 'เปิด/ปิดแผง Transition (ดูตัวอย่าง & ลากวางที่หัว/ท้าย/รอยต่อคลิป)', () => { lwBinTab = lwBinTab === 'transitions' ? 'media' : 'transitions'; renderWorkspace(); }, lwBinTab === 'transitions' ? 'active' : '');
   const editMotionBtn = selClip?.motionId
     ? mkIconBtn('✏️', 'แก้ไข Motion (Remotion/HF) & Re-render โดยไม่กระทบฟุตเทจเดิม', () => openMotionStudioModal({ motionId: selClip.motionId }), 'active')
     : null;
@@ -3834,6 +3897,58 @@ function renderPostProductionStage(ws) {
       };
       renderClipEdgeFade(c.inTransition, false);
       renderClipEdgeFade(c.outTransition, true);
+
+      if (c.kind === 'video') {
+        const resolveDropSide = ev => {
+          const tKey = lwDraggedTransition?.type || '';
+          if (tKey === 'fade_in' || tKey === 'fade_white_in') return 'in';
+          if (tKey === 'fade_out' || tKey === 'fade_white_out') return 'out';
+          const r = box.getBoundingClientRect();
+          return ((ev.clientX - r.left) / Math.max(1, r.width)) < 0.5 ? 'in' : 'out';
+        };
+        box.ondragover = ev => {
+          if (!lwDraggedTransition) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const side = resolveDropSide(ev);
+          box.classList.toggle('drop-tr-in', side === 'in');
+          box.classList.toggle('drop-tr-out', side === 'out');
+        };
+        box.ondragleave = () => {
+          box.classList.remove('drop-tr-in', 'drop-tr-out');
+        };
+        box.ondrop = async ev => {
+          if (!lwDraggedTransition) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          box.classList.remove('drop-tr-in', 'drop-tr-out');
+          const trData = lwDraggedTransition;
+          lwDraggedTransition = null;
+          const side = resolveDropSide(ev);
+          const dur = Math.max(0.1, Math.min(3, Number(trData.duration || 0.5)));
+          const prev = cloneTl(tl);
+          const trType = trData.type;
+          const isJuncType = ['cross_fade', 'dissolve', 'dip_black', 'dip_white'].includes(trType);
+          const sameTr = [...(tl.tracks[trName] || [])].filter(x => x.kind === 'video' && x.enabled !== false).sort((a, b) => a.startSec - b.startSec);
+          const adjLeft = side === 'in' ? sameTr.find(x => x.id !== c.id && Math.abs(c.startSec - x.endSec) <= 0.15) : null;
+          const adjRight = side === 'out' ? sameTr.find(x => x.id !== c.id && Math.abs(x.startSec - c.endSec) <= 0.15) : null;
+          if (isJuncType && (adjLeft || adjRight)) {
+            const leftClip = adjLeft || c;
+            const rightClip = adjRight || c;
+            tl.transitions = (tl.transitions || []).filter(t => !(t.leftClipId === leftClip.id && t.rightClipId === rightClip.id));
+            tl.transitions.push({ id: 'tr-' + Date.now().toString(36), type: trType, leftClipId: leftClip.id, rightClipId: rightClip.id, duration: dur, align: 0.5 });
+            toast(`วาง ${trData.label} (${dur}s) ระหว่าง ${leftClip.title} ↔ ${rightClip.title}`);
+          } else if (side === 'in') {
+            c.inTransition = { type: trType.includes('white') ? 'fade_white_in' : 'fade_in', duration: dur };
+            toast(`วาง ${trData.label} (${dur}s) ที่หัวคลิป ${c.title}`);
+          } else {
+            c.outTransition = { type: trType.includes('white') ? 'fade_white_out' : 'fade_out', duration: dur };
+            toast(`วาง ${trData.label} (${dur}s) ที่ท้ายคลิป ${c.title}`);
+          }
+          await commitLightweightTimeline(tl, true, prev);
+          renderWorkspace();
+        };
+      }
 
       const attachTrimDrag = (handle, isLeft) => {
         handle.onmousedown = ev => {
