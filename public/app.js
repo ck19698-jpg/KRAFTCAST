@@ -2511,13 +2511,31 @@ function renderPostProductionStage(ws) {
     syncPreviewToPlayhead(false);
   };
 
-  const setBuf = on => { bufEl.classList.toggle('on', Boolean(on)); };
+  let bufDelayTimer = null;
+  const setBuf = (on, immediate = false) => {
+    clearTimeout(bufDelayTimer);
+    if (!on) {
+      bufEl.classList.remove('on');
+      return;
+    }
+    if (immediate) {
+      bufEl.classList.add('on');
+      return;
+    }
+    bufDelayTimer = setTimeout(() => {
+      if (vid.seeking || vid.readyState < 3) bufEl.classList.add('on');
+    }, 180);
+  };
   vid.onwaiting = () => setBuf(true);
   vid.onseeking = () => setBuf(true);
+  vid.onloadeddata = () => {
+    if (!vid.seeking) setBuf(false);
+  };
   vid.oncanplay = () => {
     setBuf(false);
     if (lwPlaying && vid.paused) vid.play().catch(() => {});
   };
+  vid.oncanplaythrough = () => setBuf(false);
   vid.onseeked = () => {
     setBuf(false);
     if (lwPlaying && vid.paused && vid.readyState >= 3) vid.play().catch(() => {});
@@ -2632,6 +2650,7 @@ function renderPostProductionStage(ws) {
       } else {
         if (!vid.paused) vid.pause();
         seekVideoThrottled(targetOffset, switching);
+        if (vid.readyState >= 2 && !vid.seeking) setBuf(false);
       }
 
       // Live Preview: Clip Head/Tail Fades
