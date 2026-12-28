@@ -353,3 +353,31 @@ button{cursor:pointer}
 .ver-lbl{font-size:10.5px;padding:3px 6px;text-align:center;font-weight:600;color:var(--text)}
 .proposal-box{margin-top:8px;padding:8px;border-radius:7px;background:rgba(242,169,59,.08);border:1px solid rgba(242,169,59,.35)}
 .char-pick{display:flex;flex-wrap:wrap;gap:6px}
+
+.lw-bin-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:4px}
+.lw-bin-tab{padding:5px 6px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid var(--line2);background:var(--surface);color:var(--muted);cursor:pointer;text-align:center}
+.lw-bin-tab.active{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+.lw-tr-card{display:flex;align-items:center;gap:8px;padding:6px;border-radius:7px;background:var(--surface);border:1px solid var(--line2);cursor:grab;user-select:none}
+.lw-tr-card:hover{border-color:var(--gold)}
+.lw-tr-card:active{cursor:grabbing}
+.lw-tr-prev{width:48px;height:28px;border-radius:4px;position:relative;overflow:hidden;flex-shrink:0;border:1px solid rgba(255,255,255,.15);background:#0b0d12}
+.lw-tr-prev::before,.lw-tr-prev::after{content:'';position:absolute;inset:0}
+.lw-tr-prev.fade_in::before{background:linear-gradient(135deg,#1d4ed8,#0ea5e9)}
+.lw-tr-prev.fade_in::after{background:#000;animation:trFadeIn 1.8s infinite ease-in-out}
+.lw-tr-prev.fade_out::before{background:linear-gradient(135deg,#1d4ed8,#0ea5e9)}
+.lw-tr-prev.fade_out::after{background:#000;animation:trFadeOut 1.8s infinite ease-in-out}
+.lw-tr-prev.fade_white_in::before{background:linear-gradient(135deg,#1d4ed8,#0ea5e9)}
+.lw-tr-prev.fade_white_in::after{background:#fff;animation:trFadeIn 1.8s infinite ease-in-out}
+.lw-tr-prev.fade_white_out::before{background:linear-gradient(135deg,#1d4ed8,#0ea5e9)}
+.lw-tr-prev.fade_white_out::after{background:#fff;animation:trFadeOut 1.8s infinite ease-in-out}
+.lw-tr-prev.cross_fade::before,.lw-tr-prev.dissolve::before{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.lw-tr-prev.cross_fade::after,.lw-tr-prev.dissolve::after{background:linear-gradient(135deg,#0ea5e9,#6366f1);animation:trFadeIn 1.8s infinite alternate ease-in-out}
+.lw-tr-prev.dip_black::before{background:linear-gradient(135deg,#f59e0b,#0ea5e9)}
+.lw-tr-prev.dip_black::after{background:#000;animation:trDip 1.8s infinite ease-in-out}
+.lw-tr-prev.dip_white::before{background:linear-gradient(135deg,#f59e0b,#0ea5e9)}
+.lw-tr-prev.dip_white::after{background:#fff;animation:trDip 1.8s infinite ease-in-out}
+@keyframes trFadeIn{0%{opacity:1}65%,100%{opacity:0}}
+@keyframes trFadeOut{0%,20%{opacity:0}85%,100%{opacity:1}}
+@keyframes trDip{0%,100%{opacity:0}50%{opacity:1}}
+.lw-clip.drop-tr-in{box-shadow:inset 6px 0 0 #22d3ee,0 0 0 1px #22d3ee}
+.lw-clip.drop-tr-out{box-shadow:inset -6px 0 0 #22d3ee,0 0 0 1px #22d3ee}
