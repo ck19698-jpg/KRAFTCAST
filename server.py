@@ -58,11 +58,17 @@ def load_openmontage_skill_context(user_msg, stage='POST_PRODUCTION'):
         ]
         default_files = ['creative/storytelling.md', 'creative/image-gen-usage.md']
     elif st_u == 'PRODUCTION':
-        kw_groups = [
-            (['motion', 'i2v', 'camera', 'prompt', 'เคลื่อน', 'กล้อง', 'แสง', 'วิดีโอ', 'คลิป'], ['creative/video-gen-prompting.md']),
-            (['story', 'scene', 'บท', 'ซีน'], ['creative/storytelling.md']),
-        ]
-        default_files = ['creative/video-gen-prompting.md']
+        if any(k in ql for k in ('motion graphics', 'full scene', 'opening intro', 'lower third', 'hud', 'overlay', 'remotion', 'hyperframe', 'infographic', 'typography', 'โมชั่นกราฟิก', 'กราฟิก')):
+            kw_groups = [
+                (['remotion', 'hyperframe', 'motion', 'intro', 'overlay', 'typography', 'hud', 'กราฟิก', 'โมชั่น'], ['core/remotion.md', 'core/hyperframes.md', 'creative/typography.md']),
+            ]
+            default_files = ['core/remotion.md', 'core/hyperframes.md']
+        else:
+            kw_groups = [
+                (['motion', 'i2v', 'camera', 'prompt', 'เคลื่อน', 'กล้อง', 'แสง', 'วิดีโอ', 'คลิป'], ['creative/video-gen-prompting.md']),
+                (['story', 'scene', 'บท', 'ซีน'], ['creative/storytelling.md']),
+            ]
+            default_files = ['creative/video-gen-prompting.md']
     else:
         kw_groups = [
             (['motion', 'title', 'lower', 'remotion', 'hyperframe', 'vfx', 'กราฟิก', 'หัวข้อ', 'โมชั่น', 'ตกแต่ง', 'auto'], ['core/hyperframes.md', 'core/remotion.md', 'creative/typography.md']),
@@ -1166,6 +1172,220 @@ def _load_pil_font(size, bold=False):
     return ImageFont.load_default()
 
 
+_MOTION_REFS_CACHE = None
+
+def load_motion_references():
+    global _MOTION_REFS_CACHE
+    if _MOTION_REFS_CACHE is not None:
+        return _MOTION_REFS_CACHE
+    ref_p = ROOT / 'data' / 'motion-references.json'
+    if ref_p.is_file():
+        try:
+            _MOTION_REFS_CACHE = json.loads(ref_p.read_text(encoding='utf-8')).get('items') or []
+            return _MOTION_REFS_CACHE
+        except Exception:
+            pass
+    _MOTION_REFS_CACHE = []
+    return _MOTION_REFS_CACHE
+
+
+def _find_node_bin():
+    nb = shutil.which('node')
+    if nb:
+        return Path(nb).parent
+    nvm_bins = sorted(Path.home().glob('.nvm/versions/node/*/bin'), reverse=True)
+    for b in nvm_bins:
+        if (b / 'node').is_file():
+            return b
+    for p in ('/usr/local/bin', '/opt/homebrew/bin', '/usr/bin'):
+        if (Path(p) / 'node').is_file():
+            return Path(p)
+    return None
+
+
+def _generate_motion_tsx(params):
+    mode = params.get('mode', 'full_scene')
+    preset = params.get('preset', 'opening_intro')
+    title = json.dumps(params.get('title', 'LASTCORE ECOSYSTEM'))
+    subtitle = json.dumps(params.get('subtitle', ''))
+    accent = json.dumps(params.get('accentColor', '#F5C451'))
+    secondary = json.dumps(params.get('secondaryColor', '#22D3EE'))
+    ref_id = json.dumps(params.get('refId', ''))
+    return (
+        "// KRAFTCAST Motion Asset Source (Editable Remotion Component)\n"
+        "import React from 'react';\n"
+        "import { MotionScene } from '../../../renderer/MotionScene';\n\n"
+        f"export const MOTION_PARAMS = {json.dumps(params, ensure_ascii=False, indent=2)};\n\n"
+        "export const GeneratedMotion: React.FC = () => (\n"
+        f"  <MotionScene mode={json.dumps(mode)} preset={json.dumps(preset)} title={title} subtitle={subtitle} accentColor={accent} secondaryColor={secondary} refId={ref_id} />\n"
+        ");\n"
+    )
+
+
+def render_motion_asset(job_id, b):
+    with LOCK:
+        j = load(job_id)
+    d = JOBS / job_id
+    mode = str(b.get('mode') or 'full_scene').strip().lower()
+    if mode not in ('full_scene', 'overlay'):
+        mode = 'full_scene'
+    preset = clean(b.get('preset') or ('opening_intro' if mode == 'full_scene' else 'animated_typography'), 60)
+    title = clean(b.get('title') or j.get('title') or 'LASTCORE ECOSYSTEM', 180)
+    subtitle = clean(b.get('subtitle') or '', 240)
+    dur_sec = max(1.0, min(30.0, float(b.get('durationSec') or (4.0 if mode == 'full_scene' else 4.0))))
+    fps = 24
+    frames = max(24, int(round(dur_sec * fps)))
+    accent = clean(b.get('accentColor') or '#F5C451', 24)
+    secondary = clean(b.get('secondaryColor') or '#22D3EE', 24)
+    ref_id = clean(b.get('refId') or '', 40)
+    ref_slug = clean(b.get('refSlug') or '', 120)
+    ref_prompt = clean(b.get('refPrompt') or '', 1000)
+    worker_brief = clean(b.get('workerBrief') or '', 1500)
+    shot_idx = b.get('shotIndex')
+    track = clean(b.get('track') or ('V1' if mode == 'full_scene' else 'V2'), 8)
+
+    mid = clean(b.get('motionId') or '', 40)
+    if not mid or not re.fullmatch(r'mot-[a-zA-Z0-9_-]+', mid):
+        mid = f"mot-{uuid.uuid4().hex[:8]}"
+    mdir = d / 'motions' / mid
+    mdir.mkdir(parents=True, exist_ok=True)
+
+    params = {
+        'motionId': mid,
+        'mode': mode,
+        'preset': preset,
+        'title': title,
+        'subtitle': subtitle,
+        'durationSec': dur_sec,
+        'durationInFrames': frames,
+        'fps': fps,
+        'accentColor': accent,
+        'secondaryColor': secondary,
+        'refId': ref_id,
+        'refSlug': ref_slug,
+        'refPrompt': ref_prompt,
+        'workerBrief': worker_brief,
+        'track': track,
+        'portrait': bool(j.get('portrait')),
+    }
+    (mdir / 'params.json').write_text(json.dumps(params, ensure_ascii=False, indent=2), encoding='utf-8')
+    custom_tsx = str(b.get('sourceCode') or '').strip()
+    (mdir / 'source.tsx').write_text(custom_tsx or _generate_motion_tsx(params), encoding='utf-8')
+
+    rdir = ROOT / 'renderer'
+    cli = rdir / 'node_modules' / '.bin' / 'remotion'
+    if not cli.is_file():
+        raise RuntimeError('Remotion CLI is not installed in renderer/')
+
+    env = dict(os.environ, CI='1', REMOTION_DISABLE_TELEMETRY='1')
+    nb = _find_node_bin()
+    if nb:
+        env['PATH'] = f"{nb}:{env.get('PATH', '')}"
+
+    comp_id = 'MotionFull' if mode == 'full_scene' else 'MotionOverlay'
+    out_name = 'output.mp4' if mode == 'full_scene' else 'output.webm'
+    out_file = mdir / out_name
+    props_json = json.dumps({
+        'mode': mode,
+        'preset': preset,
+        'title': title,
+        'subtitle': subtitle,
+        'accentColor': accent,
+        'secondaryColor': secondary,
+        'refId': ref_id,
+        'durationInFrames': frames,
+        'portrait': bool(j.get('portrait')),
+    }, ensure_ascii=False)
+
+    cmd = [str(cli), 'render', 'index.tsx', comp_id, str(out_file), f'--props={props_json}']
+    if mode == 'overlay':
+        cmd.extend(['--codec=vp9', '--pixel-format=yuva420p', '--image-format=png'])
+    else:
+        cmd.extend(['--codec=h264'])
+
+    res = subprocess.run(cmd, cwd=str(rdir), env=env, capture_output=True, text=True, timeout=240)
+    if res.returncode != 0 or not out_file.is_file():
+        raise RuntimeError(f"Remotion render failed: {(res.stderr or res.stdout)[-400:]}")
+
+    prev_jpg = mdir / 'preview.jpg'
+    try:
+        subprocess.run([FFMPEG_BIN, '-y', '-ss', f'{min(1.0, dur_sec * 0.4):.2f}', '-i', str(out_file), '-vframes', '1', '-vf', 'scale=480:-2', str(prev_jpg)], check=True, capture_output=True, timeout=15)
+    except Exception:
+        pass
+
+    rel_file = f"motions/{mid}/{out_name}"
+    media_url = f"/media/{job_id}/{rel_file}"
+    thumb_url = f"/media/{job_id}/motions/{mid}/preview.jpg" if prev_jpg.is_file() else ''
+
+    with LOCK:
+        j = load(job_id)
+        motions = j.setdefault('motions', [])
+        rec = {
+            **params,
+            'file': rel_file,
+            'mediaUrl': media_url,
+            'thumbUrl': thumb_url,
+            'sourceFile': f"motions/{mid}/source.tsx",
+            'paramsFile': f"motions/{mid}/params.json",
+            'updatedAt': time.time(),
+        }
+        ex_m = next((i for i, m in enumerate(motions) if m.get('motionId') == mid), None)
+        if ex_m is not None:
+            motions[ex_m] = rec
+        else:
+            motions.append(rec)
+
+        imp = j.setdefault('imported_media', [])
+        imp_item = {
+            'id': mid,
+            'title': f"[{mode.upper()} · {preset}] {title[:32]}",
+            'kind': 'video',
+            'file': rel_file,
+            'mediaUrl': media_url,
+            'thumbUrl': thumb_url,
+            'durationSec': dur_sec,
+            'isMotion': True,
+            'motionId': mid,
+            'motionMode': mode,
+            'motionPreset': preset,
+            'track': track,
+            'createdAt': time.time(),
+        }
+        ex_i = next((i for i, im in enumerate(imp) if im.get('id') == mid or im.get('motionId') == mid), None)
+        if ex_i is not None:
+            imp[ex_i] = imp_item
+        else:
+            imp.append(imp_item)
+
+        # Update any existing timeline clips referencing this motionId
+        tl = j.get('timeline')
+        if isinstance(tl, dict) and isinstance(tl.get('tracks'), dict):
+            for trk in tl['tracks'].values():
+                for c in (trk or []):
+                    if c.get('motionId') == mid:
+                        c['title'] = title
+                        c['file'] = rel_file
+                        c['mediaUrl'] = media_url
+                        if thumb_url:
+                            c['thumbUrl'] = thumb_url
+
+        if shot_idx is not None and str(shot_idx).strip() != '':
+            sidx = int(shot_idx)
+            shots = (j.get('ai_storyboard') or {}).get('shots') or []
+            if 0 <= sidx < len(shots):
+                sh = shots[sidx]
+                sh['motionId'] = mid
+                if mode == 'full_scene':
+                    sh['productionType'] = 'motion_graphics'
+                    sh['videoUrl'] = media_url
+                    sh['videoStatus'] = 'done'
+                    sh['videoModel'] = f'remotion-{preset}'
+                elif sh.get('productionType') != 'motion_graphics':
+                    sh['productionType'] = 'hybrid'
+        save(j)
+    return {'motion': rec, 'job': j}
+
+
 def build_storyboard_master_sheet(j):
     from PIL import Image, ImageDraw, ImageOps
     import math
@@ -1948,6 +2168,8 @@ def assemble_from_lightweight_timeline(job_id, tl):
             is_img = oc.get('kind') == 'image' or o_path.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp')
             if is_img:
                 inputs.extend(['-loop', '1', '-t', f"{o_dur:.4f}", '-i', str(o_path)])
+            elif o_path.suffix.lower() == '.webm':
+                inputs.extend(['-c:v', 'libvpx-vp9', '-i', str(o_path)])
             else:
                 inputs.extend(['-i', str(o_path)])
 
@@ -1979,7 +2201,7 @@ def assemble_from_lightweight_timeline(job_id, tl):
             trim_src = f"setpts=PTS-STARTPTS+{o_start:.4f}/TB" if is_img else f"trim=start={o_in:.4f}:duration={o_dur * o_spd:.4f},setpts=(PTS-STARTPTS)/{o_spd:.4f}+{o_start:.4f}/TB"
             fparts.append(
                 f"[{in_idx}:v]{trim_src},"
-                f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,fps={fps_val:.3f},format=yuv420p,"
+                f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,fps={fps_val:.3f},format=yuva420p,"
                 f"scale={tw}:{th}{crop_f}[ov{ov_idx}]"
             )
             next_v = f"[ovm{ov_idx}]"
@@ -2443,6 +2665,30 @@ class H(BaseHTTPRequestHandler):
                 return self.respond(200, rows)
             if path == '/reference/cinetic.mp4':
                 return self.file(BASE / 'outputs/cinetic-pilot-20261201/L4ST-KRAFTERZ-CINETIC-PILOT.mp4')
+            if path == '/api/motion-references':
+                qs = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
+                q = str(qs.get('q') or '').strip().lower()
+                cat = str(qs.get('category') or '').strip().lower()
+                limit = max(1, min(100, int(qs.get('limit') or 30)))
+                items = load_motion_references()
+                out = []
+                for it in items:
+                    if cat and cat != 'all' and str(it.get('category') or '').lower() != cat:
+                        continue
+                    if q:
+                        blob = f"{it.get('id','')} {it.get('slug','')} {it.get('title','')} {it.get('category','')} {' '.join(it.get('tech_tags') or [])} {it.get('prompt','')}".lower()
+                        if q not in blob:
+                            continue
+                    brief = (
+                        f"Reference {it.get('id')} ({it.get('slug')}) [{it.get('category')}]\n"
+                        f"Use movement language & choreography as reference only (create original assets/brand):\n"
+                        f"{it.get('prompt', '')}"
+                    )
+                    out.append({**it, 'workerBrief': brief})
+                    if len(out) >= limit:
+                        break
+                return self.respond(200, {'total': len(items), 'items': out})
+
             m_files = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/files', path)
             if m_files:
                 jid = m_files[1]
@@ -2522,7 +2768,7 @@ class H(BaseHTTPRequestHandler):
                 self.wfile.write(data)
                 return
 
-            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg|jpeg|webp)|storyboard-master-v\d+(?:-thumb)?\.(?:png|jpg)|shot-\d+(?:-v\d+)?(?:-proxy)?\.mp4|draft\.mp4|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
+            m = re.fullmatch(r'/media/([0-9a-f]{16})/((?:shot|char)-\d+(?:-v\d+)?\.(?:svg|png|jpg|jpeg|webp)|storyboard-master-v\d+(?:-thumb)?\.(?:png|jpg)|shot-\d+(?:-v\d+)?(?:-proxy)?\.mp4|draft\.mp4|motions/mot-[a-zA-Z0-9_-]+/[a-zA-Z0-9_.-]+|(?:imp|earshot)-[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg|webp|mp4|mov|webm|m4v|wav|mp3|m4a|aac|ogg))', path)
             if m:
                 j = load(m[1])
                 if m[2] == 'draft.mp4' and j['state'] not in ('VERIFIED', 'APPROVED'):
@@ -2556,6 +2802,13 @@ class H(BaseHTTPRequestHandler):
             n = int(self.headers.get('Content-Length', '0'))
 
             # Binary upload for Media Bin (+ Import Media: image, video, WAV/MP3/M4A)
+            m_mot = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/motion/render', path)
+            if m_mot:
+                if not 0 < n <= 524288:
+                    raise ValueError('Invalid request size')
+                mb = json.loads(self.rfile.read(n))
+                return self.respond(200, render_motion_asset(m_mot[1], mb))
+
             m_imp = re.fullmatch(r'/api/jobs/([0-9a-f]{16})/media/import', path)
             if m_imp:
                 if not 0 < n <= 104_857_600:
@@ -2717,6 +2970,8 @@ class H(BaseHTTPRequestHandler):
                         img_file = JOBS / job_id / f'shot-{shot_idx + 1}.png'
                     if not img_file.is_file():
                         raise ValueError(f'Generate Shot {shot_idx + 1} image first before I2V video generation')
+                    if shot.get('productionType') == 'motion_graphics':
+                        raise ValueError('Shot นี้กำหนดเป็น Motion Graphics — กรุณาผลิตด้วย Motion Coding (Remotion/HyperFrames) แทน I2V Engine')
                     if any(s.get('videoStatus') == 'generating' for s in sb['shots']):
                         return self.respond(409, {'error': 'Another shot video is currently generating'})
                     prompt_text = clean(
@@ -2767,7 +3022,7 @@ class H(BaseHTTPRequestHandler):
                     if role_tag:
                         shots_lines.append(
                             f"[{role_tag} | Board #{bnum} | shotIndex={idx} | Stable shotId=\"{sid}\"] Title: {s.get('sceneTitle')} | Dur: {s.get('durationSec')}s | "
-                            f"ActiveImage: {s.get('imageUrl') or '(none)'} | VideoStatus: {s.get('videoStatus') or 'idle'} | ActiveVideo: {s.get('videoUrl') or '(none)'} (v{s.get('activeVideoVersion') or 0}, total={len(s.get('videoVersions') or [])}) | "
+                            f"ProductionType: {s.get('productionType') or 'generative_video'} | ActiveImage: {s.get('imageUrl') or '(none)'} | VideoStatus: {s.get('videoStatus') or 'idle'} | ActiveVideo: {s.get('videoUrl') or '(none)'} (v{s.get('activeVideoVersion') or 0}, total={len(s.get('videoVersions') or [])}) | "
                             f"Characters: {cnames} (ids={cids}) | VO/Action: {s.get('dialogueOrAction')} | Camera: {s.get('cameraAngle')} / {s.get('cameraMovement')} | "
                             f"Current ImagePrompt: {s.get('imagePrompt')} | Current I2V: {s.get('i2vMotionPrompt')}"
                         )
@@ -3314,7 +3569,7 @@ class H(BaseHTTPRequestHandler):
                                 if isinstance(op.get(fld), str) and op[fld].strip():
                                     sh[fld] = op[fld].strip()
                         else:
-                            for fld in ('sceneTitle', 'dialogueOrAction', 'imagePrompt', 'i2vMotionPrompt', 'cameraAngle', 'cameraMovement'):
+                            for fld in ('sceneTitle', 'dialogueOrAction', 'imagePrompt', 'i2vMotionPrompt', 'cameraAngle', 'cameraMovement', 'productionType'):
                                 if isinstance(op.get(fld), str) and op[fld].strip():
                                     sh[fld] = op[fld].strip()
                             if isinstance(op.get('characterIds'), list):

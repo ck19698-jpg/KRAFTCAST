@@ -731,6 +731,11 @@ function renderDirectorStage(ws) {
       el('span', shotDisplayLabel(s, idx), 'shot-num'),
       el('span', `${s.durationSec || 2}s`, 'shot-dur')
     );
+    if (s.productionType && s.productionType !== 'generative_video') {
+      const ptMap = { motion_graphics: ['MOTION', 'gold'], hybrid: ['HYBRID', 'gold'], existing_footage: ['FOOTAGE', 'ok'] };
+      const [ptLbl, ptCls] = ptMap[s.productionType] || [s.productionType.toUpperCase(), ''];
+      meta.append(el('span', ptLbl, 'badge ' + ptCls));
+    }
     if (vers.length) {
       meta.append(el('span', vers.length > 1 ? `v${s.activeVersion || vers.length} (${vers.length})` : `v${s.activeVersion || 1}`, 'badge ver-badge'));
     }
@@ -1008,12 +1013,21 @@ function openShotModal(idx, shots) {
   const fNeg = el('input'); fNeg.value = s.negativePrompt || '';
   const fI2V = el('textarea'); fI2V.value = s.i2vMotionPrompt || '';
   const fRef = el('input'); fRef.value = s.referenceNote || ''; fRef.placeholder = 'Reference / Continuity note';
+  const fProdType = el('select');
+  [
+    ['generative_video', 'Generative Video (I2V AI)'],
+    ['motion_graphics', 'Motion Graphics (Remotion/HF Full Scene)'],
+    ['hybrid', 'Hybrid (Footage + Motion Overlay)'],
+    ['existing_footage', 'Existing Footage (ใช้ฟุตเทจเดิม)'],
+  ].forEach(([v, l]) => { const o = el('option', l); o.value = v; fProdType.append(o); });
+  fProdType.value = s.productionType || 'generative_video';
 
   const g = el('div', undefined, 'form-grid');
   [
     ['Scene Title', fTitle], ['Duration (sec)', fDur],
-    ['Camera Angle', fAngle], ['Camera Movement', fMove],
-    ['Negative Prompt', fNeg], ['Reference Note', fRef],
+    ['Production Type', fProdType], ['Camera Angle', fAngle],
+    ['Camera Movement', fMove], ['Negative Prompt', fNeg],
+    ['Reference Note', fRef],
   ].forEach(([l, inp]) => {
     const f = el('div', undefined, 'field'); f.append(el('label', l), inp); g.append(f);
   });
@@ -1075,7 +1089,7 @@ function openShotModal(idx, shots) {
         cameraAngle: fAngle.value.trim(), cameraMovement: fMove.value.trim(),
         dialogueOrAction: fDlg.value.trim(), imagePrompt: fPrompt.value.trim(),
         mossLayoutJson: fLayout.value.trim(), negativePrompt: fNeg.value.trim(),
-        i2vMotionPrompt: fI2V.value.trim(), referenceNote: fRef.value.trim(), characterIds: [...selCharIds],
+        i2vMotionPrompt: fI2V.value.trim(), referenceNote: fRef.value.trim(), productionType: fProdType.value, characterIds: [...selCharIds],
       });
       const sb = active.ai_storyboard || { projectTitle: active.title, characters: [], shots };
       sb.shots = shots;
@@ -1090,6 +1104,21 @@ function openShotModal(idx, shots) {
       a.download = `${shotDisplayLabel(s, idx)}.png`;
       document.body.appendChild(a); a.click(); a.remove();
     }, 'btn-outline')] : []),
+    btn('✨ ผลิต Motion Coding', async () => {
+      s.productionType = fProdType.value;
+      const sb = active.ai_storyboard || { projectTitle: active.title, characters: [], shots };
+      sb.shots = shots;
+      active = await api(`/api/jobs/${active.id}/shots`, { characters: sb.characters, shots: sb.shots });
+      openMotionStudioModal({
+        shotIndex: idx,
+        mode: fProdType.value === 'hybrid' ? 'overlay' : 'full_scene',
+        preset: fProdType.value === 'hybrid' ? 'lower_third' : (idx === 0 ? 'opening_intro' : 'tech_explainer'),
+        title: fTitle.value.trim() || s.sceneTitle || '',
+        subtitle: (fDlg.value.trim() || '').slice(0, 120),
+        durationSec: Number(fDur.value || s.durationSec || 5),
+        track: fProdType.value === 'hybrid' ? 'V2' : 'V1',
+      });
+    }, 'btn-outline'),
     btn('🎨 สร้างภาพจริงด้วย MOSS', async () => {
       Object.assign(s, { imagePrompt: fPrompt.value.trim(), mossLayoutJson: fLayout.value.trim(), negativePrompt: fNeg.value.trim() });
       const sb = active.ai_storyboard || { projectTitle: active.title, characters: [], shots };
@@ -2078,76 +2107,7 @@ function renderPostProductionStage(ws) {
   // Media Bin (Lazy: URLs + Thumbnails only!)
   const bin = el('div', undefined, 'lw-bin');
   bin.append(el('div', `MEDIA BIN (${shots.length})`, 'badge gold'));
-  bin.append(btn('+ ✨ Motion Layer (Remotion/HF)', () => {
-    const body = clear($('#shotModalBody'));
-    const head = el('div', undefined, 'modal-head');
-    head.append(
-      el('h2', '✨ เพิ่ม Motion Layer (Remotion + HyperFrames)'),
-      btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; })
-    );
-    body.append(head);
-
-    const txtInp = el('input');
-    txtInp.value = active?.title || 'LASTCORE ECOSYSTEM · THE FUTURE WE BUILD';
-    txtInp.placeholder = 'ข้อความหรือหัวข้อบน Motion Layer...';
-
-    const presetSel = el('select');
-    [
-      ['title-card', 'Title Card (หัวข้อหลัก)'],
-      ['lower-third', 'Lower Third (คำบรรยาย/ชื่อ)'],
-      ['cyan-grid', 'Electric Cyan Data Overlay'],
-      ['brand-reveal', 'Brand Reveal End Card'],
-    ].forEach(([v, l]) => {
-      const o = el('option', l); o.value = v; presetSel.append(o);
-    });
-
-    const trSel = el('select');
-    ['V2', 'V3', 'V4'].forEach(v => {
-      const o = el('option', v); o.value = v; trSel.append(o);
-    });
-
-    const durInp = el('input');
-    durInp.type = 'number'; durInp.min = '0.5'; durInp.max = '60'; durInp.step = '0.5';
-    durInp.value = '4';
-
-    const grid = el('div', undefined, 'form-grid');
-    [['ข้อความบน Motion Layer', txtInp], ['รูปแบบ (Preset)', presetSel], ['Video Track', trSel], ['ความยาว (วินาที)', durInp]].forEach(([lbl, inp]) => {
-      const f = el('div', undefined, 'field'); f.append(el('label', lbl), inp); grid.append(f);
-    });
-    body.append(grid);
-
-    const acts = el('div', undefined, 'stage-actions');
-    acts.style.marginTop = '16px';
-    acts.append(
-      btn('✓ วางบน Timeline', async () => {
-        const title = txtInp.value.trim();
-        if (!title) return toast('กรุณาใส่ข้อความบน Motion Layer', true);
-        const dur = Math.max(0.5, Number(durInp.value || 4));
-        const tr = trSel.value || 'V2';
-        const prev = cloneTl(tl);
-        const id = 'motion-' + Date.now();
-        tl.tracks[tr].push({
-          id,
-          kind: 'motion',
-          title,
-          preset: presetSel.value,
-          engine: 'Remotion + HyperFrames',
-          startSec: Number(lwPlayhead.toFixed(2)),
-          endSec: Number((lwPlayhead + dur).toFixed(2)),
-          enabled: true,
-        });
-        lwSelectedId = id;
-        lwSelectedIds = new Set([id]);
-        $('#shotModal').style.display = 'none';
-        await commitLightweightTimeline(tl, true, prev);
-        renderWorkspace();
-      }, 'btn-primary'),
-      btn('ยกเลิก', () => { $('#shotModal').style.display = 'none'; }, 'btn-outline')
-    );
-    body.append(acts);
-    $('#shotModal').style.display = 'flex';
-    setTimeout(() => txtInp.focus(), 50);
-  }, 'btn-outline'));
+  bin.append(btn('+ ✨ Motion Studio (Remotion/HF)', () => openMotionStudioModal({ mode: 'overlay', track: 'V2' }), 'btn-outline'));
 
   // + Import Media (Image, Video, Audio WAV/MP3/M4A)
   let lwDraggedMedia = null;
@@ -2269,6 +2229,12 @@ function renderPostProductionStage(ws) {
     const sub = el('div', im.kind === 'audio' ? 'Voice-over / Audio · ลากลง A1-A4' : `${im.kind} · ลากลง V1-V4`, 'stage-sub');
     info.append(ttl, sub);
     item.append(info);
+    if (im.motionId) {
+      const eb = btn('✏️', ev => { ev.stopPropagation(); openMotionStudioModal({ motionId: im.motionId }); }, 'btn-outline');
+      eb.style.cssText = 'padding:2px 6px;font-size:11px;flex-shrink:0';
+      eb.title = 'แก้ไข Motion & Re-render';
+      item.append(eb);
+    }
     item.title = 'ลากลง Track บน Timeline หรือคลิกเพื่อวาง ณ Playhead';
     item.ondragstart = ev => {
       lwDraggedMedia = { ...im };
@@ -2283,6 +2249,7 @@ function renderPostProductionStage(ws) {
       tl.tracks[tr] = tl.tracks[tr] || [];
       tl.tracks[tr].push({
         id: cid, kind: im.kind, title: im.title, file: im.file, mediaUrl: im.mediaUrl, thumbUrl: im.thumbUrl || '',
+        motionId: im.motionId || null, motionMode: im.motionMode || null, preset: im.preset || null,
         startSec: st, endSec: Number((st + dur).toFixed(2)), sourceIn: 0, sourceOut: dur, maxDur: im.kind === 'image' ? 60 : dur,
         volume: 1.0, muted: false, enabled: true,
       });
@@ -3226,6 +3193,9 @@ function renderPostProductionStage(ws) {
   }, lwPlayheadPinned ? 'active' : '');
   pinBtn.id = 'lwPinBtn';
   const transIconBtn = mkIconBtn('✦', 'ใส่ Transition (Fade In/Out, Cross Fade, Dissolve, Black/White)', () => openTransitionModal(lwSelectedTransId));
+  const editMotionBtn = selClip?.motionId
+    ? mkIconBtn('✏️', 'แก้ไข Motion (Remotion/HF) & Re-render โดยไม่กระทบฟุตเทจเดิม', () => openMotionStudioModal({ motionId: selClip.motionId }), 'active')
+    : null;
   const dupLayerBtn = mkIconBtn('⧉', 'Copy Layer ขึ้นแทร็กบน (V2/V3/V4) · Cmd/Ctrl+D (ใช้ซ้อนภาพ/ครอปแยกส่วน)', async () => {
     if (!selHit?.clip) return toast('เลือกคลิปที่ต้องการ Copy ขึ้น Layer บนก่อน', true);
     const curTr = selHit.track;
@@ -3314,6 +3284,7 @@ function renderPostProductionStage(ws) {
     snapBtn,
     pinBtn,
     transIconBtn,
+    ...(editMotionBtn ? [editMotionBtn] : []),
     dupLayerBtn,
     groupIconBtn,
     splitIconBtn,
@@ -4355,3 +4326,240 @@ async function sendAssistantMessage(txt) {
 loadAll().catch(e => toast(e.message, true));
 refreshSystemBar();
 setInterval(refreshSystemBar, 5000);
+
+
+async function openMotionStudioModal(opts = {}) {
+  const existing = opts.motionId ? (active?.motions || []).find(m => m.motionId === opts.motionId) : null;
+  const body = clear($('#shotModalBody'));
+  const head = el('div', undefined, 'modal-head');
+  head.append(
+    el('h2', existing ? `✏️ แก้ไข Motion (${existing.motionId})` : '✨ Motion Studio (Remotion + HyperFrames)'),
+    btn('✕ ปิด', () => { $('#shotModal').style.display = 'none'; })
+  );
+  body.append(head);
+
+  const FULL_PRESETS = [
+    ['opening_intro', 'Opening Intro (Title Sequence)'],
+    ['character_intro', 'Character Introduction'],
+    ['chapter_break', 'Chapter Break / Section Card'],
+    ['tech_explainer', 'Technology Explainer'],
+    ['infographic', 'Infographic / Data Callout'],
+    ['ending_logo', 'Ending / Logo Animation'],
+  ];
+  const OVERLAY_PRESETS = [
+    ['animated_typography', 'Animated Typography (Kinetic Text)'],
+    ['lower_third', 'Lower Third (Speaker / Topic)'],
+    ['hud', 'HUD / Telemetry Overlay'],
+    ['screen_graphics', 'Screen Graphics / Callout'],
+    ['logo_vfx', 'Logo & Visual Effects'],
+  ];
+
+  const modeSel = el('select');
+  [['full_scene', 'Full Scene — สร้างทั้งซีน (.mp4 บน V1)'], ['overlay', 'Overlay — โปร่งใสวางทับฟุตเทจ (.webm บน V2–V4)']].forEach(([v, l]) => {
+    const o = el('option', l); o.value = v; modeSel.append(o);
+  });
+  modeSel.value = existing?.mode || opts.mode || 'overlay';
+
+  const presetSel = el('select');
+  const syncPresets = (keepVal) => {
+    presetSel.innerHTML = '';
+    const list = modeSel.value === 'full_scene' ? FULL_PRESETS : OVERLAY_PRESETS;
+    list.forEach(([v, l]) => { const o = el('option', l); o.value = v; presetSel.append(o); });
+    if (keepVal && list.some(([v]) => v === keepVal)) presetSel.value = keepVal;
+  };
+  syncPresets(existing?.preset || opts.preset);
+
+  const trSel = el('select');
+  ['V1', 'V2', 'V3', 'V4'].forEach(v => { const o = el('option', v); o.value = v; trSel.append(o); });
+  trSel.value = existing?.track || opts.track || (modeSel.value === 'full_scene' ? 'V1' : 'V2');
+
+  modeSel.onchange = () => {
+    syncPresets();
+    if (!existing) trSel.value = modeSel.value === 'full_scene' ? 'V1' : 'V2';
+  };
+
+  const titleInp = el('input');
+  titleInp.value = existing?.title ?? opts.title ?? (active?.title || 'LASTCORE ECOSYSTEM');
+  titleInp.placeholder = 'หัวข้อหลักบน Motion Graphics';
+
+  const subInp = el('input');
+  subInp.value = existing?.subtitle ?? opts.subtitle ?? 'THE FUTURE WE BUILD';
+  subInp.placeholder = 'คำอธิบาย / Subtitle / Tagline';
+
+  const durInp = el('input');
+  durInp.type = 'number'; durInp.min = '0.5'; durInp.max = '60'; durInp.step = '0.5';
+  durInp.value = String(existing?.durationSec ?? opts.durationSec ?? (modeSel.value === 'full_scene' ? 5 : 4));
+
+  const accentInp = el('input');
+  accentInp.type = 'color'; accentInp.value = existing?.accentColor || '#f5b841';
+  const secInp = el('input');
+  secInp.type = 'color'; secInp.value = existing?.secondaryColor || '#38bdf8';
+
+  const grid = el('div', undefined, 'form-grid');
+  [
+    ['รูปแบบการผลิต (Mode)', modeSel],
+    ['ประเภทซีน / Overlay (Preset)', presetSel],
+    ['Video Track', trSel],
+    ['ความยาว (วินาที)', durInp],
+    ['ข้อความหลัก (Title)', titleInp],
+    ['ข้อความรอง (Subtitle)', subInp],
+    ['สีหลัก (Accent Color)', accentInp],
+    ['สีรอง (Secondary Color)', secInp],
+  ].forEach(([lbl, inp]) => {
+    const f = el('div', undefined, 'field'); f.append(el('label', lbl), inp); grid.append(f);
+  });
+  body.append(grid);
+
+  // Opus Motion Reference Gallery (703 References)
+  let selRef = existing?.refId ? {
+    id: existing.refId, slug: existing.refSlug || '', prompt: existing.refPrompt || '', workerBrief: existing.workerBrief || '',
+  } : null;
+
+  const refSec = el('div', undefined, 'panel');
+  refSec.style.marginTop = '12px';
+  const refHead = el('div', undefined, 'stage-actions');
+  refHead.style.justifyContent = 'space-between';
+  refHead.append(el('div', 'OPUS MOTION REFERENCE GALLERY (703 References)', 'badge gold'));
+  const refInfo = el('div', selRef ? `เลือก Reference: ${selRef.id} (${selRef.slug})` : 'คลิกเลือก Reference เพื่อดึง Movement Language & Worker Brief', 'stage-sub');
+  refSec.append(refHead, refInfo);
+
+  const searchRow = el('div', undefined, 'stage-actions');
+  searchRow.style.marginTop = '8px';
+  const qInp = el('input'); qInp.placeholder = 'ค้นหา Reference (เช่น intro, kinetic, hud, tech, 3d)...'; qInp.style.flex = '1';
+  const catSel = el('select'); catSel.style.width = '140px';
+  [['all', 'ทุกหมวด (703)'], ['motion', 'Motion'], ['explainer', 'Explainer'], ['3d', '3D'], ['interactive', 'Interactive']].forEach(([v, l]) => {
+    const o = el('option', l); o.value = v; catSel.append(o);
+  });
+  const refStrip = el('div');
+  refStrip.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;max-height:190px;overflow-y:auto;margin-top:8px';
+  const briefBox = el('div', selRef?.workerBrief || selRef?.prompt || '', 'stage-sub');
+  briefBox.style.cssText = 'margin-top:6px;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:6px;font-size:11px;white-space:pre-wrap;display:' + (selRef ? 'block' : 'none');
+
+  const loadRefs = async () => {
+    refStrip.innerHTML = '<div class="stage-sub">กำลังโหลด Reference...</div>';
+    try {
+      const qs = new URLSearchParams({ q: qInp.value.trim(), category: catSel.value, limit: '24' });
+      const res = await fetch(`/api/motion-references?${qs.toString()}`).then(r => r.json());
+      refStrip.innerHTML = '';
+      (res.items || []).forEach(it => {
+        const card = el('div');
+        const isOn = selRef?.id === it.id;
+        card.style.cssText = `border:1px solid ${isOn ? 'var(--gold)' : 'var(--line)'};border-radius:6px;overflow:hidden;cursor:pointer;background:var(--bg2)`;
+        if (it.poster_url) {
+          const im = el('img'); im.src = it.poster_url; im.loading = 'lazy';
+          im.style.cssText = 'width:100%;height:68px;object-fit:cover;display:block';
+          card.append(im);
+        }
+        const meta = el('div'); meta.style.cssText = 'padding:4px 6px';
+        meta.append(el('div', `${it.id} · ${it.category}`, 'badge gold'));
+        const t = el('div', it.title || it.slug); t.style.cssText = 'font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px';
+        meta.append(t);
+        card.append(meta);
+        card.onclick = () => {
+          selRef = it;
+          refInfo.textContent = `เลือก Reference: ${it.id} · ${it.title}`;
+          briefBox.textContent = `Worker Brief: ${it.workerBrief || ''}\nReference Prompt: ${it.prompt || ''}`;
+          briefBox.style.display = 'block';
+          [...refStrip.children].forEach(ch => { ch.style.borderColor = 'var(--line)'; });
+          card.style.borderColor = 'var(--gold)';
+        };
+        refStrip.append(card);
+      });
+    } catch (e) { refStrip.innerHTML = `<div class="badge err">${e.message}</div>`; }
+  };
+  searchRow.append(qInp, catSel, btn('🔍 ค้นหา', loadRefs, 'btn-outline'));
+  qInp.onkeydown = e => { if (e.key === 'Enter') loadRefs(); };
+  catSel.onchange = loadRefs;
+  refSec.append(searchRow, refStrip, briefBox);
+  body.append(refSec);
+  loadRefs();
+
+  // Optional Editable Source Code (source.tsx)
+  const srcDet = document.createElement('details');
+  srcDet.style.marginTop = '10px';
+  const srcSum = document.createElement('summary');
+  srcSum.textContent = '💻 Motion Source Code (source.tsx — เว้นว่างเพื่อให้ระบบสร้างจาก Preset + Reference อัตโนมัติ)';
+  srcSum.style.cssText = 'cursor:pointer;font-size:12px;color:var(--muted)';
+  const srcTa = el('textarea');
+  srcTa.rows = 6;
+  srcTa.style.cssText = 'margin-top:6px;font-family:monospace;font-size:11px';
+  srcTa.value = existing?.sourceCode || '';
+  srcDet.append(srcSum, srcTa);
+  body.append(srcDet);
+
+  const acts = el('div', undefined, 'stage-actions');
+  acts.style.marginTop = '16px';
+  const renderBtn = btn(existing ? '✨ Re-render Motion & อัปเดต Timeline' : '✨ Render Motion & วางบน Timeline', async () => {
+    const title = titleInp.value.trim();
+    if (!title) return toast('กรุณาใส่ข้อความหลักบน Motion', true);
+    setBtnLoading(renderBtn, 'กำลัง Render ด้วย Remotion...');
+    try {
+      const payload = {
+        motionId: existing?.motionId || null,
+        mode: modeSel.value,
+        preset: presetSel.value,
+        track: trSel.value,
+        title,
+        subtitle: subInp.value.trim(),
+        durationSec: Math.max(0.5, Number(durInp.value || 4)),
+        accentColor: accentInp.value,
+        secondaryColor: secInp.value,
+        shotIndex: opts.shotIndex ?? null,
+        refId: selRef?.id || '',
+        refSlug: selRef?.slug || '',
+        refPrompt: selRef?.prompt || '',
+        workerBrief: selRef?.workerBrief || '',
+        sourceCode: srcTa.value.trim(),
+      };
+      const res = await api(`/api/jobs/${active.id}/motion/render`, payload);
+      active = res.job;
+      const rec = res.motion;
+
+      // Insert into Timeline if creating a new motion
+      if (!existing) {
+        const tl = active.timeline || buildInitialLightweightTimeline(active);
+        const prev = cloneTl(tl);
+        const tr = trSel.value || (rec.mode === 'full_scene' ? 'V1' : 'V2');
+        tl.tracks[tr] = tl.tracks[tr] || [];
+        const st = (tr === 'V1' && !(tl.tracks.V1 || []).length) ? 0 : Number((lwPlayhead || 0).toFixed(2));
+        const dur = Number(rec.durationSec || 4);
+        const cid = `clip-mot-${Date.now().toString(36)}`;
+        tl.tracks[tr].push({
+          id: cid,
+          kind: 'video',
+          title: `${rec.preset}: ${rec.title}`,
+          file: rec.file,
+          mediaUrl: rec.mediaUrl,
+          thumbUrl: rec.thumbUrl || '',
+          motionId: rec.motionId,
+          motionMode: rec.mode,
+          preset: rec.preset,
+          startSec: st,
+          endSec: Number((st + dur).toFixed(2)),
+          sourceIn: 0,
+          sourceOut: dur,
+          maxDur: dur,
+          volume: 1.0,
+          muted: false,
+          enabled: true,
+        });
+        lwSelectedId = cid;
+        lwSelectedIds = new Set([cid]);
+        await commitLightweightTimeline(tl, true, prev);
+      }
+
+      $('#shotModal').style.display = 'none';
+      viewStage = 'POST';
+      toast(`Render Motion (${rec.motionId}) สำเร็จและอัปเดต Timeline แล้ว`);
+      renderWorkspace();
+    } catch (e) {
+      toast(e.message, true);
+      renderBtn.disabled = false;
+      renderBtn.textContent = existing ? '✨ Re-render Motion & อัปเดต Timeline' : '✨ Render Motion & วางบน Timeline';
+    }
+  }, 'btn-primary');
+
+  acts.append(renderBtn, btn('ยกเลิก', () => { $('#shotModal').style.display = 'none'; }, 'btn-outline'));
+  body.append(acts);
+  $('#shotModal').style.display = 'flex';
+}
