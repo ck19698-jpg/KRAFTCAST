@@ -1270,6 +1270,8 @@ def render_motion_asset(job_id, b):
     }
     (mdir / 'params.json').write_text(json.dumps(params, ensure_ascii=False, indent=2), encoding='utf-8')
     custom_tsx = str(b.get('sourceCode') or '').strip()
+    if custom_tsx and ('export ' not in custom_tsx and 'AbsoluteFill' not in custom_tsx):
+        custom_tsx = ''
     (mdir / 'source.tsx').write_text(custom_tsx or _generate_motion_tsx(params), encoding='utf-8')
 
     rdir = ROOT / 'renderer'
@@ -3149,7 +3151,8 @@ class H(BaseHTTPRequestHandler):
                                         f"Reference {ref_obj.get('id')} ({ref_obj.get('slug')}) [{ref_obj.get('category')}]\n"
                                         f"{ref_obj.get('prompt', '')}"
                                     )
-                            rec, j = render_motion_asset(job_id, m_req)
+                            m_res = render_motion_asset(job_id, m_req)
+                            rec, j = m_res['motion'], m_res['job']
                             timeline_ops.append({
                                 'op': 'place_rendered_motion',
                                 'motion': rec,
