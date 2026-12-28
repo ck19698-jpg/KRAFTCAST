@@ -3267,6 +3267,7 @@ class H(BaseHTTPRequestHandler):
                             raise ValueError(f"Rejected: shotIndex {sidx} does not match locked target {op['expectedShotIndex']}")
                         if op.get('expectedShotId') and str(op['expectedShotId']).strip().upper() != actual_sid:
                             raise ValueError(f"Rejected: shotId '{actual_sid}' does not match locked target '{op['expectedShotId']}'")
+                    applied_count = 0
                     for op in (prop.get('ops') or []):
                         op_name = op.get('op')
                         if op_name in ('update_character_bible', 'update_character', 'edit_character'):
@@ -3287,6 +3288,7 @@ class H(BaseHTTPRequestHandler):
                                 ch['visualDescription'] = new_desc.strip()
                             if isinstance(op.get('characterName'), str) and op['characterName'].strip():
                                 ch['name'] = op['characterName'].strip()
+                            applied_count += 1
                             if ch.get('roleType') != 'voice_only' and op.get('regenerate', True):
                                 is_c_edit = bool(op.get('referenceImageUrl') or prev_c_img)
                                 regen_items.append({
@@ -3296,19 +3298,29 @@ class H(BaseHTTPRequestHandler):
                                     'referenceImageUrl': (op.get('referenceImageUrl') or prev_c_img) if is_c_edit else None,
                                 })
                             continue
-                        if op_name not in ('update_shot', 'edit_shot'):
+                        if op_name not in ('update_shot', 'edit_shot', 'edit_motion_prompt'):
                             continue
                         sidx = int(op.get('shotIndex', -1))
                         if not (0 <= sidx < len(shots)):
                             continue
                         sh = shots[sidx]
                         prev_img_url = sh.get('imageUrl')
-                        for fld in ('sceneTitle', 'dialogueOrAction', 'imagePrompt', 'i2vMotionPrompt', 'cameraAngle', 'cameraMovement'):
-                            if isinstance(op.get(fld), str) and op[fld].strip():
-                                sh[fld] = op[fld].strip()
-                        if isinstance(op.get('characterIds'), list):
-                            valid_vis = {c.get('id') for c in chars if c.get('id') and c.get('roleType') != 'voice_only'}
-                            sh['characterIds'] = [cid for cid in op['characterIds'] if cid in valid_vis]
+                        if op_name == 'edit_motion_prompt':
+                            # Preserve ActiveImage, imagePrompt, Stable Shot ID, sceneTitle, dialogueOrAction
+                            if isinstance(op.get('i2vMotionPrompt'), str) and op['i2vMotionPrompt'].strip():
+                                sh['i2vMotionPrompt'] = op['i2vMotionPrompt'].strip()
+                                applied_count += 1
+                            for fld in ('cameraAngle', 'cameraMovement'):
+                                if isinstance(op.get(fld), str) and op[fld].strip():
+                                    sh[fld] = op[fld].strip()
+                        else:
+                            for fld in ('sceneTitle', 'dialogueOrAction', 'imagePrompt', 'i2vMotionPrompt', 'cameraAngle', 'cameraMovement'):
+                                if isinstance(op.get(fld), str) and op[fld].strip():
+                                    sh[fld] = op[fld].strip()
+                            if isinstance(op.get('characterIds'), list):
+                                valid_vis = {c.get('id') for c in chars if c.get('id') and c.get('roleType') != 'voice_only'}
+                                sh['characterIds'] = [cid for cid in op['characterIds'] if cid in valid_vis]
+                            applied_count += 1
                         if op_name == 'edit_motion_prompt' or op.get('regenerateVideo'):
                             regen_items.append({
                                 'targetType': 'video',
@@ -3323,6 +3335,8 @@ class H(BaseHTTPRequestHandler):
                                 'mode': 'edit' if is_edit else 'generate',
                                 'referenceImageUrl': (op.get('referenceImageUrl') or prev_img_url) if is_edit else None,
                             })
+                    if applied_count == 0:
+                        raise ValueError('No changes were applied from proposal; storyboard was not modified')
                     prop['status'] = 'approved'
                     prop['approvedAt'] = time.time()
                     save(j)

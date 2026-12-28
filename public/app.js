@@ -4,7 +4,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 
 let jobs = [], active = null, viewStage = 'SCRIPT', engineState = null;
 let chatCollapsed = false, pollTimer = null, busy = false, compareMode = false;
-let videoQueueActive = false, tlSelectedIdx = 0, tlPlayingAll = false, vfxRaf = null, vfxShowCode = false;
+let videoQueueActive = false, videoTargetQueue = [], tlSelectedIdx = 0, tlPlayingAll = false, vfxRaf = null, vfxShowCode = false;
 let genActive = new Map(); // key -> startTimeMs
 let genTickTimer = null;
 
@@ -161,7 +161,7 @@ function schedulePoll() {
               if (tEl && s.videoStartedAt) tEl.textContent = fmtElapsed(Date.now() - s.videoStartedAt * 1000);
             }
           });
-          if (videoQueueActive && !newShots.some(s => s.videoStatus === 'generating')) {
+          if ((videoTargetQueue.length || videoQueueActive) && !newShots.some(s => s.videoStatus === 'generating')) {
             advanceVideoQueue();
           }
         } else {
@@ -554,16 +554,21 @@ function buildDirectorChatDrawer() {
               const rItems = (res.regenerate_items && res.regenerate_items.length)
                 ? res.regenerate_items
                 : (res.regenerate_indices || []).map(sIdx => ({ targetType: 'shot', shotIndex: sIdx, mode: 'generate' }));
+              const vidTargets = [];
               for (const it of rItems) {
                 if (it.targetType === 'video') {
-                  active = await api(`/api/jobs/${active.id}/generate-video`, { shotIndex: it.shotIndex });
-                  renderWorkspace();
-                  schedulePoll();
+                  if (!vidTargets.includes(it.shotIndex) && !videoTargetQueue.includes(it.shotIndex)) {
+                    vidTargets.push(it.shotIndex);
+                  }
                 } else if (it.targetType === 'character') {
                   triggerImageGen('character', it.charIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
                 } else {
                   triggerImageGen('shot', it.shotIndex, { mode: it.mode, referenceImageUrl: it.referenceImageUrl });
                 }
+              }
+              if (vidTargets.length) {
+                videoTargetQueue.push(...vidTargets);
+                await advanceVideoQueue();
               }
             } catch (e) { toast(e.message, true); appBtn.disabled = false; appBtn.textContent = '✓ อนุมัติ & เจนใหม่'; }
           }, 'btn-green');
@@ -1329,10 +1334,17 @@ function rebuildProdShotCard(idx, shot) {
 }
 
 async function advanceVideoQueue() {
-  if (!videoQueueActive || !active?.ai_storyboard?.shots) return;
+  if (!active?.ai_storyboard?.shots) return;
   const shots = active.ai_storyboard.shots;
   if (shots.some(s => s.videoStatus === 'generating')) return;
-  const nextIdx = shots.findIndex(s => s.imageUrl && !s.videoUrl && s.videoStatus !== 'error');
+  let nextIdx = -1;
+  if (videoTargetQueue.length) {
+    nextIdx = videoTargetQueue.shift();
+  } else if (videoQueueActive) {
+    nextIdx = shots.findIndex(s => s.imageUrl && !s.videoUrl && s.videoStatus !== 'error');
+  } else {
+    return;
+  }
   if (nextIdx === -1) {
     videoQueueActive = false;
     updateQueueBtn();
