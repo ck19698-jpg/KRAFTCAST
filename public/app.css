@@ -234,7 +234,13 @@ button{cursor:pointer}
 .lw-bin-thumb-icon{width:56px;height:32px;border-radius:4px;background:#101826;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
 .lw-stage-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;display:none;transform-origin:center center}
 .lw-monitor{flex:1;min-width:0;display:flex;flex-direction:column;background:#07080B;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.lw-stage{position:relative;flex:1;min-height:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lw-stage{position:relative;flex:1;min-height:0;background:#050608;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lw-stage-canvas{position:relative;width:100%;height:100%;transform-origin:center center;background:#000;flex-shrink:0}
+.lw-stage-canvas.zoomed-out{box-shadow:0 0 0 1px rgba(255,255,255,.22),0 12px 40px rgba(0,0,0,.7)}
+.lw-stage-zoom{position:absolute;bottom:8px;right:8px;z-index:9;display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;background:rgba(12,14,19,.86);border:1px solid var(--line2);font-size:11px;color:var(--text)}
+.lw-stage-zoom select{background:transparent;border:0;color:var(--gold);font-size:11px;font-weight:600;cursor:pointer;outline:none;padding:1px 2px}
+.lw-tf-inputs{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;background:var(--surface);border:1px solid var(--line2);font-size:11px}
+.lw-tf-inputs input{width:46px;padding:2px 4px;font-size:11px;text-align:right;background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--text)}
 .lw-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;transform-origin:center center}
 .lw-stage video.lw-layer-vid{background:transparent;pointer-events:none;display:none}
 .lw-cross-vid{z-index:2;pointer-events:none;opacity:0;background:transparent!important}

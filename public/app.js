@@ -1642,6 +1642,7 @@ let lwSelectedIds = new Set();
 let lwSelectedTransId = null;
 let lwPlayheadPinned = true;
 let lwPreviewMode = 'transform'; // 'transform' | 'crop'
+let lwPreviewZoom = Number(localStorage.getItem('lk_prev_zoom') || 1);
 let lwTool = 'select'; // 'select' (V) | 'razor' (C) | 'forward' (A) | 'rate' (X)
 let lwSnap = localStorage.getItem('lk_tl_snap') !== '0';
 const DEFAULT_KEYMAP = {
@@ -2372,7 +2373,30 @@ function renderPostProductionStage(ws) {
     syncPreviewToPlayhead(false);
   }, 'lw-tf-reset');
 
-  stage.append(vid, baseImg, crossVid, layerVids.V2, layerVids.V3, layerVids.V4, layerImgs.V2, layerImgs.V3, layerImgs.V4, fadeOverlay, preloadVid, bufEl, motionOverlay, tfBox, stageModePill, tfResetBtn);
+  const stageCanvas = el('div', undefined, 'lw-stage-canvas');
+  const applyStageZoom = () => {
+    stageCanvas.style.transform = `scale(${lwPreviewZoom})`;
+    stageCanvas.classList.toggle('zoomed-out', lwPreviewZoom < 0.99);
+  };
+  applyStageZoom();
+  const stageZoomWrap = el('div', undefined, 'lw-stage-zoom');
+  stageZoomWrap.append(el('span', 'มุมมอง'));
+  const stageZoomSel = el('select');
+  stageZoomSel.title = 'ย่อมุมมองจอ Preview เพื่อจับจุดที่ขยายล้นเฟรม';
+  [[1, 'Fit (100%)'], [0.75, '75%'], [0.5, '50%'], [0.25, '25%']].forEach(([v, l]) => {
+    const o = el('option', l); o.value = String(v); stageZoomSel.append(o);
+  });
+  stageZoomSel.value = String(lwPreviewZoom);
+  stageZoomSel.onchange = () => {
+    lwPreviewZoom = Number(stageZoomSel.value || 1);
+    try { localStorage.setItem('lk_prev_zoom', String(lwPreviewZoom)); } catch {}
+    applyStageZoom();
+    syncPreviewToPlayhead(false);
+  };
+  stageZoomWrap.append(stageZoomSel);
+
+  stageCanvas.append(vid, baseImg, crossVid, layerVids.V2, layerVids.V3, layerVids.V4, layerImgs.V2, layerImgs.V3, layerImgs.V4, fadeOverlay, preloadVid, motionOverlay, tfBox);
+  stage.append(stageCanvas, bufEl, stageModePill, tfResetBtn, stageZoomWrap);
   monitor.append(stage);
 
   const timeLbl = el('span', `${fmtSec(lwPlayhead)} / ${fmtSec(totalDur)}`, 'badge gold');
@@ -2422,9 +2446,15 @@ function renderPostProductionStage(ws) {
     const ct = Number(cr.top ?? 0), crr = Number(cr.right ?? 0), cb = Number(cr.bottom ?? 0), cl = Number(cr.left ?? 0);
     const hasTf = Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01 || Math.abs(tx) > 0.2 || Math.abs(ty) > 0.2 || (ct + crr + cb + cl) > 0.2;
     tfResetBtn.classList.toggle('on', Boolean(isSel && hasTf));
+    const scEl = document.getElementById('lwTfScaleInp');
+    const xEl = document.getElementById('lwTfXInp');
+    const yEl = document.getElementById('lwTfYInp');
+    if (scEl && document.activeElement !== scEl) scEl.value = String(Math.round(sx * 100));
+    if (xEl && document.activeElement !== xEl) xEl.value = String(Math.round(tx));
+    if (yEl && document.activeElement !== yEl) yEl.value = String(Math.round(ty));
     if (!isSel) return;
-    const sw = stage.clientWidth || 640;
-    const sh = stage.clientHeight || 360;
+    const sw = stageCanvas.clientWidth || 640;
+    const sh = stageCanvas.clientHeight || 360;
     const fullW = Math.max(24, sw * sx);
     const fullH = Math.max(24, sh * sy);
     const fullLeft = (sw - fullW) / 2 + (tx / 100) * sw;
@@ -2449,8 +2479,8 @@ function renderPostProductionStage(ws) {
     ev.stopPropagation(); ev.preventDefault();
     const handle = ev.target.closest('.lw-tf-h');
     const dir = handle?.dataset.dir || 'move';
-    const sw = stage.clientWidth || 640;
-    const sh = stage.clientHeight || 360;
+    const sw = stageCanvas.clientWidth || 640;
+    const sh = stageCanvas.clientHeight || 360;
     const orig = { x: 0, y: 0, scaleX: 1, scaleY: 1, ...(c.transform || {}) };
     const origCrop = { top: 0, right: 0, bottom: 0, left: 0, ...(c.crop || {}) };
     c.transform = { ...orig };
@@ -2460,8 +2490,9 @@ function renderPostProductionStage(ws) {
     const targetEl = getActiveLayerEl(c);
     let changed = false;
     const onMove = mv => {
-      const dx = mv.clientX - sx0;
-      const dy = mv.clientY - sy0;
+      const z = Math.max(0.15, lwPreviewZoom || 1);
+      const dx = (mv.clientX - sx0) / z;
+      const dy = (mv.clientY - sy0) / z;
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) changed = true;
       if (!changed) return;
       if (dir === 'move') {
@@ -2941,6 +2972,37 @@ function renderPostProductionStage(ws) {
   const selHit = lwSelectedId ? findClipInTl(tl, lwSelectedId) : null;
   const selClip = selHit?.clip;
 
+  let tfWrap = null;
+  if (selClip && (selClip.kind === 'video' || selClip.kind === 'image')) {
+    tfWrap = el('span', undefined, 'lw-tf-inputs');
+    const curTf = selClip.transform || { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+    const scInp = el('input'); scInp.id = 'lwTfScaleInp'; scInp.type = 'number'; scInp.min = '15'; scInp.max = '350'; scInp.step = '5';
+    scInp.value = String(Math.round(Number(curTf.scaleX ?? 1) * 100)); scInp.title = 'Scale (%)';
+    const xInp = el('input'); xInp.id = 'lwTfXInp'; xInp.type = 'number'; xInp.min = '-200'; xInp.max = '200'; xInp.step = '1';
+    xInp.value = String(Math.round(Number(curTf.x ?? 0))); xInp.title = 'Position X (%)';
+    const yInp = el('input'); yInp.id = 'lwTfYInp'; yInp.type = 'number'; yInp.min = '-200'; yInp.max = '200'; yInp.step = '1';
+    yInp.value = String(Math.round(Number(curTf.y ?? 0))); yInp.title = 'Position Y (%)';
+    let tfPrevSnap = null;
+    const applyTfInputs = (commit) => {
+      if (!tfPrevSnap) tfPrevSnap = cloneTl(tl);
+      const s = Math.max(0.15, Math.min(3.5, Number(scInp.value || 100) / 100));
+      const tx = Math.max(-200, Math.min(200, Number(xInp.value || 0)));
+      const ty = Math.max(-200, Math.min(200, Number(yInp.value || 0)));
+      selClip.transform = { ...(selClip.transform || {}), scaleX: Number(s.toFixed(3)), scaleY: Number(s.toFixed(3)), x: Number(tx.toFixed(2)), y: Number(ty.toFixed(2)) };
+      applyClipTransformCss(getActiveLayerEl(selClip), selClip);
+      updateTransformBoxUi(selClip);
+      if (commit) {
+        const snap = tfPrevSnap; tfPrevSnap = null;
+        commitLightweightTimeline(tl, true, snap);
+      }
+    };
+    [scInp, xInp, yInp].forEach(inp => {
+      inp.oninput = () => applyTfInputs(false);
+      inp.onchange = () => applyTfInputs(true);
+    });
+    tfWrap.append(el('span', 'Scale%'), scInp, el('span', 'X'), xInp, el('span', 'Y'), yInp);
+  }
+
   const volWrap = el('span');
   volWrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px';
   const volInp = el('input');
@@ -3311,6 +3373,7 @@ function renderPostProductionStage(ws) {
     trimOutBtn,
     delIconBtn,
     keyCfgBtn,
+    ...(tfWrap ? [tfWrap] : []),
     volWrap,
     zoomWrap
   );
