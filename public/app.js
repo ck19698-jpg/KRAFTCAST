@@ -1640,7 +1640,7 @@ let lwPlayTimer = null;
 let lwSelectedId = null;
 let lwSelectedIds = new Set();
 let lwSelectedTransId = null;
-let lwPlayheadPinned = false;
+let lwPlayheadPinned = true;
 let lwPreviewMode = 'transform'; // 'transform' | 'crop'
 let lwTool = 'select'; // 'select' (V) | 'razor' (C) | 'forward' (A) | 'rate' (X)
 let lwSnap = localStorage.getItem('lk_tl_snap') !== '0';
@@ -3358,19 +3358,33 @@ function renderPostProductionStage(ws) {
     tick.style.cssText = `position:absolute;left:${s * lwPxPerSec}px;top:4px;border-left:1px solid #3a4252;padding-left:3px`;
     ruler.append(tick);
   }
-  ruler.onclick = e => {
-    const rect = ruler.getBoundingClientRect();
-    lwPlayhead = Math.max(0, Number(((e.clientX - rect.left) / lwPxPerSec).toFixed(2)));
+  const startPlayheadDrag = (ev, laneRectLeft) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    lwDragging = true;
     lwPlayheadPinned = true;
     pinBtn.classList.add('active');
     pinBtn.innerHTML = '📌';
-    syncPreviewToPlayhead(lwPlaying);
+    const updateAt = clientX => {
+      const t = Math.max(0, Math.min(totalDur, Number(((clientX - laneRectLeft) / lwPxPerSec).toFixed(2))));
+      lwPlayhead = t;
+      if (lwScrubRaf) cancelAnimationFrame(lwScrubRaf);
+      lwScrubRaf = requestAnimationFrame(() => syncPreviewToPlayhead(false));
+    };
+    updateAt(ev.clientX);
+    const onMove = mv => updateAt(mv.clientX);
+    const onUp = () => {
+      lwDragging = false;
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      syncPreviewToPlayhead(lwPlaying);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
   };
-  ruler.ondblclick = () => {
-    lwPlayheadPinned = false;
-    pinBtn.classList.remove('active');
-    pinBtn.innerHTML = '🖱';
-    syncPreviewToPlayhead(lwPlaying);
+  ruler.onmousedown = e => {
+    if (e.button !== 0) return;
+    startPlayheadDrag(e, ruler.getBoundingClientRect().left);
   };
   const scrubAtClientX = (clientX, rectLeft) => {
     if (lwPlaying || lwDragging || lwPlayheadPinned) return;
@@ -3386,9 +3400,16 @@ function renderPostProductionStage(ws) {
   tlWrap.append(ruler);
 
   const tracksBox = el('div', undefined, 'lw-tracks');
-  const needle = el('div', undefined, 'lw-playhead');
+  const needle = el('div', undefined, 'lw-playhead' + (lwPlayheadPinned ? ' pinned' : ''));
   needle.id = 'lwPlayhead';
+  needle.title = 'ลากเส้น Playhead เพื่อเลื่อนตำแหน่ง';
   needle.style.left = `${92 + lwPlayhead * lwPxPerSec}px`;
+  needle.onmousedown = e => {
+    if (e.button !== 0) return;
+    const lane = tracksBox.querySelector('.lw-track-lane');
+    const laneLeft = lane ? lane.getBoundingClientRect().left : (tracksBox.getBoundingClientRect().left + 92);
+    startPlayheadDrag(e, laneLeft);
+  };
   tracksBox.append(needle);
   tracksBox.onmousemove = e => {
     const lane = e.target.closest('.lw-track-lane') || tracksBox.querySelector('.lw-track-lane');
@@ -3397,7 +3418,7 @@ function renderPostProductionStage(ws) {
     if (e.clientX >= rect.left) scrubAtClientX(e.clientX, rect.left);
   };
   tracksBox.onmousedown = ev => {
-    if (ev.button !== 0 || ev.target.closest('.lw-clip') || ev.target.closest('.lw-track-head')) return;
+    if (ev.button !== 0 || ev.target.closest('.lw-clip') || ev.target.closest('.lw-track-head') || ev.target.closest('.lw-playhead')) return;
     const lane = ev.target.closest('.lw-track-lane');
     if (!lane) return;
     ev.preventDefault();

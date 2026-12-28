@@ -297,9 +297,10 @@ button{cursor:pointer}
 .lw-trim-h.r{right:0;border-radius:0 4px 4px 0}
 .lw-trim-h:hover{background:rgba(242,169,59,.65)}
 .lw-clip img{height:21px;width:36px;object-fit:cover;border-radius:3px;flex-shrink:0}
-.lw-playhead{position:absolute;top:0;bottom:0;width:2px;background:#f5b942;pointer-events:none;z-index:10}
+.lw-playhead{position:absolute;top:0;bottom:0;width:2px;background:#22d3ee;box-shadow:0 0 8px rgba(34,211,238,.5);pointer-events:auto;cursor:ew-resize;z-index:12}
+.lw-playhead::before{content:'';position:absolute;top:0;left:-5px;width:12px;height:12px;background:#22d3ee;border-radius:2px;transform:rotate(45deg);cursor:ew-resize}
+.lw-playhead::after{content:'';position:absolute;top:0;bottom:0;left:-5px;width:12px;cursor:ew-resize}
 .lw-playhead.pinned{background:#22d3ee;box-shadow:0 0 8px rgba(34,211,238,.6)}
-.lw-playhead.pinned::before{content:'';position:absolute;top:0;left:-4px;width:10px;height:10px;background:#22d3ee;border-radius:2px;transform:rotate(45deg)}
 .lw-trans-junc{position:absolute;top:2px;bottom:2px;border-radius:4px;background:rgba(168,85,247,.38);border:1px solid #c084fc;z-index:9;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#f3e8ff;cursor:grab;user-select:none;overflow:hidden;white-space:nowrap;backdrop-filter:blur(2px)}
 .lw-trans-junc:hover,.lw-trans-junc.selected{border-color:#fde047;box-shadow:0 0 0 1px #fde047}
 .lw-trans-h{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:11}
