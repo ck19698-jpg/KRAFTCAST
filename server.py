@@ -3,7 +3,17 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs, unquote
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
-import base64, io, json, os, re, sys, shutil, time, uuid, threading, subprocess, html, mimetypes, hashlib, zipfile
+import base64, copy, io, json, os, re, sys, shutil, time, uuid, threading, subprocess, html, mimetypes, hashlib, zipfile
+from timeline_tx import (
+    ALL_TRACKS,
+    StaleRevisionError,
+    TimelineTxError,
+    apply_timeline_ops_server,
+    derive_goal_predicates,
+    get_timeline_revision,
+    sync_timeline_revision,
+    verify_timeline_transaction,
+)
 
 mimetypes.add_type('application/wasm', '.wasm')
 mimetypes.add_type('application/javascript', '.js')
@@ -529,6 +539,8 @@ def load(i):
         raise ValueError('Invalid job')
     j = json.loads((JOBS / i / 'job.json').read_text())
     j['stage'] = infer_stage(j)
+    if isinstance(j.get('timeline'), dict):
+        sync_timeline_revision(j, get_timeline_revision(j))
     return _ensure_shot_versions(j)
 
 def save(j):
@@ -3015,9 +3027,31 @@ class H(BaseHTTPRequestHandler):
                 msg = clean(b.get('message', ''), 2000)
                 if not msg:
                     raise ValueError('Message required')
-                timeline = b.get('timeline') if isinstance(b.get('timeline'), dict) else None
+                client_timeline = b.get('timeline') if isinstance(b.get('timeline'), dict) else None
+                expected_rev_raw = b.get('expectedRevision')
+                if expected_rev_raw is None and isinstance(client_timeline, dict) and client_timeline.get('revision') is not None:
+                    expected_rev_raw = client_timeline.get('revision')
+                expected_rev = int(expected_rev_raw) if expected_rev_raw is not None else None
                 with LOCK:
                     j = load(job_id)
+                    server_tl = j.get('timeline')
+                    server_rev = get_timeline_revision(j)
+                    is_lw_timeline = (
+                        (isinstance(server_tl, dict) and 'tracks' in server_tl)
+                        or (isinstance(client_timeline, dict) and 'tracks' in client_timeline)
+                    )
+                    if is_lw_timeline:
+                        if expected_rev is not None and expected_rev != server_rev:
+                            raise StaleRevisionError(expected_rev, server_rev)
+                        if isinstance(server_tl, dict) and 'tracks' in server_tl:
+                            timeline = copy.deepcopy(server_tl)
+                        else:
+                            timeline = copy.deepcopy(client_timeline)
+                        timeline['revision'] = server_rev
+                        base_rev = server_rev
+                    else:
+                        timeline = client_timeline
+                        base_rev = server_rev
                 sb = j.get('ai_storyboard') or {}
                 active_view = str(b.get('activeView') or j.get('stage') or 'DIRECTOR').upper()
                 char_name_map = {c.get('id'): c.get('name') for c in (sb.get('characters') or []) if c.get('id')}
@@ -3096,7 +3130,7 @@ class H(BaseHTTPRequestHandler):
                                 for r in found_refs[:3]
                             )
                     tl_ctx = (
-                        "Current Live 4V+4A Timeline (ALL Tracks V1-V4 & A1-A4):\n"
+                        f"Current Live 4V+4A Timeline (Server Revision: {base_rev}, ALL Tracks V1-V4 & A1-A4):\n"
                         + "\n".join(track_sections)
                         + "\n\nClips touching 0.00s..5.00s window:\n"
                         + ("\n".join(f"- {x}" for x in intro_clips) or "(none)")
@@ -3155,44 +3189,128 @@ class H(BaseHTTPRequestHandler):
                         reply = f"{reply}\n\n[Skills: {', '.join(loaded_skills)}]"
                     raw_ops = [o for o in ((parsed or {}).get('ops') or []) if isinstance(o, dict)]
                     timeline_ops = []
-                    for o in raw_ops:
-                        if o.get('op') == 'generate_audio':
-                            item, j = generate_audio_for_job(j, o)
-                            timeline_ops.append({
-                                'op': 'place_imported_media',
-                                'file': item['file'],
-                                'track': o.get('track') or 'A2',
-                                'startSec': float(o.get('startSec') or 0),
-                                'volume': float(o.get('volume') if o.get('volume') is not None else 1.0),
-                            })
-                        elif o.get('op') == 'render_motion':
-                            m_req = dict(o)
-                            rid = str(m_req.get('refId') or '').strip().upper()
-                            if not rid:
-                                m_hits = re.findall(r'\bOP-\d{4}\b', msg, re.I)
-                                if m_hits:
-                                    rid = m_hits[0].upper()
-                            if rid:
-                                ref_obj = next((r for r in load_motion_references() if str(r.get('id') or '').upper() == rid), None)
-                                if ref_obj:
-                                    m_req['refId'] = ref_obj.get('id', rid)
-                                    m_req['refSlug'] = ref_obj.get('slug', '')
-                                    m_req['refPrompt'] = ref_obj.get('prompt', '')
-                                    m_req['workerBrief'] = (
-                                        f"Reference {ref_obj.get('id')} ({ref_obj.get('slug')}) [{ref_obj.get('category')}]\n"
-                                        f"{ref_obj.get('prompt', '')}"
-                                    )
-                            m_res = render_motion_asset(job_id, m_req)
-                            rec, j = m_res['motion'], m_res['job']
-                            timeline_ops.append({
-                                'op': 'place_rendered_motion',
-                                'motion': rec,
-                                'track': m_req.get('track') or ('V1' if rec.get('mode') == 'full_scene' else 'V2'),
-                                'insertAtStart': bool(m_req.get('insertAtStart') or (rec.get('mode') == 'full_scene' and float(m_req.get('startSec') or 0) == 0)),
-                                'startSec': float(m_req.get('startSec') or 0),
-                            })
-                        else:
-                            timeline_ops.append(o)
+                    timeline_applied = False
+                    timeline_verification = None
+                    predicates = derive_goal_predicates(msg, timeline)
+                    try:
+                        # Pre-flight strict validation on non-generator ops before generating any media assets
+                        pre_ops = [o for o in raw_ops if o.get('op') not in ('generate_audio', 'render_motion', 'undo', 'redo')]
+                        if pre_ops:
+                            apply_timeline_ops_server(
+                                timeline,
+                                pre_ops,
+                                job_id=job_id,
+                                imported_media=j.get('imported_media') or [],
+                            )
+                        for o in raw_ops:
+                            if o.get('op') == 'generate_audio':
+                                item, j = generate_audio_for_job(j, o)
+                                timeline_ops.append({
+                                    'op': 'place_imported_media',
+                                    'file': item['file'],
+                                    'track': o.get('track') or 'A2',
+                                    'startSec': float(o.get('startSec') or 0),
+                                    'volume': float(o.get('volume') if o.get('volume') is not None else 1.0),
+                                })
+                            elif o.get('op') == 'render_motion':
+                                m_req = dict(o)
+                                rid = str(m_req.get('refId') or '').strip().upper()
+                                if not rid:
+                                    m_hits = re.findall(r'\bOP-\d{4}\b', msg, re.I)
+                                    if m_hits:
+                                        rid = m_hits[0].upper()
+                                if rid:
+                                    ref_obj = next((r for r in load_motion_references() if str(r.get('id') or '').upper() == rid), None)
+                                    if ref_obj:
+                                        m_req['refId'] = ref_obj.get('id', rid)
+                                        m_req['refSlug'] = ref_obj.get('slug', '')
+                                        m_req['refPrompt'] = ref_obj.get('prompt', '')
+                                        m_req['workerBrief'] = (
+                                            f"Reference {ref_obj.get('id')} ({ref_obj.get('slug')}) [{ref_obj.get('category')}]\n"
+                                            f"{ref_obj.get('prompt', '')}"
+                                        )
+                                m_res = render_motion_asset(job_id, m_req)
+                                rec, j = m_res['motion'], m_res['job']
+                                timeline_ops.append({
+                                    'op': 'place_rendered_motion',
+                                    'motion': rec,
+                                    'track': m_req.get('track') or ('V1' if rec.get('mode') == 'full_scene' else 'V2'),
+                                    'insertAtStart': bool(m_req.get('insertAtStart') or (rec.get('mode') == 'full_scene' and float(m_req.get('startSec') or 0) == 0)),
+                                    'startSec': float(m_req.get('startSec') or 0),
+                                })
+                            else:
+                                timeline_ops.append(o)
+
+                        client_stack_ops = [o for o in timeline_ops if o.get('op') in ('undo', 'redo')]
+                        server_ops = [o for o in timeline_ops if o.get('op') not in ('undo', 'redo')]
+                        if server_ops:
+                            dry_res = apply_timeline_ops_server(
+                                timeline,
+                                server_ops,
+                                job_id=job_id,
+                                imported_media=j.get('imported_media') or [],
+                            )
+                            dry_verify = verify_timeline_transaction(
+                                timeline,
+                                dry_res['timeline'],
+                                server_ops,
+                                predicates,
+                                affected_clip_ids=dry_res['affectedClipIds'],
+                                allow_global_shift=dry_res['allowGlobalShift'],
+                            )
+                            if not dry_verify['verified']:
+                                timeline_ops = []
+                                timeline_verification = dry_verify
+                                reply = '❌ ปฏิเสธการแก้ไข Timeline (Dry-Run Verification Failed): ' + '; '.join(dry_verify['errors'])
+                            else:
+                                with LOCK:
+                                    latest_j = load(job_id)
+                                    latest_rev = get_timeline_revision(latest_j)
+                                    if latest_rev != base_rev:
+                                        raise StaleRevisionError(base_rev, latest_rev)
+                                    new_rev = base_rev + 1
+                                    new_tl = dry_res['timeline']
+                                    latest_j['timeline'] = new_tl
+                                    sync_timeline_revision(latest_j, new_rev)
+                                    new_sig = hashlib.sha256(json.dumps(new_tl['tracks'], sort_keys=True).encode()).hexdigest()[:16]
+                                    if latest_j.get('timeline_signature') and new_sig != latest_j.get('timeline_signature'):
+                                        latest_j['master_stale'] = True
+                                        if latest_j.get('state') == 'APPROVED':
+                                            latest_j['state'] = 'VERIFIED'
+                                    dir_msg = {'role': 'director', 'text': reply, 'model': model_name, 'ts': time.time()}
+                                    latest_j.setdefault('chat', []).extend([
+                                        {'role': 'user', 'text': msg, 'ts': time.time()},
+                                        dir_msg,
+                                    ])
+                                    save(latest_j)
+                                    reloaded_j = load(job_id)
+                                post_verify = verify_timeline_transaction(
+                                    timeline,
+                                    reloaded_j.get('timeline'),
+                                    server_ops,
+                                    predicates,
+                                    affected_clip_ids=dry_res['affectedClipIds'],
+                                    allow_global_shift=dry_res['allowGlobalShift'],
+                                    expected_revision=new_rev,
+                                    actual_revision=get_timeline_revision(reloaded_j),
+                                )
+                                timeline_verification = post_verify
+                                if not post_verify['verified']:
+                                    timeline_ops = []
+                                    timeline_applied = False
+                                    reply = '❌ การตรวจสอบผลลัพธ์หลังบันทึกไม่ผ่าน (Post-Save Verification Failed): ' + '; '.join(post_verify['errors'])
+                                else:
+                                    timeline_applied = True
+                                    j = reloaded_j
+                        elif client_stack_ops:
+                            timeline_ops = client_stack_ops
+                    except TimelineTxError as tx_err:
+                        if isinstance(tx_err, StaleRevisionError):
+                            raise
+                        timeline_ops = []
+                        timeline_applied = False
+                        timeline_verification = {'verified': False, 'checks': [], 'errors': [str(tx_err)]}
+                        reply = f'❌ ปฏิเสธการแก้ไข Timeline ({tx_err.code}): {tx_err}'
                 elif timeline is not None:
                     v1_clips = sorted((timeline.get('video') or [{}])[0].get('items') or [], key=lambda x: x.get('start', 0))
                     a1_clips = sorted((timeline.get('audio') or [{}])[0].get('items') or [], key=lambda x: x.get('start', 0))
@@ -3394,18 +3512,22 @@ class H(BaseHTTPRequestHandler):
                     if loaded_skills:
                         reply = f"{reply}\n\n[Skills: {', '.join(loaded_skills)}]"
 
-                with LOCK:
-                    j = load(job_id)
-                    dir_msg = {'role': 'director', 'text': reply, 'model': model_name, 'ts': time.time()}
-                    if timeline is None and proposal:
-                        dir_msg['proposal'] = proposal
-                    j.setdefault('chat', []).extend([
-                        {'role': 'user', 'text': msg, 'ts': time.time()},
-                        dir_msg,
-                    ])
-                    save(j)
+                if not (timeline is not None and 'tracks' in timeline and timeline_applied):
+                    with LOCK:
+                        j = load(job_id)
+                        dir_msg = {'role': 'director', 'text': reply, 'model': model_name, 'ts': time.time()}
+                        if timeline is None and proposal:
+                            dir_msg['proposal'] = proposal
+                        j.setdefault('chat', []).extend([
+                            {'role': 'user', 'text': msg, 'ts': time.time()},
+                            dir_msg,
+                        ])
+                        save(j)
                 j['filmcraft_commands'] = filmcraft_commands
                 j['timeline_ops'] = timeline_ops
+                if timeline is not None and 'tracks' in timeline:
+                    j['timeline_applied'] = timeline_applied
+                    j['timeline_verification'] = timeline_verification
                 return self.respond(200, j)
 
             if action == 'select-version':
@@ -3684,9 +3806,16 @@ class H(BaseHTTPRequestHandler):
                 tl = b.get('timeline')
                 if not isinstance(tl, dict) or 'tracks' not in tl:
                     raise ValueError('Valid timeline required')
+                exp_rev_raw = b.get('expectedRevision')
+                exp_rev = int(exp_rev_raw) if exp_rev_raw is not None else None
                 with LOCK:
                     j = load(job_id)
+                    cur_rev = get_timeline_revision(j)
+                    if exp_rev is not None and exp_rev != cur_rev:
+                        raise StaleRevisionError(exp_rev, cur_rev)
+                    new_rev = cur_rev + 1
                     j['timeline'] = tl
+                    sync_timeline_revision(j, new_rev)
                     new_sig = hashlib.sha256(json.dumps(tl['tracks'], sort_keys=True).encode()).hexdigest()[:16]
                     if j.get('timeline_signature') and new_sig != j.get('timeline_signature'):
                         j['master_stale'] = True
@@ -3773,6 +3902,10 @@ class H(BaseHTTPRequestHandler):
                     j.setdefault('approvals', {})['POST_PRODUCTION'] = {'approvedAt': time.time(), 'by': OWNER}
                     save(j)
                 return self.respond(200, j)
+        except StaleRevisionError as e:
+            return self.respond(409, {'error': str(e), 'code': e.code, **e.details})
+        except TimelineTxError as e:
+            return self.respond(422, {'error': str(e), 'code': e.code, **e.details})
         except (ValueError, KeyError, FileNotFoundError, TypeError, json.JSONDecodeError, URLError, HTTPError) as e:
             return self.respond(400, {'error': str(e)})
         except RuntimeError as e:

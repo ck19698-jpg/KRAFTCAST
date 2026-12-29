@@ -1827,10 +1827,13 @@ async function commitLightweightTimeline(tl, pushUndo = true, prevSnap = null) {
     if (lwUndo.length > 40) lwUndo.shift();
     lwRedo = [];
   }
+  const expRev = active?.timeline_revision ?? tl?.revision;
   active.timeline = tl;
   saveLwUiState();
   try {
-    active = await api(`/api/jobs/${active.id}/timeline`, { timeline: tl });
+    const payload = { timeline: tl };
+    if (expRev !== undefined && expRev !== null) payload.expectedRevision = Number(expRev);
+    active = await api(`/api/jobs/${active.id}/timeline`, payload);
   } catch (e) { toast(e.message, true); }
 }
 
@@ -1878,9 +1881,9 @@ function applyTimelineOps(tl, ops) {
         }
       }
     } else if (kind === 'trim') {
-      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
-      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
-      if (c && (!op.track || !hit || hit.track === op.track)) {
+      const hit = (op.clipId && op.track) ? findClipInTl(tl, op.clipId) : null;
+      const c = (hit && hit.track === op.track) ? hit.clip : null;
+      if (c) {
         const ds = Number(op.deltaStartSec || 0), de = Number(op.deltaEndSec || 0);
         c.startSec = Math.max(0, Number((c.startSec + ds).toFixed(2)));
         c.sourceIn = Math.max(0, Number(((c.sourceIn || 0) + ds).toFixed(2)));
@@ -1890,10 +1893,10 @@ function applyTimelineOps(tl, ops) {
         changed = true;
       }
     } else if (kind === 'move') {
-      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
-      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
-      const curTr = hit ? hit.track : 'V1';
-      if (c && (!op.track || !hit || curTr === op.track)) {
+      const hit = (op.clipId && op.track) ? findClipInTl(tl, op.clipId) : null;
+      const c = (hit && hit.track === op.track) ? hit.clip : null;
+      const curTr = hit ? hit.track : null;
+      if (c && curTr) {
         const dur = Math.max(0.1, (c.endSec || 0) - (c.startSec || 0));
         if (op.startSec !== undefined && op.startSec !== null) {
           c.startSec = Math.max(0, Number(Number(op.startSec).toFixed(2)));
@@ -1912,16 +1915,16 @@ function applyTimelineOps(tl, ops) {
         changed = true;
       }
     } else if (kind === 'delete') {
-      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
-      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
-      if (c && (!op.track || !hit || hit.track === op.track)) {
+      const hit = (op.clipId && op.track) ? findClipInTl(tl, op.clipId) : null;
+      const c = (hit && hit.track === op.track) ? hit.clip : null;
+      if (c) {
         deleteClipById(tl, c.id, Boolean(op.ripple));
         changed = true;
       }
     } else if (kind === 'replace') {
-      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
-      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
-      if (c && (!op.track || !hit || hit.track === op.track)) {
+      const hit = (op.clipId && op.track) ? findClipInTl(tl, op.clipId) : null;
+      const c = (hit && hit.track === op.track) ? hit.clip : null;
+      if (c) {
         if (op.file) {
           c.file = op.file;
           c.mediaUrl = `/media/${active.id}/${op.file}`;
@@ -4716,9 +4719,22 @@ async function sendAssistantMessage(txt) {
   const tl = active?.stage === 'POST_PRODUCTION' || viewStage === 'POST_PRODUCTION'
     ? getOrInitTimeline(active)
     : null;
-  const res = await api(`/api/jobs/${active.id}/chat`, { message: txt, timeline: tl, activeView: viewStage });
+  const prevSnap = tl ? cloneTl(tl) : null;
+  const expectedRevision = tl ? (active?.timeline_revision ?? tl.revision ?? null) : null;
+  const payload = { message: txt, timeline: tl, activeView: viewStage };
+  if (expectedRevision !== null && expectedRevision !== undefined) {
+    payload.expectedRevision = Number(expectedRevision);
+  }
+  const res = await api(`/api/jobs/${active.id}/chat`, payload);
   active = res;
-  if (tl && res.timeline_ops?.length) {
+  if (tl && res.timeline_applied) {
+    if (prevSnap) {
+      lwUndo.push(prevSnap);
+      if (lwUndo.length > 40) lwUndo.shift();
+      lwRedo = [];
+    }
+    saveLwUiState();
+  } else if (tl && res.timeline_ops?.length) {
     const out = applyTimelineOps(getOrInitTimeline(active), res.timeline_ops);
     if (out.changed) {
       await commitLightweightTimeline(out.tl, !out.skipPush, out.prev);
