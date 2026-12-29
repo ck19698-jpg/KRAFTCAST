@@ -1877,30 +1877,62 @@ function applyTimelineOps(tl, ops) {
         }
       }
     } else if (kind === 'trim') {
-      const c = v1[Number(op.clipIndex ?? 0)];
-      if (c) {
+      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
+      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
+      if (c && (!op.track || !hit || hit.track === op.track)) {
         const ds = Number(op.deltaStartSec || 0), de = Number(op.deltaEndSec || 0);
         c.startSec = Math.max(0, Number((c.startSec + ds).toFixed(2)));
-        c.sourceIn = Math.max(0, Number((c.sourceIn + ds).toFixed(2)));
+        c.sourceIn = Math.max(0, Number(((c.sourceIn || 0) + ds).toFixed(2)));
         c.endSec = Math.max(c.startSec + 0.2, Number((c.endSec + de).toFixed(2)));
-        const a = c.linkedAudioId ? findClipInTl(tl, c.linkedAudioId)?.clip : null;
+        const a = (c.linkedAudioId || c.linkId) ? findClipInTl(tl, c.linkedAudioId || c.linkId)?.clip : null;
         if (a) { a.startSec = c.startSec; a.endSec = c.endSec; a.sourceIn = c.sourceIn; }
         changed = true;
       }
     } else if (kind === 'move') {
-      const c = v1[Number(op.clipIndex ?? 0)];
-      if (c) {
-        const dSec = Number(op.deltaSec || 0);
-        c.startSec = Math.max(0, Number((c.startSec + dSec).toFixed(2)));
-        c.endSec = Number((c.endSec + dSec).toFixed(2));
-        const a = c.linkedAudioId ? findClipInTl(tl, c.linkedAudioId)?.clip : null;
+      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
+      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
+      const curTr = hit ? hit.track : 'V1';
+      if (c && (!op.track || !hit || curTr === op.track)) {
+        const dur = Math.max(0.1, (c.endSec || 0) - (c.startSec || 0));
+        if (op.startSec !== undefined && op.startSec !== null) {
+          c.startSec = Math.max(0, Number(Number(op.startSec).toFixed(2)));
+          c.endSec = Number((c.startSec + dur).toFixed(2));
+        } else {
+          const dSec = Number(op.deltaSec || 0);
+          c.startSec = Math.max(0, Number((c.startSec + dSec).toFixed(2)));
+          c.endSec = Number((c.endSec + dSec).toFixed(2));
+        }
+        if (op.targetTrack && tl.tracks[op.targetTrack] && op.targetTrack !== curTr) {
+          tl.tracks[curTr] = (tl.tracks[curTr] || []).filter(x => x.id !== c.id);
+          tl.tracks[op.targetTrack].push(c);
+        }
+        const a = (c.linkedAudioId || c.linkId) ? findClipInTl(tl, c.linkedAudioId || c.linkId)?.clip : null;
         if (a) { a.startSec = c.startSec; a.endSec = c.endSec; }
         changed = true;
       }
     } else if (kind === 'delete') {
-      const c = v1[Number(op.clipIndex ?? 0)];
-      if (c) {
+      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
+      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
+      if (c && (!op.track || !hit || hit.track === op.track)) {
         deleteClipById(tl, c.id, Boolean(op.ripple));
+        changed = true;
+      }
+    } else if (kind === 'replace') {
+      const hit = op.clipId ? findClipInTl(tl, op.clipId) : null;
+      const c = hit ? hit.clip : v1[Number(op.clipIndex ?? 0)];
+      if (c && (!op.track || !hit || hit.track === op.track)) {
+        if (op.file) {
+          c.file = op.file;
+          c.mediaUrl = `/media/${active.id}/${op.file}`;
+        }
+        if (op.title) c.title = op.title;
+        if (op.motionId !== undefined) c.motionId = op.motionId;
+        if (op.durationSec) {
+          const dur = Math.max(0.2, Number(op.durationSec));
+          c.endSec = Number((c.startSec + dur).toFixed(2));
+          c.sourceOut = dur;
+          c.maxDur = dur;
+        }
         changed = true;
       }
     } else if (kind === 'set_volume') {
@@ -2356,7 +2388,7 @@ function renderPostProductionStage(ws) {
       lwDraggedMedia = { ...im };
       if (ev.dataTransfer) ev.dataTransfer.setData('text/plain', im.id);
     };
-    item.onclick = async () => {
+    const insertBinItem = async () => {
       const prev = cloneTl(tl);
       const dur = Number(im.durationSec || 4);
       const st = Number(lwPlayhead.toFixed(2));
@@ -2374,6 +2406,12 @@ function renderPostProductionStage(ws) {
       await commitLightweightTimeline(tl, true, prev);
       renderWorkspace();
     };
+    item.onclick = () => toast(`เลือก ${im.title} · ลากลง Timeline หรือกด + เพื่อวาง ณ Playhead`);
+    item.ondblclick = insertBinItem;
+    const addB = btn('+', ev => { ev.stopPropagation(); insertBinItem(); }, 'btn-outline');
+    addB.style.cssText = 'padding:2px 6px;font-size:11px;flex-shrink:0';
+    addB.title = 'วางลง Timeline ณ ตำแหน่ง Playhead';
+    item.append(addB);
     bin.append(item);
   });
 

@@ -3061,20 +3061,29 @@ class H(BaseHTTPRequestHandler):
                 proposal = None
                 if timeline is not None and 'tracks' in timeline:
                     tracks = timeline.get('tracks') or {}
-                    v1 = sorted(tracks.get('V1') or [], key=lambda x: float(x.get('startSec', 0)))
-                    v_summary = [
-                        f"[{idx}] id={c.get('id')} title={c.get('title')} {c.get('startSec', 0):.2f}s..{c.get('endSec', 0):.2f}s (vol={c.get('volume', 1.0)})"
-                        for idx, c in enumerate(v1)
-                    ]
+                    track_sections = []
+                    intro_clips = []
+                    for tr_name in ('V1', 'V2', 'V3', 'V4', 'A1', 'A2', 'A3', 'A4'):
+                        arr = sorted(tracks.get(tr_name) or [], key=lambda x: float(x.get('startSec', 0)))
+                        lines = []
+                        for idx, c in enumerate(arr):
+                            st_s = float(c.get('startSec') or 0)
+                            en_s = float(c.get('endSec') or 0)
+                            dur_s = max(0.0, en_s - st_s)
+                            asset_id = c.get('motionId') or c.get('file') or '-'
+                            ctype = c.get('motionMode') or c.get('kind') or 'clip'
+                            line = (
+                                f"[{idx}] clipId={c.get('id')} | assetId={asset_id} | track={tr_name} | "
+                                f"title={c.get('title')} | type={ctype} | startSec={st_s:.2f} | endSec={en_s:.2f} | duration={dur_s:.2f}s"
+                            )
+                            lines.append(line)
+                            if st_s < 5.0 and en_s > 0.0:
+                                intro_clips.append(f"{tr_name}: clipId={c.get('id')} | assetId={asset_id} | title={c.get('title')} ({st_s:.2f}s..{en_s:.2f}s)")
+                        track_sections.append(f"{tr_name} ({len(arr)} clips):\n" + ("\n".join(lines) if lines else "  (empty)"))
                     imp_list = [
-                        f"- {im.get('file')} ({im.get('kind')}, {im.get('durationSec', 4)}s, title={im.get('title')})"
+                        f"- id={im.get('id')} | file={im.get('file')} | kind={im.get('kind')} | duration={im.get('durationSec', 4)}s | motionId={im.get('motionId') or '-'} | title={im.get('title')}"
                         for im in (j.get('imported_media') or [])
                     ]
-                    aud_summary = []
-                    for atr in ('A1', 'A2', 'A3', 'A4'):
-                        for ac in (tracks.get(atr) or []):
-                            aud_summary.append(f"{atr}: {ac.get('title')} ({ac.get('startSec', 0):.1f}..{ac.get('endSec', 0):.1f}s, vol={ac.get('volume', 1.0)})")
-                    motion_cnt = sum(len(tracks.get(t) or []) for t in ('V2', 'V3', 'V4'))
                     skill_ctx, loaded_skills = load_openmontage_skill_context(msg, j.get('stage', 'POST_PRODUCTION'))
                     ref_ctx = ""
                     ref_hits = re.findall(r'\bOP-\d{4}\b', msg, re.I)
@@ -3087,10 +3096,12 @@ class H(BaseHTTPRequestHandler):
                                 for r in found_refs[:3]
                             )
                     tl_ctx = (
-                        "Lightweight 4V+4A Timeline:\nV1:\n" + ("\n".join(v_summary) or "(empty)")
-                        + f"\nAudio Tracks (A1-A4): " + ("; ".join(aud_summary[:16]) or "(empty)")
-                        + f"\nImported Media Bin:\n" + ("\n".join(imp_list) or "(none)")
-                        + f"\nMotion/Overlay layers (V2-V4): {motion_cnt}"
+                        "Current Live 4V+4A Timeline (ALL Tracks V1-V4 & A1-A4):\n"
+                        + "\n".join(track_sections)
+                        + "\n\nClips touching 0.00s..5.00s window:\n"
+                        + ("\n".join(f"- {x}" for x in intro_clips) or "(none)")
+                        + "\n\nMedia Bin Assets (NOT on Timeline unless listed above):\n"
+                        + ("\n".join(imp_list) or "(none)")
                         + ref_ctx
                     )
                     sys_prompt = (
@@ -3101,9 +3112,10 @@ class H(BaseHTTPRequestHandler):
                         "Supported ops:\n"
                         '- {"op":"close_gap","fromIndex":<0-based V1 idx>,"toIndex":<0-based V1 idx>}\n'
                         '- {"op":"split","clipIndex":<0-based V1 idx>,"atOffsetSec":<sec into clip>}\n'
-                        '- {"op":"trim","clipIndex":<0-based V1 idx>,"deltaStartSec":<num>,"deltaEndSec":<num>}\n'
-                        '- {"op":"move","clipIndex":<0-based V1 idx>,"deltaSec":<num>}\n'
-                        '- {"op":"delete","clipIndex":<0-based V1 idx>,"ripple":true}\n'
+                        '- {"op":"trim","track":"V1|V2|V3|V4|A1|A2|A3|A4","clipId":"<stable clipId>","deltaStartSec":<num>,"deltaEndSec":<num>}\n'
+                        '- {"op":"move","track":"V1|V2|V3|V4|A1|A2|A3|A4","clipId":"<stable clipId>","startSec":<new startSec or omit>,"deltaSec":<offset or omit>,"targetTrack":"<optional V1-V4/A1-A4>"} — PREFER track + clipId!\n'
+                        '- {"op":"delete","track":"V1|V2|V3|V4|A1|A2|A3|A4","clipId":"<stable clipId>","ripple":false}\n'
+                        '- {"op":"replace","track":"V1|V2|V3|V4|A1|A2|A3|A4","clipId":"<stable clipId>","file":"<asset file>","motionId":"<optional>","title":"<title>","durationSec":<num>}\n'
                         '- {"op":"set_volume","clipIndex":<0-based V1 idx>,"volume":<0.0..2.0>}\n'
                         '- {"op":"set_speed","clipIndex":<0-based V1 idx>,"speed":<0.25..4.0>}\n'
                         '- {"op":"set_transform","clipIndex":<0-based V1 idx>,"x":0,"y":0,"scaleX":1,"scaleY":1,"crop":{"top":0,"right":0,"bottom":0,"left":0}}\n'
@@ -3114,7 +3126,7 @@ class H(BaseHTTPRequestHandler):
                         '- {"op":"render_motion","mode":"full_scene|overlay","preset":"opening_intro|character_intro|chapter_break|tech_explainer|infographic|ending_logo|animated_typography|lower_third|hud|screen_graphics|logo_vfx","track":"V1|V2|V3|V4","insertAtStart":true,"startSec":0,"durationSec":5,"title":"<main title>","subtitle":"<subtitle>","accentColor":"#38BDF8","secondaryColor":"#C0C8D4","refId":"OP-0061","sourceCode":""} — ALWAYS use render_motion (NEVER add_motion_layer) when asked to create Motion Graphics, Full Scene, Opening Intro, Remotion, or Motion Reference OP-xxxx. For Full Scene inserted before Shot 01, set mode="full_scene", track="V1", insertAtStart=true (backend + timeline will shift existing V1 and A1-A4 clips forward cleanly to preserve sync).'
                         '\n- {"op":"add_motion_layer","track":"V2|V3|V4","title":"<text>","preset":"title-card|lower-third|cyan-grid|brand-reveal","startSec":0,"durationSec":4,"remotionCode":"<optional TSX>"}'
                         '\n- {"op":"undo"} / {"op":"redo"}\n'
-                        "For creative advice without edits, return {\"reply\":\"...\",\"ops\":[]}."
+                        "IMPORTANT: If the user asks to inspect, list overlaps, or PROPOSE a plan BEFORE executing (e.g. เสนอการจัดวางก่อนดำเนินการ / ยังไม่ต้องแก้ / ตรวจสอบ), you MUST return {\"reply\":\"...\",\"ops\":[]} with accurate clipIds, tracks, titles, and times across ALL tracks V1-V4 & A1-A4 without modifying anything."
                     )
                     parsed = None
                     model_name = 'The CoRE Ai'
