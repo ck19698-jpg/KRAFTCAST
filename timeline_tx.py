@@ -123,8 +123,16 @@ def _resolve_strict_target(tl: dict[str, Any], op: dict[str, Any], op_name: str)
     )
 
 
-def _is_motion_clip(clip: dict[str, Any]) -> bool:
-    if clip.get('motionId') or clip.get('motionMode'):
+def _is_motion_clip(clip: dict[str, Any], track: str | None = None) -> bool:
+    """Return True only for Motion graphics/overlay clips on video tracks (never audio)."""
+    if track and track in AUDIO_TRACKS:
+        return False
+    if clip.get('kind') == 'audio':
+        return False
+    file_name = str(clip.get('file') or '').lower()
+    if file_name.endswith(('.wav', '.mp3', '.m4a', '.aac', '.ogg', '.flac')):
+        return False
+    if clip.get('motionId') or clip.get('motionMode') or clip.get('preset') or clip.get('remotionCode'):
         return True
     if clip.get('kind') == 'motion':
         return True
@@ -139,7 +147,12 @@ def _clips_intersect(clip: dict[str, Any], win_start: float, win_end: float, eps
 
 
 def derive_goal_predicates(message: str, base_tl: dict[str, Any]) -> list[dict[str, Any]]:
-    """Derive verifiable goal predicates from user intent against the pre-edit timeline."""
+    """Derive verifiable goal predicates from user intent against the pre-edit timeline.
+
+    Scopes targets by media type (Motion vs Audio), explicit track names,
+    explicit clipIds, and time window. Never includes A1-A4 audio clips when
+    the user asks to remove/clear Motion clips.
+    """
     msg = (message or '').strip()
     if not msg:
         return []
@@ -176,24 +189,60 @@ def derive_goal_predicates(message: str, base_tl: dict[str, Any]) -> list[dict[s
     if win_start is None or win_end is None:
         return []
 
+    tracks = base_tl.get('tracks') or {}
     tracks_mentioned = [tr for tr in ALL_TRACKS if re.search(rf'\b{tr.lower()}\b', low)]
-    motion_only = any(k in low for k in ('motion', 'โมชัน', 'โมชั่น', 'overlay', 'remotion'))
+    all_clip_ids = {
+        str(c['id'])
+        for tr in ALL_TRACKS
+        for c in (tracks.get(tr) or [])
+        if isinstance(c, dict) and c.get('id')
+    }
+    clip_ids_mentioned = [cid for cid in all_clip_ids if cid in msg]
+
+    wants_motion = any(k in low for k in ('motion', 'โมชัน', 'โมชั่น', 'overlay', 'remotion'))
+    wants_audio = any(k in low for k in ('audio', 'sound', 'sfx', 'bgm', 'foley', 'ambience', 'เสียง', 'ดนตรี', 'เพลง')) or any(
+        tr in AUDIO_TRACKS for tr in tracks_mentioned
+    )
+    if wants_motion and not wants_audio:
+        media_scope = 'motion'
+    elif wants_audio and not wants_motion:
+        media_scope = 'audio'
+    else:
+        media_scope = 'any'
 
     targeted_ids: list[str] = []
-    tracks = base_tl.get('tracks') or {}
     for tr in ALL_TRACKS:
         if tracks_mentioned and tr not in tracks_mentioned:
+            continue
+        if media_scope == 'motion' and tr not in VIDEO_TRACKS:
+            continue
+        if media_scope == 'audio' and tr not in AUDIO_TRACKS:
             continue
         for c in (tracks.get(tr) or []):
             if not isinstance(c, dict) or not c.get('id'):
                 continue
-            if motion_only and not _is_motion_clip(c):
+            cid = str(c['id'])
+            if clip_ids_mentioned and cid not in clip_ids_mentioned:
+                continue
+            if media_scope == 'motion' and not _is_motion_clip(c, tr):
+                continue
+            if media_scope == 'audio' and not (tr in AUDIO_TRACKS or c.get('kind') == 'audio'):
                 continue
             if _clips_intersect(c, win_start, win_end):
-                targeted_ids.append(str(c['id']))
+                targeted_ids.append(cid)
 
     if not targeted_ids:
-        return []
+        return [
+            {
+                'type': 'no_matching_targets',
+                'windowStartSec': win_start,
+                'windowEndSec': win_end,
+                'targetClipIds': [],
+                'mediaScope': media_scope,
+                'tracksMentioned': tracks_mentioned,
+                'clipIdsMentioned': clip_ids_mentioned,
+            }
+        ]
 
     return [
         {
@@ -201,7 +250,9 @@ def derive_goal_predicates(message: str, base_tl: dict[str, Any]) -> list[dict[s
             'windowStartSec': win_start,
             'windowEndSec': win_end,
             'targetClipIds': targeted_ids,
-            'motionOnly': motion_only,
+            'mediaScope': media_scope,
+            'tracksMentioned': tracks_mentioned,
+            'clipIdsMentioned': clip_ids_mentioned,
         }
     ]
 
@@ -613,18 +664,39 @@ def verify_timeline_transaction(
             checks.append('unrelated_clips_preserved')
 
     # Goal predicates check
+    noop = False
     for pred in predicates:
-        if pred.get('type') == 'no_targeted_intersection':
+        ptype = pred.get('type')
+        if ptype == 'no_matching_targets':
             ws = float(pred['windowStartSec'])
             we = float(pred['windowEndSec'])
-            for tcid in (pred.get('targetClipIds') or []):
-                hit = _find_clip_anywhere(after_tl, str(tcid))
+            if ops:
+                errors.append(
+                    f"Scope violation: no matching targets in [{ws}, {we}) for scope={pred.get('mediaScope')}, "
+                    f"but operations affected {sorted(affected_set)}"
+                )
+            else:
+                noop = True
+                checks.append(f'verified_noop:no_matching_targets[{ws},{we})')
+        elif ptype == 'no_targeted_intersection':
+            ws = float(pred['windowStartSec'])
+            we = float(pred['windowEndSec'])
+            target_ids = [str(x) for x in (pred.get('targetClipIds') or [])]
+            target_set = set(target_ids)
+            if pred.get('mediaScope') == 'motion' and not allow_global_shift:
+                extra_affected = sorted(affected_set - target_set)
+                if extra_affected:
+                    errors.append(
+                        f'Scope violation: Motion edit affected non-Motion/non-target clips {extra_affected}'
+                    )
+            for tcid in target_ids:
+                hit = _find_clip_anywhere(after_tl, tcid)
                 if hit is not None and _clips_intersect(hit[2], ws, we):
                     errors.append(
                         f"Goal predicate failed: targeted clip '{tcid}' on {hit[0]} still intersects [{ws}, {we}) "
                         f"({hit[2].get('startSec')}s..{hit[2].get('endSec')}s)"
                     )
-            if not any('Goal predicate failed' in e for e in errors):
+            if not any('Goal predicate failed' in e or 'Scope violation' in e for e in errors):
                 checks.append(f'no_targeted_intersection[{ws},{we})')
 
     if ops and not changed_any(before_snap, after_snap):
@@ -632,6 +704,7 @@ def verify_timeline_transaction(
 
     return {
         'verified': len(errors) == 0,
+        'noop': noop,
         'checks': checks,
         'errors': errors,
     }

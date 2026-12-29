@@ -128,7 +128,15 @@ def make_fixture_timeline(revision: int = 3) -> dict:
                     'file': 'bgm.wav',
                     'startSec': 0.0,
                     'endSec': 12.0,
-                }
+                },
+                {
+                    'id': 'clip-a2-motion-whoosh',
+                    'kind': 'audio',
+                    'title': 'a crisp whoosh for a motion transition',
+                    'file': 'sfx-motion-whoosh.wav',
+                    'startSec': 0.0,
+                    'endSec': 2.0,
+                },
             ],
             'A3': [],
             'A4': [],
@@ -249,6 +257,34 @@ class TimelineTxUnitTests(unittest.TestCase):
         self.assertEqual(v3_c['file'], 'mot-02-clean.webm')
         self.assertEqual(v3_c['mediaUrl'], '/media/0123456789abcdef/mot-02-clean.webm')
         self.assertEqual(v3_c['endSec'], 3.5)
+
+    def test_motion_predicate_excludes_a2_audio_with_motion_in_title(self):
+        tl = make_fixture_timeline()
+        msg = 'ลบ Motion ที่ซ้อนทับช่วง 0–5 วินาที'
+        preds = derive_goal_predicates(msg, tl)
+        self.assertEqual(len(preds), 1)
+        self.assertEqual(preds[0]['type'], 'no_targeted_intersection')
+        self.assertEqual(preds[0]['mediaScope'], 'motion')
+        # Must include only V2/V3 Motion clips, NEVER A2 audio clip-a2-motion-whoosh
+        self.assertEqual(set(preds[0]['targetClipIds']), {'clip-v2-mot01', 'clip-v3-mot02'})
+        self.assertNotIn('clip-a2-motion-whoosh', preds[0]['targetClipIds'])
+
+        # If ops mistakenly delete A2 audio clip, scope guard must reject
+        bad_ops = [
+            {'op': 'delete', 'track': 'V2', 'clipId': 'clip-v2-mot01', 'ripple': False},
+            {'op': 'delete', 'track': 'V3', 'clipId': 'clip-v3-mot02', 'ripple': False},
+            {'op': 'delete', 'track': 'A2', 'clipId': 'clip-a2-motion-whoosh', 'ripple': False},
+        ]
+        res = apply_timeline_ops_server(tl, bad_ops)
+        ver = verify_timeline_transaction(
+            tl,
+            res['timeline'],
+            bad_ops,
+            preds,
+            affected_clip_ids=res['affectedClipIds'],
+        )
+        self.assertFalse(ver['verified'])
+        self.assertTrue(any('Scope violation' in e for e in ver['errors']))
 
 
 class ServerHttpIntegrationTests(unittest.TestCase):
@@ -387,6 +423,41 @@ class ServerHttpIntegrationTests(unittest.TestCase):
         self.assertEqual([c['id'] for c in data['timeline']['tracks']['V2']], ['clip-v2-mot-late'])
         self.assertEqual(data['timeline']['tracks']['V3'], [])
         self.assertEqual(data['timeline']['tracks']['V1'], self.fixture_tl['tracks']['V1'])
+        self.assertEqual(data['timeline']['tracks']['A2'], self.fixture_tl['tracks']['A2'])
+
+    def test_verified_noop_when_no_motion_in_window_and_a2_audio_untouched(self):
+        # Remove V2/V3 0-5s Motion clips from fixture so only A2 motion-whoosh audio & V1 footage remain in 0-5s
+        job_path = kraft_server.JOBS / self.job_id / 'job.json'
+        jdata = json.loads(job_path.read_text())
+        jdata['timeline']['tracks']['V2'] = [
+            c for c in jdata['timeline']['tracks']['V2'] if c['id'] != 'clip-v2-mot01'
+        ]
+        jdata['timeline']['tracks']['V3'] = []
+        job_path.write_text(json.dumps(jdata, indent=2))
+
+        def fake_llm(*args, **kwargs):
+            return json.dumps({
+                'reply': 'ลบเรียบร้อยแล้วครับ',
+                'ops': [],
+            }), 'mock-llm'
+
+        kraft_server.call_text_engine = fake_llm
+        status, data = self._post(
+            f'/api/jobs/{self.job_id}/chat',
+            {
+                'message': 'ลบ Motion ที่ซ้อนทับช่วง 0–5 วินาที',
+                'expectedRevision': 3,
+                'activeView': 'POST_PRODUCTION',
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertFalse(data.get('timeline_applied'))
+        ver = data.get('timeline_verification') or {}
+        self.assertTrue(ver.get('verified'))
+        self.assertTrue(ver.get('noop'))
+        self.assertEqual(data.get('timeline_revision'), 3)
+        self.assertIn('ไม่มีรายการที่ต้องดำเนินการ', data['chat'][-1]['text'])
+        self.assertEqual(len(data['timeline']['tracks']['A2']), 2)
 
 
 if __name__ == '__main__':

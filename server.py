@@ -3304,6 +3304,22 @@ class H(BaseHTTPRequestHandler):
                                     j = reloaded_j
                         elif client_stack_ops:
                             timeline_ops = client_stack_ops
+                        elif any(p.get('type') == 'no_matching_targets' for p in predicates):
+                            noop_verify = verify_timeline_transaction(
+                                timeline,
+                                timeline,
+                                [],
+                                predicates,
+                                affected_clip_ids=[],
+                                expected_revision=base_rev,
+                                actual_revision=base_rev,
+                            )
+                            timeline_verification = noop_verify
+                            timeline_applied = False
+                            if not any(k in reply for k in ('ไม่มี', 'ไม่พบ', 'No-op', 'no-op')):
+                                reply = 'ไม่มีรายการที่ต้องดำเนินการ (Verified No-op: ไม่พบคลิป Motion ที่ซ้อนทับในช่วงเวลาที่ระบุ)'
+                            elif 'Verified No-op' not in reply:
+                                reply = f'{reply}\n[Verified No-op: ไม่มีรายการที่ต้องดำเนินการ]'
                     except TimelineTxError as tx_err:
                         if isinstance(tx_err, StaleRevisionError):
                             raise
