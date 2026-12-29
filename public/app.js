@@ -1644,6 +1644,7 @@ let lwPlayheadPinned = true;
 let lwPreviewMode = 'transform'; // 'transform' | 'crop'
 let lwPreviewZoom = Number(localStorage.getItem('lk_prev_zoom') || 1);
 let lwBinTab = 'media'; // 'media' | 'transitions'
+let lwMediaFilter = localStorage.getItem('lk_media_filter') || 'footage'; // 'footage' | 'audio' | 'motion'
 let lwDraggedTransition = null;
 let lwTool = 'select'; // 'select' (V) | 'razor' (C) | 'forward' (A) | 'rate' (X)
 let lwSnap = localStorage.getItem('lk_tl_snap') !== '0';
@@ -2360,62 +2361,107 @@ function renderPostProductionStage(ws) {
   }, 'btn-outline');
   earshotBtn.style.cssText = 'width:100%;padding:5px 8px;font-size:11.5px';
   earshotBtn.title = 'สร้างเสียง BGM Loop, SFX, Foley, Ambience ด้วย Earshot K06 (CPU)';
-  if (lwBinTab === 'media') bin.append(impInput, impBtn, earshotBtn);
+  if (lwBinTab === 'media') {
+    bin.append(impInput, impBtn, earshotBtn);
+    const impList = active.imported_media || [];
+    const motIdsInImp = new Set(impList.filter(x => x.motionId || x.isMotion).map(x => x.motionId || x.id));
+    const extraMots = (active.motions || []).filter(m => m.motionId && !motIdsInImp.has(m.motionId)).map(m => ({
+      id: m.motionId,
+      title: `[${String(m.mode || 'motion').toUpperCase()} · ${m.preset || ''}] ${m.title || ''}`,
+      file: m.file,
+      mediaUrl: m.mediaUrl,
+      thumbUrl: m.thumbUrl || '',
+      kind: 'video',
+      durationSec: m.durationSec || 4,
+      isMotion: true,
+      motionId: m.motionId,
+      motionMode: m.mode,
+      preset: m.preset,
+    }));
+    const allImp = [...impList, ...extraMots];
+    const motionItems = allImp.filter(im => im.motionId || im.isMotion);
+    const audioItems = allImp.filter(im => im.kind === 'audio');
+    const footageImp = allImp.filter(im => !(im.motionId || im.isMotion) && im.kind !== 'audio');
+    const footageShots = shots.filter(s => s.videoUrl);
 
-  // Render Imported Media Items (draggable onto V1-V4 / A1-A4)
-  if (lwBinTab === 'media') (active.imported_media || []).forEach(im => {
-    const item = el('div', undefined, 'lw-bin-item');
-    item.draggable = true;
-    if (im.kind === 'image' && im.mediaUrl) {
-      const img = el('img'); img.src = im.mediaUrl; img.loading = 'lazy'; item.append(img);
-    } else {
-      item.append(el('div', im.kind === 'audio' ? '🎵' : '🎬', 'lw-bin-thumb-icon'));
-    }
-    const info = el('div'); info.style.minWidth = '0'; info.style.flex = '1';
-    const ttl = el('div', `${im.title} (${Number(im.durationSec || 4).toFixed(1)}s)`);
-    ttl.style.cssText = 'font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-    const sub = el('div', im.kind === 'audio' ? 'Voice-over / Audio · ลากลง A1-A4' : `${im.kind} · ลากลง V1-V4`, 'stage-sub');
-    info.append(ttl, sub);
-    item.append(info);
-    if (im.motionId) {
-      const eb = btn('✏️', ev => { ev.stopPropagation(); openMotionStudioModal({ motionId: im.motionId }); }, 'btn-outline');
-      eb.style.cssText = 'padding:2px 6px;font-size:11px;flex-shrink:0';
-      eb.title = 'แก้ไข Motion & Re-render';
-      item.append(eb);
-    }
-    item.title = 'ลากลง Track บน Timeline หรือคลิกเพื่อวาง ณ Playhead';
-    item.ondragstart = ev => {
-      lwDraggedMedia = { ...im };
-      if (ev.dataTransfer) ev.dataTransfer.setData('text/plain', im.id);
-    };
-    const insertBinItem = async () => {
-      const prev = cloneTl(tl);
-      const dur = Number(im.durationSec || 4);
-      const st = Number(lwPlayhead.toFixed(2));
-      const tr = findFreeTrackForClip(tl, im.kind === 'audio' ? 'A2' : 'V2', st, st + dur, null, im.kind === 'audio');
-      const cid = `clip-${tr.toLowerCase()}-${Date.now().toString(36)}`;
-      tl.tracks[tr] = tl.tracks[tr] || [];
-      tl.tracks[tr].push({
-        id: cid, kind: im.kind, title: im.title, file: im.file, mediaUrl: im.mediaUrl, thumbUrl: im.thumbUrl || '',
-        motionId: im.motionId || null, motionMode: im.motionMode || null, preset: im.preset || null,
-        startSec: st, endSec: Number((st + dur).toFixed(2)), sourceIn: 0, sourceOut: dur, maxDur: im.kind === 'image' ? 60 : dur,
-        volume: 1.0, muted: false, enabled: true,
-      });
-      lwSelectedId = cid;
-      lwSelectedIds = new Set([cid]);
-      await commitLightweightTimeline(tl, true, prev);
-      renderWorkspace();
-    };
-    item.onclick = () => toast(`เลือก ${im.title} · ลากลง Timeline หรือกด + เพื่อวาง ณ Playhead`);
-    item.ondblclick = insertBinItem;
-    const addB = btn('+', ev => { ev.stopPropagation(); insertBinItem(); }, 'btn-outline');
-    addB.style.cssText = 'padding:2px 6px;font-size:11px;flex-shrink:0';
-    addB.title = 'วางลง Timeline ณ ตำแหน่ง Playhead';
-    item.append(addB);
-    bin.append(item);
-  });
+    const subTabs = el('div');
+    subTabs.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin:2px 0 4px';
+    [
+      ['footage', `🎬 ฟุต (${footageShots.length + footageImp.length})`],
+      ['audio', `🎵 เสียง (${audioItems.length})`],
+      ['motion', `✨ Motion (${motionItems.length})`],
+    ].forEach(([fk, fl]) => {
+      const tb = el('button', fl, 'lw-bin-tab' + (lwMediaFilter === fk ? ' active' : ''));
+      tb.type = 'button';
+      tb.style.fontSize = '10.5px';
+      tb.onclick = () => {
+        lwMediaFilter = fk;
+        try { localStorage.setItem('lk_media_filter', fk); } catch {}
+        renderWorkspace();
+      };
+      subTabs.append(tb);
+    });
+    bin.append(subTabs);
 
-  shots.forEach((s, idx) => {
+    const visibleImp = lwMediaFilter === 'motion' ? motionItems : (lwMediaFilter === 'audio' ? audioItems : footageImp);
+    visibleImp.forEach(im => {
+      const item = el('div', undefined, 'lw-bin-item');
+      item.draggable = true;
+      if (im.kind === 'image' && im.mediaUrl) {
+        const img = el('img'); img.src = im.mediaUrl; img.loading = 'lazy'; item.append(img);
+      } else {
+        item.append(el('div', im.kind === 'audio' ? '🎵' : (im.motionId ? '✨' : '🎬'), 'lw-bin-thumb-icon'));
+      }
+      const info = el('div'); info.style.minWidth = '0'; info.style.flex = '1';
+      const ttl = el('div', `${im.title} (${Number(im.durationSec || 4).toFixed(1)}s)`);
+      ttl.style.cssText = 'font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      const motMeta = im.motionId ? (active.motions || []).find(m => m.motionId === im.motionId) : null;
+      const subTxt = im.motionId
+        ? `${im.motionId}${motMeta?.refId ? ' · ' + motMeta.refId : ''} · ดับเบิลคลิก/✏️ เพื่อแก้`
+        : (im.kind === 'audio' ? 'Voice-over / Audio · ลากลง A1-A4' : `${im.kind} · ลากลง V1-V4`);
+      const sub = el('div', subTxt, 'stage-sub');
+      info.append(ttl, sub);
+      item.append(info);
+      if (im.motionId) {
+        const eb = btn('✏️', ev => { ev.stopPropagation(); openMotionStudioModal({ motionId: im.motionId }); }, 'btn-outline');
+        eb.style.cssText = 'padding:2px 6px;font-size:11px;flex-shrink:0';
+        eb.title = 'แก้ไข Motion & Re-render';
+        item.append(eb);
+      }
+      item.title = im.motionId ? 'ลากลง Timeline หรือกด ✏️ เพื่อแก้ไข Motion' : 'ลากลง Track บน Timeline หรือกด + เพื่อวาง ณ Playhead';
+      item.ondragstart = ev => {
+        lwDraggedMedia = { ...im };
+        if (ev.dataTransfer) ev.dataTransfer.setData('text/plain', im.id);
+      };
+      const insertBinItem = async () => {
+        const prev = cloneTl(tl);
+        const dur = Number(im.durationSec || 4);
+        const st = Number(lwPlayhead.toFixed(2));
+        const tr = findFreeTrackForClip(tl, im.kind === 'audio' ? 'A2' : (im.motionMode === 'full_scene' ? 'V1' : 'V2'), st, st + dur, null, im.kind === 'audio');
+        const cid = `clip-${tr.toLowerCase()}-${Date.now().toString(36)}`;
+        tl.tracks[tr] = tl.tracks[tr] || [];
+        tl.tracks[tr].push({
+          id: cid, kind: im.kind, title: im.title, file: im.file, mediaUrl: im.mediaUrl, thumbUrl: im.thumbUrl || '',
+          motionId: im.motionId || null, motionMode: im.motionMode || null, preset: im.preset || null,
+          startSec: st, endSec: Number((st + dur).toFixed(2)), sourceIn: 0, sourceOut: dur, maxDur: im.kind === 'image' ? 60 : dur,
+          volume: 1.0, muted: false, enabled: true,
+        });
+        lwSelectedId = cid;
+        lwSelectedIds = new Set([cid]);
+        await commitLightweightTimeline(tl, true, prev);
+        renderWorkspace();
+      };
+      item.onclick = () => toast(`เลือก ${im.title} · ลากลง Timeline หรือกด + เพื่อวาง ณ Playhead`);
+      item.ondblclick = () => im.motionId ? openMotionStudioModal({ motionId: im.motionId }) : insertBinItem();
+      const addB = btn('+', ev => { ev.stopPropagation(); insertBinItem(); }, 'btn-outline');
+      addB.style.cssText = 'padding:2px 6px;font-size:11px;flex-shrink:0';
+      addB.title = 'วางลง Timeline ณ ตำแหน่ง Playhead';
+      item.append(addB);
+      bin.append(item);
+    });
+  }
+
+  if (lwBinTab === 'media' && lwMediaFilter === 'footage') shots.forEach((s, idx) => {
     if (!s.videoUrl) return;
     const item = el('div', undefined, 'lw-bin-item');
     item.draggable = true;
@@ -4237,6 +4283,20 @@ function renderPostProductionStage(ws) {
         };
         window.addEventListener('mousemove', onMove);
         window.addEventListener('mouseup', onUp);
+      };
+      box.ondblclick = ev => {
+        if (ev.target.closest('.lw-trans-edge') || ev.target.closest('.lw-trim-h')) return;
+        ev.stopPropagation();
+        const mid = c.motionId || (String(c.file || '').match(/mot-[a-zA-Z0-9_-]+/) || [])[0];
+        if (mid) {
+          openMotionStudioModal({ motionId: mid });
+          return;
+        }
+        const mShot = String(c.file || '').match(/^shot-(\d+)/);
+        if (mShot) {
+          const sIdx = Number(mShot[1]) - 1;
+          if (shots[sIdx]) openProdVideoModal(sIdx, shots);
+        }
       };
       lane.append(box);
     });
