@@ -3251,6 +3251,10 @@ class H(BaseHTTPRequestHandler):
 
                         client_stack_ops = [o for o in timeline_ops if o.get('op') in ('undo', 'redo')]
                         server_ops = [o for o in timeline_ops if o.get('op') not in ('undo', 'redo')]
+                        if server_ops and any(p.get('type') == 'no_matching_targets' for p in predicates):
+                            # Deterministic goal check proved 0 matching targets exist; enforce Verified No-op
+                            server_ops = []
+                            timeline_ops = []
                         if server_ops:
                             dry_res = apply_timeline_ops_server(
                                 timeline,
