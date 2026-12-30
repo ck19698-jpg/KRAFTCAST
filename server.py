@@ -3129,6 +3129,7 @@ class H(BaseHTTPRequestHandler):
                                 f"- {r['id']} ({r.get('slug')}) [{r.get('category')}]: {(r.get('prompt') or '')[:260]}"
                                 for r in found_refs[:3]
                             )
+                    pre_preds = derive_goal_predicates(msg, timeline)
                     tl_ctx = (
                         f"Current Live 4V+4A Timeline (Server Revision: {base_rev}, ALL Tracks V1-V4 & A1-A4):\n"
                         + "\n".join(track_sections)
@@ -3138,9 +3139,9 @@ class H(BaseHTTPRequestHandler):
                         + ("\n".join(imp_list) or "(none)")
                         + (
                             "\n\n[Goal Scope Pre-Check]: NO matching targets found for the requested scope/window "
-                            + f"({predicates[0].get('mediaScope')} in [{predicates[0].get('windowStartSec')}, {predicates[0].get('windowEndSec')})). "
+                            + f"({pre_preds[0].get('mediaScope')} in [{pre_preds[0].get('windowStartSec')}, {pre_preds[0].get('windowEndSec')})). "
                             + 'You MUST return "ops":[] and explain clearly in Thai that no matching/overlapping clips need to be removed.'
-                            if any(p.get('type') == 'no_matching_targets' for p in predicates)
+                            if any(p.get('type') == 'no_matching_targets' for p in pre_preds)
                             else ""
                         )
                         + ref_ctx
