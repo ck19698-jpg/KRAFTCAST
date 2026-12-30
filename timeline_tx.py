@@ -190,7 +190,15 @@ def derive_goal_predicates(message: str, base_tl: dict[str, Any]) -> list[dict[s
         return []
 
     tracks = base_tl.get('tracks') or {}
-    tracks_mentioned = [tr for tr in ALL_TRACKS if re.search(rf'\b{tr.lower()}\b', low)]
+    # Strip preservation/exclusion clauses (e.g. "โดยไม่กระทบคลิปอื่นและเสียงทั้งหมด", "preserve audio")
+    # so preserved media words like "เสียง" do not pollute the removal target scope.
+    target_text = re.split(
+        r'(?:โดย\s*ไม่กระทบ|ไม่กระทบ|ห้ามกระทบ|ห้ามลบ|ไม่ลบ|โดยคง|รักษา|preserve|without\s+touching|do\s+not\s+touch|don\x27t\s+touch|keep\s+all)',
+        low,
+        maxsplit=1,
+    )[0].strip() or low
+
+    tracks_mentioned = [tr for tr in ALL_TRACKS if re.search(rf'\b{tr.lower()}\b', target_text)]
     all_clip_ids = {
         str(c['id'])
         for tr in ALL_TRACKS
@@ -199,8 +207,8 @@ def derive_goal_predicates(message: str, base_tl: dict[str, Any]) -> list[dict[s
     }
     clip_ids_mentioned = [cid for cid in all_clip_ids if cid in msg]
 
-    wants_motion = any(k in low for k in ('motion', 'โมชัน', 'โมชั่น', 'overlay', 'remotion'))
-    wants_audio = any(k in low for k in ('audio', 'sound', 'sfx', 'bgm', 'foley', 'ambience', 'เสียง', 'ดนตรี', 'เพลง')) or any(
+    wants_motion = any(k in target_text for k in ('motion', 'โมชัน', 'โมชั่น', 'overlay', 'remotion'))
+    wants_audio = any(k in target_text for k in ('audio', 'sound', 'sfx', 'bgm', 'foley', 'ambience', 'เสียง', 'ดนตรี', 'เพลง')) or any(
         tr in AUDIO_TRACKS for tr in tracks_mentioned
     )
     if wants_motion and not wants_audio:
@@ -210,7 +218,9 @@ def derive_goal_predicates(message: str, base_tl: dict[str, Any]) -> list[dict[s
     else:
         media_scope = 'any'
 
-    targeted_ids: list[str] = []
+    overlap_only = any(k in target_text for k in ('ซ้อนทับ', 'ซ้อน', 'ชนกัน', 'overlap', 'overlapping', 'intersect', 'intersecting'))
+
+    candidates: list[tuple[str, dict[str, Any]]] = []
     for tr in ALL_TRACKS:
         if tracks_mentioned and tr not in tracks_mentioned:
             continue
@@ -229,7 +239,36 @@ def derive_goal_predicates(message: str, base_tl: dict[str, Any]) -> list[dict[s
             if media_scope == 'audio' and not (tr in AUDIO_TRACKS or c.get('kind') == 'audio'):
                 continue
             if _clips_intersect(c, win_start, win_end):
-                targeted_ids.append(cid)
+                candidates.append((tr, c))
+
+    if overlap_only and not clip_ids_mentioned:
+        # Only target clips that actually overlap another video/candidate clip in the window.
+        # A single uncontested clip in [win_start, win_end) is NOT overlapping -> Verified No-op.
+        all_video_in_win = [
+            (tr, c)
+            for tr in VIDEO_TRACKS
+            for c in (tracks.get(tr) or [])
+            if isinstance(c, dict) and c.get('id') and _clips_intersect(c, win_start, win_end)
+        ] if media_scope == 'motion' else candidates
+        overlapping_ids: list[str] = []
+        for tr, c in candidates:
+            cid = str(c['id'])
+            st_c = max(win_start, float(c.get('startSec') or 0.0))
+            en_c = min(win_end, float(c.get('endSec') or 0.0))
+            has_peer = any(
+                str(oc.get('id')) != cid and _clips_intersect(oc, st_c, en_c)
+                for _, oc in all_video_in_win
+            )
+            if has_peer:
+                # If a primary V1 full_scene/opening_intro clip is overlapped by V2-V4 overlays/extras,
+                # do not force-delete the primary V1 clip unless V1 itself has multiple overlapping clips.
+                v1_peers = sum(1 for otr, oc in all_video_in_win if otr == 'V1' and str(oc.get('id')) != cid and _clips_intersect(oc, st_c, en_c))
+                if tr == 'V1' and c.get('motionMode') == 'full_scene' and v1_peers == 0:
+                    continue
+                overlapping_ids.append(cid)
+        targeted_ids = overlapping_ids
+    else:
+        targeted_ids = [str(c['id']) for _, c in candidates]
 
     if not targeted_ids:
         return [
