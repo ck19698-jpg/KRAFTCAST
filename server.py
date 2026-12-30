@@ -3136,6 +3136,13 @@ class H(BaseHTTPRequestHandler):
                         + ("\n".join(f"- {x}" for x in intro_clips) or "(none)")
                         + "\n\nMedia Bin Assets (NOT on Timeline unless listed above):\n"
                         + ("\n".join(imp_list) or "(none)")
+                        + (
+                            "\n\n[Goal Scope Pre-Check]: NO matching targets found for the requested scope/window "
+                            + f"({predicates[0].get('mediaScope')} in [{predicates[0].get('windowStartSec')}, {predicates[0].get('windowEndSec')})). "
+                            + 'You MUST return "ops":[] and explain clearly in Thai that no matching/overlapping clips need to be removed.'
+                            if any(p.get('type') == 'no_matching_targets' for p in predicates)
+                            else ""
+                        )
                         + ref_ctx
                     )
                     sys_prompt = (
